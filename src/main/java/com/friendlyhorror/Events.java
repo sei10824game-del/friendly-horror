@@ -1,0 +1,169 @@
+package com.friendlyhorror;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** 出現条件と、敵に掛かる恐怖・狂気の中身。 */
+@Mod.EventBusSubscriber(modid = FriendlyHorror.ID)
+public final class Events {
+    private Events() {}
+
+    // ================================================================ 出現
+    /** 助けに来る。来られない理由(上限・再出現待ち・同種が既に居る・足場なし)があれば null。 */
+    static HorrorAlly summon(Player p, Kind k, LivingEntity foe) {
+        Level l = p.level(); CompoundTag d = p.getPersistentData(); long now = l.getGameTime();
+        if (l.isClientSide || !p.isAlive() || p.isSpectator() || FriendlyHorror.DISABLED.get().contains(k.id)) return null;
+        if (now < d.getLong("fh_" + k.id) || k != Kind.HEROBRINE && now < d.getLong("fh_any")) return null; // 瀕死の救援だけは待たない
+        List<HorrorAlly> here = l.getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(64), a -> a.isAlive());
+        if (here.stream().filter(a -> p.getUUID().equals(a.ownerId())).count() >= FriendlyHorror.MAX_ALLIES.get()) return null;
+        if (here.stream().anyMatch(a -> a.kind == k || k == Kind.VERITY && a.kind == Kind.VERITY_DEMON)) return null;
+        var type = FriendlyHorror.TYPES.get(k).get(); Vec3 at = null;
+        LivingEntity c = foe != null && foe.distanceTo(p) < 24 ? foe : p;
+        for (int i = 0; i < 16 && at == null; i++) at = Moves.stand(l, i == 0 && c == foe ? Moves.behind(foe, 3) : Moves.around(c, 2.5 + i * .4, p.getRandom().nextInt(360)), type); // まず敵の背後
+        HorrorAlly a = at == null ? null : type.create(l); if (a == null) return null;
+        a.moveTo(at.x, at.y, at.z, 0, 0); a.arrive(p, foe); l.addFreshEntity(a);
+        d.putLong("fh_" + k.id, now + FriendlyHorror.KIND_COOLDOWN.get() * 20L); d.putLong("fh_any", now + FriendlyHorror.ANY_COOLDOWN.get() * 20L);
+        a.playSound(FriendlyHorror.sound(k, "omen"), 1.6f, 1);
+        p.displayClientMessage(Component.translatable("arrive." + FriendlyHorror.ID + "." + k.id).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
+        if (k == Kind.HEROBRINE) { Moves.effect(p, MobEffects.DAMAGE_RESISTANCE, 120, 1); Moves.effect(p, MobEffects.REGENERATION, 120, 1); }
+        return a;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void damaged(LivingDamageEvent e) {
+        LivingEntity v = e.getEntity(); Entity by = e.getSource().getEntity();
+        if (v.level().isClientSide) return;
+        if (by instanceof HorrorAlly && v instanceof NeutralMob) v.getPersistentData().putLong("fh_foe", v.level().getGameTime() + 200); // 一度交戦した中立モブとは決着まで戦う
+        if (!(by instanceof LivingEntity foe)) return;
+        if (v instanceof Player p) {
+            if (!HorrorAlly.isHostile(foe)) return;
+            if (p.getHealth() - e.getAmount() <= p.getMaxHealth() * .35f) summon(p, Kind.HEROBRINE, foe);
+            if (e.getSource().is(DamageTypeTags.IS_EXPLOSION)) summon(p, Kind.GREEN_STEVE, foe);
+            else if (e.getSource().getDirectEntity() instanceof Projectile) summon(p, Kind.ENTITY_303, foe);
+            else if (Moves.dir(p, foe).dot(Moves.facing(p)) < -.3) summon(p, Kind.VERITY, foe);
+        } else if (foe instanceof Enemy && HorrorAlly.isHostile(foe)) {
+            Kind k = v instanceof OwnableEntity o && o.getOwnerUUID() != null || v instanceof Animal && v.isBaby() || v instanceof AbstractVillager && v.isBaby() ? Kind.HACHISHAKU
+                    : v instanceof AbstractVillager || v instanceof IronGolem || v instanceof Animal ? Kind.GOATMAN : null;
+            Player p = k == null ? null : v.level().getNearestPlayer(v, 28);
+            if (p != null) summon(p, k, foe);
+        }
+    }
+
+    @SubscribeEvent
+    static void killed(LivingDeathEvent e) {
+        if (!(e.getSource().getEntity() instanceof ServerPlayer p) || !(e.getEntity() instanceof Enemy)) return;
+        CompoundTag d = p.getPersistentData(); long now = p.level().getGameTime();
+        int n = now - d.getLong("fh_kill_at") < 200 ? d.getInt("fh_kills") + 1 : 1; // 10秒以内に次を倒すと連続扱い
+        d.putInt("fh_kills", n); d.putLong("fh_kill_at", now);
+        if (n >= 4) summon(p, Kind.KUCHISAKE, nearestHunter(p, 24));
+    }
+
+    @SubscribeEvent
+    static void sleeping(PlayerSleepInBedEvent e) {
+        Player p = e.getEntity(); if (p.level().isClientSide || p.level().isDay()) return;
+        p.level().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(8, 5, 8), m -> HorrorAlly.isHostile(m) && m.isPreventingPlayerRest(p)).stream().findFirst().ifPresent(m -> summon(p, Kind.NULL_ENTITY, m));
+    }
+
+    private static LivingEntity nearestHunter(Player p, double r) {
+        LivingEntity b = null;
+        for (Mob m : p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(r), HorrorAlly::isHostile)) if (b == null || m.distanceToSqr(p) < b.distanceToSqr(p)) b = m;
+        return b;
+    }
+
+    @SubscribeEvent
+    static void watch(TickEvent.PlayerTickEvent e) { if (e.phase == TickEvent.Phase.END && e.player.tickCount % 10 == 0 && !e.player.level().isClientSide) check(e.player); }
+    /** 0.5秒ごとに、プレイヤーを狙っている敵の数や状況を見る。 */
+    static void check(Player p) {
+        Level l = p.level(); CompoundTag d = p.getPersistentData();
+        List<Mob> hunters = l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32, 16, 32), m -> m.isAlive() && m.getTarget() == p && HorrorAlly.isHostile(m));
+        int hunted = hunters.isEmpty() ? Math.max(0, d.getInt("fh_hunted") - 20) : d.getInt("fh_hunted") + 10;
+        int hiding = !hunters.isEmpty() && p.isCrouching() ? d.getInt("fh_hiding") + 10 : 0;
+        d.putInt("fh_hunted", hunted); d.putInt("fh_hiding", hiding);
+        if (hunters.isEmpty()) return;
+        hunters.sort((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p)));
+        Mob near = hunters.get(0); int n = hunters.size(); boolean sky = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) <= p.getEyeY(); // 木の葉の下は屋外扱い
+        for (Mob m : hunters) if (m instanceof Creeper c && c.getSwellDir() > 0 && c.distanceTo(p) < 8) { summon(p, Kind.KUNEKUNE, c); break; }
+        if (p.isSprinting() && p.getHealth() < p.getMaxHealth() * .7f && near.distanceTo(p) < 14) summon(p, Kind.TEKETEKE, near);
+        if (hiding >= 60) summon(p, Kind.STEVE_DWELLER, near);
+        if (!sky && p.getY() < l.getSeaLevel() && l.getMaxLocalRawBrightness(p.blockPosition()) <= 7 && n >= 2) summon(p, Kind.CAVE_DWELLER, near);
+        if (sky && n >= 6) summon(p, Kind.GIANT_ALEX, near);
+        if (sky && n >= 4 && (!l.isDay() || l.isRaining())) summon(p, Kind.FOG_MAN, near);
+        if (hunted >= 300) summon(p, Kind.PARALLEL_STALKER, near);
+        if (n >= 8) { List<Kind> any = new ArrayList<>(List.of(Kind.values())); any.remove(Kind.VERITY_DEMON); Collections.shuffle(any); for (Kind k : any) if (summon(p, k, near) != null) break; }
+    }
+
+    // ================================================================ 敵対関係・恐怖・狂気
+    @SubscribeEvent
+    static void join(EntityJoinLevelEvent e) {
+        if (!e.getLevel().isClientSide && e.getEntity() instanceof Mob m && m instanceof Enemy && !(m instanceof NeutralMob))
+            m.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(m, HorrorAlly.class, 10, true, false, null));
+    }
+
+    private static boolean terrified(LivingEntity e) { return e.hasEffect(FriendlyHorror.TERROR.get()) && Moves.light(e); }
+
+    @SubscribeEvent
+    static void retarget(LivingChangeTargetEvent e) {
+        LivingEntity m = e.getEntity(), t = e.getNewTarget(); if (t == null || m.level().isClientSide || m instanceof HorrorAlly) return;
+        if (terrified(m)) { e.setCanceled(true); return; }
+        if (m.hasEffect(FriendlyHorror.MADNESS.get()) && !(t instanceof Enemy)) { e.setCanceled(true); return; }
+        if (m instanceof EnderMan && t instanceof Player p) summon(p, Kind.WHITE_ENDERMAN, m);
+    }
+
+    @SubscribeEvent
+    static void suffer(LivingEvent.LivingTickEvent e) {
+        if (!(e.getEntity() instanceof Mob m) || m.level().isClientSide || m.getActiveEffects().isEmpty()) return;
+        if (m.hasEffect(FriendlyHorror.TERROR.get())) {
+            if (!Moves.light(m)) { if (m.tickCount % 20 == 0) Moves.slow(m, 25, 1); return; } // ボス級は怯むだけ
+            m.setTicksFrozen(m.tickCount % 40 == 0 ? 138 : 146); // 震えの見た目だけ借りる(凍結ダメージの判定tickは避ける)
+            m.setTarget(null); m.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            if (m instanceof Creeper c) c.setSwellDir(-1);
+            if (m.getId() % 3 == 0) { m.getNavigation().stop(); m.setXRot(50); } // 3体に1体は逃げられず立ちすくむ
+            else if (m instanceof PathfinderMob q && m.tickCount % 10 == 0) {
+                HorrorAlly a = m.level().getEntitiesOfClass(HorrorAlly.class, m.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
+                Vec3 to = a == null ? null : DefaultRandomPos.getPosAway(q, 12, 6, a.position()); if (to != null) m.getNavigation().moveTo(to.x, to.y, to.z, 1.4);
+            }
+        } else if (m.hasEffect(FriendlyHorror.MADNESS.get()) && m.tickCount % 10 == 0) {
+            if (m.getTarget() instanceof Enemy && m.getTarget().isAlive()) return;
+            m.level().getEntitiesOfClass(Mob.class, m.getBoundingBox().inflate(12), o -> o != m && o.isAlive() && o instanceof Enemy && HorrorAlly.isHostile(o))
+                    .stream().min((a, b) -> Double.compare(a.distanceToSqr(m), b.distanceToSqr(m))).ifPresent(m::setTarget);
+        }
+    }
+}

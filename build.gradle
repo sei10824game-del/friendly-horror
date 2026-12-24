@@ -1,0 +1,58 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+version = "${minecraft_version}-${mod_version}"
+group = 'com.friendlyhorror'
+base { archivesName = 'friendlyhorror' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            property 'forge.enabledGameTestNamespaces', 'friendlyhorror'
+            property 'stdout.encoding', 'UTF-8'
+            property 'file.encoding', 'UTF-8'
+            mods { friendlyhorror { source sourceSets.main } }
+        }
+        client {}
+        server { args '--nogui' }
+        gameTestServer { workingDirectory project.file('run-test') }
+    }
+}
+
+repositories {
+    maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+}
+
+jarJar.enable()
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
+    jarJar(group: 'software.bernie.geckolib', name: 'geckolib-forge-1.20.1', version: '[4.4,5.0)') {
+        jarJar.pin(it, geckolib_version)
+    }
+}
+
+processResources {
+    inputs.property 'v', version
+    from('licenses') { into 'META-INF/licenses' }
+    from('LICENSE') { into 'META-INF/licenses' }
+    filesMatching('META-INF/mods.toml') { expand version: version }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// 配布用は GeckoLib 同梱版だけにする
+jar { archiveClassifier = 'slim'; finalizedBy 'reobfJar' }
+tasks.named('jarJar') { archiveClassifier = ''; finalizedBy 'reobfJarJar' }
+reobf { jarJar {} }
+assemble.dependsOn 'jarJar'

@@ -1,0 +1,142 @@
+package com.friendlyhorror;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.object.Color;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+
+/** 描画。再配布できない原作素材は、元MODが入っている時だけその場で参照する。 */
+@Mod.EventBusSubscriber(modid = FriendlyHorror.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class Client {
+    private Client() {}
+
+    @SubscribeEvent
+    static void renderers(EntityRenderersEvent.RegisterRenderers e) { FriendlyHorror.TYPES.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new Renderer(c, k))); }
+
+    /** 種類ごとに使う素材一式。over=不透明の重ね貼り, glow=暗闇で光る部分。 */
+    private record Look(ResourceLocation geo, ResourceLocation tex, ResourceLocation over, ResourceLocation glow, float scale, boolean original) {
+        static Look of(Kind k, ResourceManager rm) {
+            if (k.donor() != null && ModList.get().isLoaded(k.donor())) {
+                Look l = switch (k) {
+                    case VERITY -> new Look(FriendlyHorror.rl("geo/lantern.geo.json"), new ResourceLocation("verity", "textures/entity/happy.png"), null, null, 1, true);
+                    case VERITY_DEMON -> new Look(new ResourceLocation("verity", "geo/entity/verity_demon.geo.json"), new ResourceLocation("verity", "textures/entity/verity_demon.png"), null, null, 1, true);
+                    default -> new Look(new ResourceLocation("twixxel", "geo/stalker_run.geo.json"), new ResourceLocation("twixxel", "textures/entity/stalker_run.png"), null, null, .5f, true);
+                };
+                if (rm.getResource(l.geo).isPresent() && rm.getResource(l.tex).isPresent() && (k != Kind.VERITY_DEMON || rm.getResource(MESH).isPresent())) return l;
+            }
+            String n = switch (k) { case VERITY -> "lantern"; case VERITY_DEMON -> "lantern_shadow"; case PARALLEL_STALKER -> "rift_stalker"; default -> k.id; };
+            ResourceLocation tex = switch (k) {
+                case HEROBRINE, STEVE_DWELLER, GREEN_STEVE -> new ResourceLocation("textures/entity/player/wide/steve.png");
+                case GIANT_ALEX -> new ResourceLocation("textures/entity/player/slim/alex.png");
+                default -> FriendlyHorror.rl("textures/entity/" + n + ".png");
+            };
+            ResourceLocation o = FriendlyHorror.rl("textures/entity/" + n + "_over.png"), g = FriendlyHorror.rl("textures/entity/" + n + "_glow.png");
+            float s = switch (k) { case PARALLEL_STALKER -> .5f; case GIANT_ALEX -> 2.5f; case HEROBRINE, STEVE_DWELLER, GREEN_STEVE, ENTITY_303, NULL_ENTITY -> .9375f; default -> 1; };
+            return new Look(FriendlyHorror.rl("geo/" + n + ".geo.json"), tex, rm.getResource(o).isPresent() ? o : null, rm.getResource(g).isPresent() ? g : null, s, false);
+        }
+    }
+
+    private static class Model extends GeoModel<HorrorAlly> {
+        final Look look; final ResourceLocation anim; final Kind kind;
+        Model(Kind k, Look look) { this.look = look; kind = k; anim = FriendlyHorror.rl("animations/" + k.id + ".animation.json"); }
+        @Override public ResourceLocation getModelResource(HorrorAlly a) { return look.geo; }
+        @Override public ResourceLocation getTextureResource(HorrorAlly a) { return kind == Kind.VERITY && look.original && a.isSprinting() ? new ResourceLocation("verity", "textures/entity/evil.png") : look.tex; }
+        @Override public ResourceLocation getAnimationResource(HorrorAlly a) { return anim; }
+        /** モーションの首の動きに、視線を足す。Z向き骨格(ケイブ・ドゥエラー等)はモーション側だけに任せる。 */
+        @Override public void setCustomAnimations(HorrorAlly a, long id, AnimationState<HorrorAlly> s) {
+            if (kind == Kind.CAVE_DWELLER || kind == Kind.GOATMAN || kind == Kind.FOG_MAN) return;
+            float yaw = Mth.clamp(Mth.wrapDegrees(Mth.lerp(s.getPartialTick(), a.yHeadRotO, a.yHeadRot) - Mth.lerp(s.getPartialTick(), a.yBodyRotO, a.yBodyRot)), -60, 60), pitch = Mth.clamp(a.getXRot(), -40, 40);
+            getBone(kind == Kind.VERITY_DEMON ? "Head" : "head").ifPresent(h -> { h.setRotY(h.getRotY() - yaw * Mth.DEG_TO_RAD); h.setRotX(h.getRotX() - pitch * Mth.DEG_TO_RAD); });
+        }
+    }
+
+    private static final ResourceLocation MESH = new ResourceLocation("verity", "meshes/entity/verity_demon.json");
+
+    private static class Renderer extends GeoEntityRenderer<HorrorAlly> {
+        final Kind kind; final Look look; final Map<String, float[]> mesh = new HashMap<>();
+        Renderer(EntityRendererProvider.Context c, Kind k) { this(c, k, Look.of(k, c.getResourceManager())); }
+        private Renderer(EntityRendererProvider.Context c, Kind k, Look l) {
+            super(c, new Model(k, l)); kind = k; look = l; shadowRadius = k.width * .7f; withScale(l.scale);
+            if (l.over != null) addRenderLayer(new Skin(this, l.over, false));
+            if (l.glow != null) addRenderLayer(new Skin(this, l.glow, true));
+            if (k == Kind.VERITY_DEMON && l.original) try (var in = c.getResourceManager().openAsReader(MESH)) { loadMesh(GsonHelper.parse(in), mesh); }
+            catch (Exception e) { throw new IllegalStateException("Verity JE の形状を読めません: " + MESH, e); }
+        }
+        @Override public Color getRenderColor(HorrorAlly a, float pt, int light) { return kind == Kind.GREEN_STEVE ? Color.ofOpaque(0x58e058) : kind == Kind.VERITY && look.original ? Color.ofOpaque(0xffe23c) : Color.WHITE; }
+        @Override public void renderCubesOfBone(PoseStack ps, GeoBone b, VertexConsumer v, int light, int overlay, float r, float g, float bl, float al) {
+            if (!look.original || kind == Kind.PARALLEL_STALKER) { super.renderCubesOfBone(ps, b, v, light, overlay, r, g, bl, al); return; }
+            if (kind == Kind.VERITY) { if (b.getName().equals("body")) sphere(ps.last(), b, v, light, overlay, r, g, bl); return; }
+            float[] m = mesh.get(b.getName()); if (m == null) return;
+            var p = ps.last(); Vector3f n = new Vector3f();
+            for (int i = 0; i < m.length; i += 8) {
+                n.set(m[i + 5], m[i + 6], m[i + 7]).mul(p.normal());
+                var q = p.pose().transformPosition(m[i], m[i + 1], m[i + 2], new Vector3f());
+                v.vertex(q.x, q.y, q.z, r, g, bl, al, m[i + 3], m[i + 4], overlay, light, n.x, n.y, n.z);
+            }
+        }
+    }
+
+    /** 同じ形をもう一度、別テクスチャで重ねる。 */
+    private static class Skin extends GeoRenderLayer<HorrorAlly> {
+        final RenderType type; final boolean glow;
+        Skin(Renderer r, ResourceLocation tex, boolean glow) { super(r); this.glow = glow; type = glow ? RenderType.eyes(tex) : RenderType.entityCutoutNoCull(tex); }
+        @Override public void render(PoseStack ps, HorrorAlly a, BakedGeoModel m, RenderType t, MultiBufferSource b, VertexConsumer v, float pt, int light, int overlay) {
+            if (a.isInvisible()) return;
+            getRenderer().reRender(m, ps, b, a, type, b.getBuffer(type), pt, glow ? 0xF000F0 : light, glow ? OverlayTexture.NO_OVERLAY : overlay, 1, 1, 1, 1);
+        }
+    }
+
+    /** ベリティ本体の球。顔が正面(-Z)に来るように貼る。 */
+    private static void sphere(PoseStack.Pose p, GeoBone b, VertexConsumer v, int light, int overlay, float r, float g, float bl) {
+        final int N = 24, M = 16; final float R = .3f; float cy = b.getPivotY() / 16;
+        for (int j = 0; j < M; j++) for (int i = 0; i < N; i++) for (int k = 0; k < 4; k++) {
+            float yaw = ((i + (k == 1 || k == 2 ? 1 : 0)) / (float) N - .5f) * Mth.TWO_PI, th = (j + (k > 1 ? 1 : 0)) * Mth.PI / M;
+            float x = Mth.sin(th) * Mth.sin(yaw), y = Mth.cos(th), z = -Mth.sin(th) * Mth.cos(yaw); // 正面から見て右がu+
+            var q = p.pose().transformPosition(-x * R, cy + y * R, z * R, new Vector3f()); var n = new Vector3f(-x, y, z).mul(p.normal());
+            v.vertex(q.x, q.y, q.z, r, g, bl, 1, Mth.clamp(.5f + yaw / Mth.TWO_PI * .8f, 0, 1), Mth.clamp(.5f + (th / Mth.PI - .5f) * .7f, 0, 1), overlay, light, n.x, n.y, n.z);
+        }
+    }
+
+    /** Bedrockのpoly_mesh形式を、1頂点8値(x,y,z,u,v,nx,ny,nz)の並びに展開する。 */
+    static void loadMesh(JsonObject root, Map<String, float[]> out) {
+        for (JsonElement be : root.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+            JsonObject b = be.getAsJsonObject(); if (!b.has("poly_mesh")) continue;
+            JsonObject m = b.getAsJsonObject("poly_mesh"); JsonArray P = m.getAsJsonArray("positions"), N = m.getAsJsonArray("normals"), U = m.getAsJsonArray("uvs"), Q = m.getAsJsonArray("polys");
+            float[] f = new float[Q.size() * 32]; int o = 0;
+            for (JsonElement qe : Q) {
+                JsonArray q = qe.getAsJsonArray();
+                for (int c = 3; c >= 0; c--) {
+                    JsonArray ix = q.get(Math.min(c, q.size() - 1)).getAsJsonArray(), pos = P.get(ix.get(0).getAsInt()).getAsJsonArray(), nor = N.get(ix.get(1).getAsInt()).getAsJsonArray(), uv = U.get(ix.get(2).getAsInt()).getAsJsonArray();
+                    f[o++] = -pos.get(0).getAsFloat() / 16; f[o++] = pos.get(1).getAsFloat() / 16; f[o++] = pos.get(2).getAsFloat() / 16;
+                    f[o++] = uv.get(0).getAsFloat(); f[o++] = 1 - uv.get(1).getAsFloat();
+                    f[o++] = -nor.get(0).getAsFloat(); f[o++] = nor.get(1).getAsFloat(); f[o++] = nor.get(2).getAsFloat();
+                }
+            }
+            out.put(b.get("name").getAsString(), f);
+        }
+    }
+}
