@@ -5,19 +5,27 @@ import static com.friendlyhorror.Moves.*;
 import static com.friendlyhorror.RiftMoves.*;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.ModList;
 
@@ -161,6 +169,13 @@ public enum Kind {
         a("backbend", 26, at(15), 0, 3.4, 70, 3, (s, t, i) -> { for (LivingEntity e : foes(s, ahead(s, 1.8), 2)) hit(s, e, 8, .3); dust(s, 14); }),
         a("you_understood", 44, at(10, 30), 1, 14, 280, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 36, 0); else { scare(s, t, 8, ParticleTypes.WITCH); for (LivingEntity e : foes(s, t.position(), 5)) if (e != t) madness(s, e, 100); } }))),
 
+    // --- 独自デザイン。元になった怪物のMODが入っていれば、その姿は元MODに描いてもらう。技は ExtraMoves ---
+    KNELL("knell", 120, 8, .34, .95f, 2.6f, 3.4f, 0x7a5a2c, 0x4fa08a, List.of()),
+    SHOWMAN("showman", 95, 5, .33, .7f, 2.3f, 2.7f, 0x4a1c50, 0xe0b040, List.of()),
+    BORROWED_VOICE("borrowed_voice", 90, 7, .32, .75f, 2.2f, 2.4f, 0x8e8c88, 0xe8782a, List.of()),
+    ABADDON("abaddon", 150, 12, .33, .95f, 2.6f, 3.2f, 0x34363c, 0xa8d83a, List.of()),
+    DOORWALKER("doorwalker", 130, 11, .3, .95f, 2.5f, 2.9f, 0x5e2a1c, 0xc8983c, List.of()),
+
     // --- The Parallel Stalker (twixxel) の怪物たち。素材は同梱せず、元MODがある時だけ登録して借りる ---
     R_EVIL("rift_evil", new Rift("stalker_run", "stalker_run_evil", false, 99, "stalker.js_evil", h -> h.night() && h.near(6)), 95, 5, 0.33, 3.3f, 0x080808, 0xd01818, List.of(REND, BEHIND, BLOOD, HOWL, JUMPSCARE)),
     R_GOAT("rift_goat", new Rift("stalker_goat", "stalker_goat", true, 109, "stalker.js_goat", h -> h.sky() && h.count() >= 3), 110, 6, 0.33, 3.3f, 0x0c0a08, 0x9a7a50, List.of(REND, RAM, DRAG, LUNGE, JUMPSCARE)),
@@ -222,12 +237,17 @@ public enum Kind {
         boolean near(double d) { return near.distanceTo(p) < d; }
         boolean hp(float ratio) { return p.getHealth() < p.getMaxHealth() * ratio; }
         boolean night() { return !p.level().isDay(); }
+        /** 一番近い敵が背後から忍び寄っている。 */
+        boolean unseen() { return p.getViewVector(1).dot(near.position().subtract(p.position()).normalize()) < -.3; }
+        /** 一番近い敵が扉のそばまで来ている。 */
+        boolean door() { return BlockPos.betweenClosedStream(near.blockPosition().offset(-2, -1, -2), near.blockPosition().offset(2, 1, 2)).anyMatch(b -> p.level().getBlockState(b).getBlock() instanceof DoorBlock); }
+        boolean abyss() { return p.level().dimension() == Level.NETHER || !sky && p.getY() < 0; } // 平坦な世界は地表も y<0 なので、空が見えるかも見る
     }
 
     Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, null, hp, armor, speed, width, height, tall, egg1, egg2, attacks); }
     Kind(String id, Rift rift, int hp, int armor, double speed, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, rift, hp, armor, speed, .7f, 1.95f, tall, egg1, egg2, attacks); }
     Kind(String id, Rift rift, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) {
-        this.rift = rift; this.id = id; this.hp = hp; this.armor = armor; this.speed = speed; this.width = width; this.height = height; this.tall = tall; this.egg1 = egg1; this.egg2 = egg2; this.attacks = attacks;
+        this.rift = rift; this.id = id; this.hp = hp; this.armor = armor; this.speed = speed; this.width = width; this.height = height; this.tall = tall; this.egg1 = egg1; this.egg2 = egg2; this.attacks = ExtraMoves.join(attacks, id);
     }
     private static Attack a(String id, int len, int[] hits, double min, double max, int cd, int weight, Attack.Act act) { return new Attack(id, len, hits, min, max, cd, weight, s -> true, act); }
 
@@ -237,6 +257,20 @@ public enum Kind {
     }
     /** 素材を実行時に借りる元MOD。無ければ null。 */
     public String donor() { return rift != null ? "twixxel" : switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
+    /** 姿を元MODに描いてもらう種類の、元の生き物の登録名。 */
+    private String originalId() { return switch (this) {
+        case KNELL -> "long_horse:long_horse"; case DOORWALKER -> "the_knocker:knocker"; case BORROWED_VOICE -> ".*mimicer.*";
+        case SHOWMAN -> ".*(hatted_?guest|cat_?in_?the_?hat).*"; case ABADDON -> "[^:]*apollyon[^:]*:.*(damned|fallen|infector|apollyon).*"; default -> null; }; }
+    private Optional<EntityType<?>> original;
+    /** 元の生き物の種類。元MODが無い、または当てはまるものが無ければ null。 */
+    // ponytail: 登録名の文字で探す。Mimicer/Hatted Guest/Apollyon は実物の登録名を未確認なので、違っていたら originalId に足す
+    public EntityType<?> original() {
+        if (original == null) { String id = originalId(); original = id == null ? Optional.empty() : BuiltInRegistries.ENTITY_TYPE.entrySet().stream().filter(e -> e.getKey().location().toString().matches(id) && DefaultAttributes.hasSupplier(e.getValue()))
+                .min(Comparator.comparing(e -> { String s = e.getKey().location().getPath(); return (s.contains("damned") ? 0 : 100) + s.length(); })).map(e -> e.getValue()); }
+        return original.orElse(null);
+    }
+    /** 元の姿(名前)で出られず、独自デザインの姿と名前になるか。 */
+    public boolean substitute() { return originalId() != null ? original() == null : donor() != null && !ModList.get().isLoaded(donor()); }
     /** 元MODの素材だけで出来ている種類は、元MODが無ければ存在しない。 */
     public boolean present() { return rift == null || ModList.get().isLoaded("twixxel"); }
     static List<Kind> all() { return Arrays.stream(values()).filter(Kind::present).toList(); }

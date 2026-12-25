@@ -89,6 +89,17 @@ public final class Moves {
     }
     /** ジャンプスケアの間、相手を立ちすくませる。 */
     static void pinned(LivingEntity t, int ticks) { slow(t, ticks, light(t) ? 9 : 2); weak(t, ticks); }
+    /** 拘束: つかんで動きを封じる。つかめない大型は、足止めだけになる。 */
+    static void seize(HorrorAlly s, LivingEntity t, int ticks, double fwd, double up, boolean floor) {
+        pinned(t, ticks); terror(s, t, ticks); if (s.distanceTo(t) > 3.5) teleport(s, around(t, 1.1, 0), t);
+        grab(s, t, fwd, up); if (floor) s.floor();
+    }
+    /** 拘束を解いて投げ飛ばす。 */
+    static void fling(HorrorAlly s, LivingEntity t, double out, double up) {
+        s.release(); if (light(t) && HorrorAlly.isHostile(t)) { t.setDeltaMovement(facing(s).scale(out).add(0, up, 0)); t.hurtMarked = true; }
+    }
+    /** 相手を引き寄せる。 */
+    static void pull(HorrorAlly s, LivingEntity t, double k) { if (light(t) && HorrorAlly.isHostile(t)) { t.setDeltaMovement(dir(t, s).scale(Math.min(1.6, s.distanceTo(t) * k)).add(0, .24, 0)); t.hurtMarked = true; } }
     /** 確定キル。無敵・ダメージ無効・生物でない物にも効く。必ず消えるので、狙えない敵と傷つかない敵にだけ使う。 */
     static void annihilate(HorrorAlly s, Entity e) {
         Vec3 at = e.position().add(0, Math.min(1.2, e.getBbHeight() / 2), 0); e.setInvulnerable(false);

@@ -28,6 +28,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -77,6 +78,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private Attack current, last;
     private LivingEntity victim, held;
     private double holdForward, holdUp;
+    private boolean floored;
     private final Set<UUID> struck = new HashSet<>();
     /** 投擲などで狙いを付けた地点。 */
     Vec3 mark;
@@ -299,13 +301,15 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
             victim = n;
         }
         if (held == null && !isPassenger()) { getLookControl().setLookAt(victim, 40, 40); if (attackTick < current.hits()[current.hits().length - 1]) Moves.face(this, victim); }
-        for (int i = 0; i < current.hits().length; i++) if (current.hits()[i] == attackTick) current.act().run(this, victim, i);
+        for (int i = 0; i < current.hits().length; i++) if (current.hits()[i] == attackTick) { swing(InteractionHand.MAIN_HAND); current.act().run(this, victim, i); }
         if (attackTick >= current.len()) end();
     }
     private void end() { release(); stopRiding(); current = null; victim = null; rest = 4 + random.nextInt(8); }
 
-    void hold(LivingEntity e, double forward, double up) { held = e; holdForward = forward; holdUp = up; }
-    void release() { if (held != null) { held.fallDistance = 0; held = null; } }
+    void hold(LivingEntity e, double forward, double up) { release(); held = e; holdForward = forward; holdUp = up; }
+    /** つかんだ相手を仰向けに押し倒す。放すと起き上がる。 */
+    void floor() { if (held != null && held.getPose() == Pose.STANDING) { floored = true; held.setPose(Pose.SLEEPING); } }
+    void release() { if (held != null) { if (floored) held.setPose(Pose.STANDING); floored = false; held.fallDistance = 0; held = null; } }
     /** つかんだ敵を手元に留める。壁の中へは押し込まない。 */
     private void carry() {
         if (held == null) return;
@@ -351,6 +355,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         if (by instanceof Player p && !p.isShiftKeyDown()) return false; // 乱戦での誤爆防止。スニーク中なら攻撃できる
         return super.hurt(s, amount);
     }
+    @Override public void remove(RemovalReason r) { release(); super.remove(r); } // 消える時に、つかんだ相手を倒れたまま残さない
     @Override public void die(DamageSource s) { release(); stopRiding(); if (doomed != null && !doomed.isRemoved()) Moves.annihilate(this, doomed); super.die(s); } // 道連れ
     @Override protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (!p.isShiftKeyDown() || !p.getItemInHand(hand).isEmpty() || hand != InteractionHand.MAIN_HAND || owner != null && !owner.equals(p.getUUID())) return super.mobInteract(p, hand);
@@ -362,7 +367,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         return super.finalizeSpawn(l, d, type, g, tag);
     }
     /** 元MODが無く独自デザインで出ている時は、名前も独自のものにする。 */
-    @Override protected Component getTypeName() { return kind.donor() == null || ModList.get().isLoaded(kind.donor()) ? super.getTypeName() : Component.translatable(getType().getDescriptionId() + ".alt"); }
+    @Override protected Component getTypeName() { return !kind.substitute() ? super.getTypeName() : Component.translatable(getType().getDescriptionId() + ".alt"); }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean isPushable() { return held == null && super.isPushable(); }
     @Override protected boolean shouldDropLoot() { return false; }
@@ -379,7 +384,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
 
     // ---------------------------------------------------------------- アニメーション
     @Override public void aiStep() {
-        super.aiStep();
+        super.aiStep(); updateSwingTime();
         if (level().isClientSide && kind.tall > 2.5f && tickCount % 4 == 0)
             low = !level().noCollision(this, new AABB(getX() - .25, getY() + getBbHeight(), getZ() - .25, getX() + .25, getY() + kind.tall - .1, getZ() + .25));
     }

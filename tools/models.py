@@ -318,5 +318,147 @@ def rift_stalker():
         part(l, (q(l, 6), 29, -3), (6, 23, 6), s + 12); part(sh, (q(sh, 5), 0, -2.5), (5, 30, 5), s + 15); part(sh, (q(sh, 6), 0, -9), (6, 3, 12), s + 18)
     m.save()
 
+# ---- 独自デザインの5体。元になった怪物からは役割だけを受け継ぎ、形・色・名前は別物にしている ----
+def lines(c, step, horiz=False): return lambda d, f, w, h: [d.line([(0, y), (w, y)] if horiz else [(y, 0), (y, h)], fill=c + (255,)) for y in range(step // 2, h if horiz else w, step)]
+def knell():
+    """弔鐘: 青銅の鐘を頭にした、竹馬のような足の獣。顔は鐘の内側にある"""
+    m = Model('knell', 2); br = (122, 88, 44); vg = (84, 156, 138); iron = (46, 44, 48); gl = (255, 196, 92, 255)
+    def patina(seed, k=.5):
+        r = random.Random(seed); sp = [(r.random(), r.random(), r.randint(1, 4)) for _ in range(int(60 * k))]
+        def art(d, f, w, h):
+            for x, y, q in sp:
+                if y > .35: d.rectangle([int(x * w), int(y * h), int(x * w) + q // 2, int(y * h) + q], fill=tuple(int(c * (.8 + .3 * x)) for c in vg) + (255,))
+        return art
+    B = lambda i, k=.5: paint(br, 9, .12, patina(i, k)); I = paint(iron, 7, .1)
+    m.bone('root'); m.bone('body', 'root', (0, 30, 2)); m.bone('neck', 'body', (0, 34, -7)); m.bone('head', 'neck', (0, 52, -12)); m.bone('jaw', 'head', (0, 50, -12)); m.bone('tongue', 'head', (0, 47, -12)); m.bone('tail', 'body', (0, 34, 12))
+    m.cube('body', (-4.5, 28, -8), (9, 8, 20), paint((70, 58, 46), 9, .2, lines((44, 36, 30), 5)))          # 肋の浮いた胴
+    for z in (-6, -1, 4, 9): m.cube('body', (-5.2, 27.4, z), (10.4, 9.2, 1.4), B(z, .3))                    # 胴を締める箍
+    for i in range(5): m.cube('neck', (-1.6 - (i % 2) * .5, 34 + i * 3.2, -9 - i * .9), (3.2 + (i % 2), 3.4, 3.2 - (i % 2)), I)   # 鎖の首
+    m.cube('head', (-1.5, 57, -13.5), (3, 3, 3), I); m.cube('head', (-3.5, 54.5, -15.5), (7, 3, 7), B(1)); m.cube('head', (-5, 48.5, -17), (10, 6.5, 10), B(2, 1), None); m.cube('head', (-6.2, 45.5, -18.2), (12.4, 3.2, 12.4), B(3, 1))
+    for s in (-1, 1):                                                                                      # 曲がった鉄の枝角
+        for (x, y, z), (w, h, d), a in (((3, 56, -12.7), (1.2, 9, 1.2), 34), ((7.4, 62.6, -12.7), (1, 8, 1), 8), ((5.6, 59.4, -13), (.9, 6, .9), 66)): m.cube('head', (x if s > 0 else -x - w, y, z), (w, h, d), I, None, (0, 0, a * s), (s * x, y, z))
+    def maw(d, w, h):                                                                                      # 鐘の内側: 円く並ぶ歯と目
+        d.rectangle([2, 2, w - 3, h - 3], fill=(10, 8, 10, 255))
+        for i in range(18): a = i * math.pi / 9; x, y = w / 2 + math.cos(a) * w * .36, h / 2 + math.sin(a) * h * .36; d.polygon([(x - 1, y - 1), (x + 1, y + 1), (w / 2 + math.cos(a) * w * .22, h / 2 + math.sin(a) * h * .22)], fill=(222, 206, 168, 255))
+    eyes = lambda d, w, h: [d.ellipse([w / 2 + x - 1.5, h * .3 - 1.5, w / 2 + x + 1.5, h * .3 + 1.5], fill=gl) for x in (-4, 0, 4)]
+    m.cube('jaw', (-6, 45.2, -18), (12, .4, 12), paint(br, 6, 0, on('down', lambda d, w, h: [maw(d, w, h), eyes(d, w, h)])), on('down', eyes))
+    slit = on('north', lambda d, w, h: [d.rectangle([w // 2 + x - 1, 4, w // 2 + x, 9], fill=gl) for x in (-4, 5)])   # 鐘の胴の細い覗き穴
+    m.cube('head', (-5, 48.5, -17.15), (10, 6.5, .3), lambda f, w, h, r: Image.new('RGBA', (w, h)), slit)
+    m.cube('tongue', (-.5, 40.5, -12.5), (1, 7, 1), I); m.cube('tongue', (-1.5, 38, -13.5), (3, 3, 3), B(5, .2))
+    m.cube('tail', (-.6, 24, 12), (1.2, 11, 1.2), I); m.cube('tail', (-1.6, 21.5, 11), (3.2, 3, 3.2), B(6, .4))
+    wood = paint((84, 66, 50), 9, .15, lines((56, 42, 32), 4))
+    for n, f, s, z in (('ra', 'rf', -1, -5), ('la', 'lf', 1, -5), ('rl', 'rs', -1, 9), ('ll', 'ls', 1, 9)):
+        m.bone(n, 'body' if n[1] == 'a' else 'root', (s * 4, 30, z)); m.cube(n, (s * 4 - 1.2, 16, z - 1.2), (2.4, 15, 2.4), wood); m.cube(n, (s * 4 - 1.6, 15.2, z - 1.6), (3.2, 2, 3.2), B(z))
+        m.bone(f, n, (s * 4, 16, z)); m.cube(f, (s * 4 - .8, 0, z - .8), (1.6, 16, 1.6), I)
+    m.save()
+
+def showman():
+    """幕間の主人: 頭が人形劇の舞台になっている興行師。幕の奥の人形が本体"""
+    m = Model('showman', 2); plum = (74, 28, 82); gold = (214, 170, 66); dark = (28, 16, 34); wh = (232, 228, 220); gl = (255, 226, 130, 255)
+    velvet = paint(plum, 7, .2, lines((50, 16, 58), 6)); G = paint(gold, 10, .15); D = paint(dark, 5, .1); W = paint(wh, 5, .1)
+    m.bone('root'); m.bone('body', 'root', (0, 17, 0)); m.bone('head', 'body', (0, 31, 0)); m.bone('skirt', 'body', (0, 18, 1))
+    def vest(d, w, h): d.polygon([(w // 2 - 4, 0), (w // 2 + 4, 0), (w // 2 + 1, h - 2), (w // 2 - 1, h - 2)], fill=wh + (255,)); [d.rectangle([w // 2 - 1, y, w // 2, y + 1], fill=gold + (255,)) for y in range(4, h - 2, 6)]; d.line([(w // 2 - 6, 0), (w // 2 - 2, h)], fill=gold + (255,)); d.line([(w // 2 + 5, 0), (w // 2 + 1, h)], fill=gold + (255,))
+    m.cube('body', (-4.5, 17, -2.5), (9, 14, 5), paint(plum, 7, .15, on('north', vest))); m.cube('body', (-6.5, 28.5, -2.8), (13, 2.6, 5.6), G)
+    m.cube('skirt', (-4.8, 5, 1.4), (4.4, 13.5, 1.4), velvet); m.cube('skirt', (.4, 5, 1.4), (4.4, 13.5, 1.4), velvet)
+    # 舞台(頭)。箱の前面は開いていて、奥の黒い壁の前に人形が立つ
+    m.cube('head', (-9, 31, 2), (18, 16, 1.6), D); m.cube('head', (-9, 31, -6), (18, 2, 8), G); m.cube('head', (-9, 45, -6), (18, 2, 8), velvet); [m.cube('head', (x, 33, -6), (1.8, 12, 8), G) for x in (-9, 7.2)]
+    m.cube('head', (-10, 47, -7), (20, 1.6, 10), G); m.cube('head', (-7, 48.6, -6), (14, 2, 8), velvet); m.cube('head', (-3.5, 50.6, -5.4), (7, 1.8, 6), G)
+    lamps = on('north', lambda d, w, h: [d.ellipse([x, h // 2 - 1, x + 2, h // 2 + 1], fill=gl) for x in range(3, w - 3, 7)]); m.cube('head', (-9, 30.6, -7), (18, 1.4, 1), G, lamps)
+    m.bone('cur_r', 'head', (-7.6, 45, -5)); m.bone('cur_l', 'head', (7.6, 45, -5))
+    for n, x in (('cur_r', -7.6), ('cur_l', 0)): m.cube(n, (x, 33, -5.4), (7.6, 12, 1), paint((112, 34, 74), 8, .25, lines((74, 18, 48), 4)))
+    # 幕の奥の人形
+    m.bone('puppet', 'head', (0, 38, -1)); m.bone('jaw', 'puppet', (0, 36.4, 1)); wood = (196, 160, 116)
+    def pf(d, w, h): [d.ellipse([x, 4, x + 4, 8], fill=(12, 8, 10, 255)) for x in (2, w - 7)]; d.polygon([(w // 2, 7), (w // 2 - 1, 11), (w // 2 + 1, 11)], fill=(150, 60, 50, 255)); [d.line([(x, h - 1), (x, h - 3)], fill=(240, 232, 214, 255)) for x in range(2, w - 1, 2)]
+    m.cube('puppet', (-4, 37, -3), (8, 7, 6), paint(wood, 9, .1, on('north', pf)), on('north', lambda d, w, h: [d.point([(x, 6), (x + 1, 6), (x, 5), (x + 1, 5)], fill=gl) for x in (4, w - 6)])); m.cube('puppet', (-3.4, 34.6, 0), (6.8, 2.6, 2.6), paint((30, 6, 10), 4))
+    m.cube('jaw', (-3.6, 34, -2.8), (7.2, 2.6, 5), paint(wood, 9, .15, on('north', lambda d, w, h: [d.line([(x, 0), (x, 2)], fill=(240, 232, 214, 255)) for x in range(1, w, 2)])))
+    for s, a, f, l, sh in ((-1, 'ra', 'rf', 'rl', 'rs'), (1, 'la', 'lf', 'll', 'ls')):
+        x = lambda lo, w: lo if s > 0 else -lo - w
+        m.bone(a, 'body', (s * 6, 29.5, 0)); m.cube(a, (x(4.6, 3), 21.5, -1.5), (3, 9, 3), velvet); m.bone(f, a, (s * 6.1, 21.5, 0)); m.cube(f, (x(4.9, 2.6), 14.4, -1.3), (2.6, 7.4, 2.6), velvet); m.cube(f, (x(4.5, 3.4), 14, -1.7), (3.4, 1.6, 3.4), G)
+        m.bone(f[0] + 'h', f, (s * 6.1, 14, 0)); m.cube(f[0] + 'h', (x(4.7, 3), 11, -1.5), (3, 3.2, 3), W); [m.cube(f[0] + 'h', (x(4.7 + i * 1.05, .8), 7.4, -.6), (.8, 4, .9), W) for i in range(3)]
+        m.bone(l, 'root', (s * 2.4, 17, 0)); m.cube(l, (x(1, 3), 8.5, -1.5), (3, 9, 3), paint(dark, 5, .1, lines((92, 70, 40), 5))); m.bone(sh, l, (s * 2.4, 8.5, 0)); m.cube(sh, (x(1.2, 2.6), 1.5, -1.3), (2.6, 7.2, 2.6), paint(dark, 5, .1, lines((92, 70, 40), 5))); m.cube(sh, (x(.9, 3.2), 0, -4), (3.2, 1.8, 5.6), D)
+    m.bone('cane', 'rh', (-6.1, 9.6, 0)); m.cube('cane', (-6.6, 9.1, -12), (1, 1, 18), paint((20, 14, 20), 4)); m.cube('cane', (-7.1, 8.6, -14), (2, 2, 2.4), G); m.save()
+
+def borrowed_voice():
+    """借り声: 顔の無い粘土の体に、いくつもの口。喉の奥だけが橙に光る"""
+    m = Model('borrowed_voice', 2); clay = (142, 140, 136); wet = (104, 100, 96); gl = (255, 138, 44, 255)
+    def drip(seed):
+        r = random.Random(seed); q = [(r.random(), r.random(), r.random()) for _ in range(9)]
+        return lambda d, f, w, h: [d.line([(int(a * w), int(b * h * .5)), (int(a * w), int((b * .5 + c * .5) * h))], fill=wet + (255,)) for a, b, c in q]
+    C = lambda i: paint(clay, 8, .16, drip(i)); lip = paint((118, 78, 70), 7, .1)
+    def teeth(d, w, h, n=5):
+        d.rectangle([0, 0, w, h], fill=(26, 8, 8, 255)); k = max(2, w // n)
+        for x in range(0, w, k): d.polygon([(x, 0), (x + k - 1, 0), (x + k // 2, max(2, h // 3))], fill=(236, 224, 202, 255)); d.polygon([(x, h - 1), (x + k - 1, h - 1), (x + k // 2, h - max(2, h // 3))], fill=(224, 210, 186, 255))
+    throat = on('north', lambda d, w, h: d.ellipse([w * .3, h * .36, w * .7, h * .64], fill=gl)); T = paint((26, 8, 8), 3, 0, on('north', teeth), 1)
+    m.bone('root'); m.bone('body', 'root', (0, 15, 0)); m.bone('neck', 'body', (0, 28, -1)); m.bone('head', 'neck', (0, 32, -2))
+    m.cube('body', (-5, 15, -3), (10, 7, 6), C(1)); m.cube('body', (-6.5, 21, -4), (13, 8.5, 8), C(2)); m.cube('body', (-7.6, 26, -2.6), (3, 4, 5), C(3)); m.cube('body', (5, 25, -2.6), (3, 4.4, 5), C(4))
+    m.cube('neck', (-2, 27.5, -4), (4, 6, 4), C(5)); m.cube('head', (-3.6, 32, -6), (7.2, 8.4, 7), C(6)); m.cube('head', (-2.6, 39.4, -5), (5, 1.6, 5), C(7)); m.cube('head', (2.6, 34, -4), (1.8, 3, 3), C(8))
+    # 口: 普段は細い裂け目。骨を縦に伸ばすと開く
+    for n, par, o, s in (('m_chest', 'body', (-5, 22.4, -4.5), (10, 5, .6)), ('m_belly', 'body', (-3, 16.4, -3.5), (6, 3, .6)), ('m_head', 'head', (-2.8, 33.4, -6.5), (5.6, 4, .6))):
+        c = (o[0] + s[0] / 2, o[1] + s[1] / 2, o[2]); m.bone(n, par, c); m.cube(n, o, s, T, throat); m.cube(n, (o[0] - .5, o[1] + s[1] - .3, o[2] - .4), (s[0] + 1, .9, 1), lip); m.cube(n, (o[0] - .5, o[1] - .6, o[2] - .4), (s[0] + 1, .9, 1), lip)
+    m.bone('tongue', 'm_chest', (0, 24.6, -4.4)); m.cube('tongue', (-1.1, 24, -5.4), (2.2, 1.2, 1.2), paint((190, 74, 60), 7))
+    for s, a, f, l, sh in ((-1, 'ra', 'rf', 'rl', 'rs'), (1, 'la', 'lf', 'll', 'ls')):
+        x = lambda lo, w: lo if s > 0 else -lo - w; h = f[0] + 'h'
+        m.bone(a, 'body', (s * 7.4, 28, 0)); m.cube(a, (x(5.8, 3.4), 18, -1.7), (3.4, 11, 3.4), C(9 + s)); m.bone(f, a, (s * 7.5, 18, 0)); m.cube(f, (x(5.5, 4), 7, -2), (4, 11.4, 4), C(12 + s)); m.bone(h, f, (s * 7.5, 7, 0)); m.cube(h, (x(5, 5), 3, -2.4), (5, 4.4, 4.8), C(15 + s), None)
+        [m.cube(h, (x(5 + i * 1.8, 1.2), .2, -1.6 + (i % 2)), (1.2, 3.2, 1.4), C(18 + i)) for i in range(3)]; pn = 'm_' + h; m.bone(pn, h, (s * 7.5, 5, -2.5)); m.cube(pn, (x(5.8, 3.4), 4, -2.9), (3.4, 2.2, .5), T, throat)
+        m.bone(l, 'root', (s * 2.8, 15, 0)); m.cube(l, (x(.8, 4), 7, -2), (4, 8.6, 4), C(21 + s)); m.bone(sh, l, (s * 2.8, 7.4, 0)); m.cube(sh, (x(.5, 4.6), 0, -2.6), (4.6, 7.6, 5), C(24 + s))
+    m.save()
+
+def abaddon():
+    """奈落の王アバドン: 黙示録第9章の蝗の王(金の冠・鉄の胸当て・翼・さそりの尾)を独自に造形"""
+    m = Model('abaddon', 2); iron = (56, 58, 66); shell = (38, 40, 34); gold = (222, 176, 60); gr = (168, 216, 58, 255); bone = (206, 196, 168)
+    I = paint(iron, 8, .15, lines((34, 36, 42), 7, True)); C = paint(shell, 7, .15, lines((58, 64, 42), 6, True)); G = paint(gold, 12, .15); K = paint(bone, 8, .1)
+    m.bone('root'); m.bone('body', 'root', (0, 23, 0)); m.bone('neck', 'body', (0, 39, -2)); m.bone('head', 'neck', (0, 41, -3)); m.bone('jaw', 'head', (0, 42, -7))
+    seam = on('north', lambda d, w, h: [d.line([(w // 2, 2), (w // 2, h - 3)], fill=gr), d.line([(5, h // 3), (w // 2 - 3, h // 2)], fill=gr), d.line([(w - 6, h // 3), (w // 2 + 3, h // 2)], fill=gr)])
+    m.cube('body', (-4, 23, -3), (8, 6, 6), C); m.cube('body', (-7, 28.5, -4.5), (14, 11, 9), I, seam); m.cube('body', (-5, 30, -5.4), (4.4, 7, 1.2), I); m.cube('body', (.6, 30, -5.4), (4.4, 7, 1.2), I)
+    for s in (-1, 1): m.cube('body', (7 * s - (4 if s < 0 else 0) - (.0 if s < 0 else 1), 36, -4), (5, 4.4, 8), I); m.cube('body', (s * 9.5 - .6, 40, -.6), (1.2, 4, 1.2), G)
+    m.cube('neck', (-2, 38.5, -4), (4, 4, 4), C)
+    # 蝗の面長な頭、横に張った複眼、金の冠
+    eye = lambda s: (lambda d, f, w, h: d.ellipse([1, 1, w - 2, h - 2], fill=gr) if f in ('north', 'west' if s < 0 else 'east') else None)
+    m.cube('head', (-3.4, 41, -8), (6.8, 9, 7), C); [m.cube('head', (3 if s > 0 else -5, 45, -7.4), (2, 4, 4), paint((60, 78, 20), 6), eye(s)) for s in (-1, 1)]
+    m.cube('head', (-4.2, 49.4, -8.4), (8.4, 2, 7.8), G); [m.cube('head', (x, 51.2, z), (1, h, 1), G) for x, z, h in ((-4.2, -8.4, 3), (-1.9, -8.4, 4), (.9, -8.4, 4), (3.2, -8.4, 3), (-4.2, -1.8, 2.6), (3.2, -1.8, 2.6))]
+    for s in (-1, 1): m.bone('mr' if s < 0 else 'ml', 'jaw', (s * 2.4, 42, -8)); m.cube('mr' if s < 0 else 'ml', (s * 2.4 - .7, 38, -9), (1.4, 4.6, 1.6), K); m.cube('head', (s * 1.6 - .3, 50, -9), (.6, .6, 9), C, None, (48, 0, 0), (s * 1.6, 50, -8))
+    m.cube('jaw', (-2, 39.6, -7.4), (4, 2.4, 4), paint((70, 26, 24), 6, 0, on('north', lambda d, w, h: [d.line([(x, 0), (x, 2)], fill=bone + (255,)) for x in range(0, w, 2)])))
+    # 翼: 骨組みと半透明の膜。前後2対
+    vein = lambda d, f, w, h: [d.line([(0, 0), (w, y)], fill=(86, 96, 60, 220)) for y in range(4, h, 7)]
+    for s in (-1, 1):
+        for n, z, L, y in (('wr' if s < 0 else 'wl', 4.6, 22, 38), ('vr' if s < 0 else 'vl', 5.4, 16, 32)):
+            m.bone(n, 'body', (s * 3, y, z)); x = 3 if s > 0 else -3 - L; m.cube(n, (x, y - .6, z), (L, 1.2, 1), C); m.cube(n, (x, y - 11, z + .4), (L, 11, .1), paint((112, 118, 84, 215), 7, .25, vein, 1))
+    # さそりの尾
+    par = 'body'
+    for i, (y, z, w) in enumerate(((25, 3, 4), (25, 10, 3.6), (25, 17, 3.2), (25, 24, 2.8))): b = f't{i + 1}'; m.bone(b, par, (0, y, z)); m.cube(b, (-w / 2, y - w / 2, z), (w, w, 7.2), C); m.cube(b, (-w / 2 - .4, y - w / 2 - .4, z + 2.4), (w + .8, w + .8, 1.4), I); par = b
+    m.bone('sting', 't4', (0, 25, 31)); m.cube('sting', (-2, 23, 31), (4, 4, 4), I); m.cube('sting', (-.7, 24.3, 34.6), (1.4, 1.4, 6), K, lambda d, f, w, h: d.rectangle([0, 0, w, h], fill=(120, 160, 40, 160)))
+    for s, a, f, l, sh in ((-1, 'ra', 'rf', 'rl', 'rs'), (1, 'la', 'lf', 'll', 'ls')):
+        x = lambda lo, w: lo if s > 0 else -lo - w; h = f[0] + 'h'
+        m.bone(a, 'body', (s * 9, 37.5, 0)); m.cube(a, (x(7.4, 3.2), 27, -1.6), (3.2, 11, 3.2), C); m.bone(f, a, (s * 9, 27, 0)); m.cube(f, (x(7, 4), 16.5, -2), (4, 11, 4), I); m.bone(h, f, (s * 9, 16.5, 0)); [m.cube(h, (x(7 + i * 1.6, .9), 11.5, -1.4 + (i % 2)), (.9, 5.4, 1), K) for i in range(3)]
+        m.bone(l, 'root', (s * 3.4, 23, 0)); m.cube(l, (x(1.4, 4), 12, -2), (4, 12, 4), C, None); m.bone(sh, l, (s * 3.4, 12, 0)); m.cube(sh, (x(1.9, 3), 1.6, -1.2), (3, 10.8, 3), I); m.cube(sh, (x(1.2, 4.4), 0, -4.6), (4.4, 1.8, 7), K)
+    m.save()
+
+def doorwalker():
+    """歩く扉: 歪んだ扉枠が椅子の脚で歩く。扉の奥の暗がりに、鍵穴の目をした頭と無数の手がいる"""
+    m = Model('doorwalker', 2); oak = (94, 42, 28); fr = (62, 30, 22); br = (204, 158, 62); blk = (9, 8, 12); gl = (255, 206, 110, 255)
+    grain = lambda d, f, w, h: [d.line([(x, 0), (x + (x % 5) - 2, h)], fill=(66, 26, 18, 255)) for x in range(3, w, 5)]
+    F = paint(fr, 8, .12, grain); B = paint(br, 12, .15); K = paint(blk, 2, 0, None, 1)
+    m.bone('root'); m.bone('body', 'root', (0, 11, 0))
+    m.cube('body', (-9, 11, -3), (2.6, 32, 6), F); m.cube('body', (6.4, 11, -3), (2.6, 32, 6), F); m.cube('body', (-10, 42.4, -3.6), (20, 3, 7.2), F); m.cube('body', (-9.6, 9.6, -3.4), (19.2, 2, 6.8), F); m.cube('body', (-4, 45.2, -2.4), (8, 1.8, 4.8), F)
+    m.cube('body', (-6.6, 11, 2.2), (13.2, 32, .8), paint(blk, 2, 0, on('north', lambda d, w, h: [d.ellipse([x, y, x + 1, y + 1], fill=(90, 70, 40, 255)) for x, y in ((3, 8), (6, 9), (18, 20), (21, 19), (5, 40), (8, 41), (17, 50))]), 1), on('north', lambda d, w, h: [d.point([(x, y), (x + 1, y)], fill=gl) for x, y in ((3, 8), (6, 9), (18, 20), (21, 19), (5, 40), (8, 41), (17, 50))]))
+    # 扉。右端(-X)の蝶番で開く
+    def panel(d, w, h):
+        for y0, y1 in ((3, h * 5 // 16), (h * 6 // 16, h * 10 // 16), (h * 11 // 16, h - 4)):
+            for x0, x1 in ((3, w // 2 - 2), (w // 2 + 1, w - 4)): d.rectangle([x0, y0, x1, y1], outline=(58, 22, 14, 255)); d.line([(x0 + 1, y1 - 1), (x1 - 1, y1 - 1)], fill=(128, 66, 46, 255))
+    m.bone('door', 'body', (-6.4, 27, -2.4)); m.cube('door', (-6.4, 11.6, -3), (12.8, 30.8, 1.2), paint(oak, 8, .1, lambda d, f, w, h: (grain(d, f, w, h), panel(d, w, h)) if f in ('north', 'south') else None))
+    m.cube('door', (4, 25, -4.2), (1.6, 1.6, 1.4), B); m.cube('door', (-1.6, 33, -3.6), (3.2, 2.4, .8), B); m.bone('ring', 'door', (0, 33.6, -3.8)); m.cube('ring', (-1.8, 29.6, -4.2), (.7, 4, .7), B); m.cube('ring', (1.1, 29.6, -4.2), (.7, 4, .7), B); m.cube('ring', (-1.8, 29, -4.3), (3.6, .9, .9), B)
+    # 中の住人: 普段は扉の奥に引っ込んでいる
+    m.bone('head', 'body', (0, 34, 1)); m.cube('head', (-1.2, 26, .2), (2.4, 5, 1.6), K)
+    key = lambda d, w, h: [d.ellipse([w // 2 - 3, 4, w // 2 + 2, 9], fill=gl), d.polygon([(w // 2 - 1, 8), (w // 2, 8), (w // 2 + 2, 14), (w // 2 - 3, 14)], fill=gl)]
+    m.cube('head', (-3.6, 30.4, -1.2), (7.2, 8, 3), paint((20, 18, 26), 4, .1, on('north', key)), on('north', key)); m.bone('jaw', 'head', (0, 30.6, 1)); m.cube('jaw', (-3.2, 28, -1), (6.4, 2.6, 2.6), paint((20, 18, 26), 4, 0, on('north', lambda d, w, h: [d.line([(x, 0), (x, 2)], fill=(214, 200, 170, 255)) for x in range(1, w, 2)])))
+    skin = paint((34, 30, 40), 6, .1)
+    for i, (x, y) in enumerate(((-4.6, 19), (4, 22), (-3.4, 38), (3.6, 15))): n = f'h{i + 1}'; m.bone(n, 'body', (x, y, 2)); m.cube(n, (x - .8, y - .8, -1.4), (1.6, 1.6, 3.6), skin); [m.cube(n, (x - .9 + j * .7, y - .3, -2.6), (.5, .6, 1.4), skin) for j in range(3)]
+    # 枠の両脇から伸びる腕と、椅子の脚
+    for s, a, f, l, sh in ((-1, 'ra', 'rf', 'rl', 'rs'), (1, 'la', 'lf', 'll', 'ls')):
+        x = lambda lo, w: lo if s > 0 else -lo - w; h = f[0] + 'h'
+        m.bone(a, 'body', (s * 9.6, 35, 0)); m.cube(a, (x(8.6, 2), 22, -1), (2, 14, 2), skin); m.bone(f, a, (s * 9.6, 22, 0)); m.cube(f, (x(8.8, 1.7), 8, -.9), (1.7, 14.4, 1.8), skin); m.bone(h, f, (s * 9.6, 8, 0)); m.cube(h, (x(8.3, 2.8), 5.8, -1), (2.8, 2.4, 2), skin); [m.cube(h, (x(8.2 + i * 1.05, .7), 1.8, -.5), (.7, 4.2, .8), skin) for i in range(3)]
+        m.bone(l, 'root', (s * 6, 10, 0)); m.cube(l, (x(4.6, 2.8), 5, -1.4), (2.8, 5.2, 2.8), F); m.cube(l, (x(4.2, 3.6), 4.6, -1.8), (3.6, 1.2, 3.6), B); m.bone(sh, l, (s * 6, 5, 0)); m.cube(sh, (x(5, 2), 0, -1), (2, 5, 2), F)
+    m.save()
+
 if __name__ == '__main__':
-    for f in (herobrine, steve_dweller, green_steve, giant_alex, entity_303, null_entity, white_enderman, kuchisake, teketeke, hachishaku, kunekune, lantern, lantern_shadow, rift_stalker): f()
+    for f in (herobrine, steve_dweller, green_steve, giant_alex, entity_303, null_entity, white_enderman, kuchisake, teketeke, hachishaku, kunekune, lantern, lantern_shadow, rift_stalker, knell, showman, borrowed_voice, abaddon, doorwalker): f()

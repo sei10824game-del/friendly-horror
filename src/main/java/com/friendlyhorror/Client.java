@@ -5,8 +5,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.logging.LogUtils;
+import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,6 +19,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -87,6 +92,21 @@ public final class Client {
             if (l.glow != null) addRenderLayer(new Skin(this, l.glow, true));
             if (k == Kind.VERITY_DEMON && l.original) try (var in = c.getResourceManager().openAsReader(MESH)) { loadMesh(GsonHelper.parse(in), mesh); }
             catch (Exception e) { throw new IllegalStateException("Verity JE の形状を読めません: " + MESH, e); }
+        }
+        /** 元MODの怪物の代役。毎フレーム位置と動きだけ写して、元MOD自身の描画に任せる(素材は持ち出さない)。 */
+        private final Map<HorrorAlly, LivingEntity> bodies = new WeakHashMap<>(); private boolean broken;
+        @Override public void render(HorrorAlly a, float yaw, float pt, PoseStack ps, MultiBufferSource b, int light) {
+            LivingEntity o = broken || kind.original() == null ? null : bodies.computeIfAbsent(a, x -> kind.original().create(a.level()) instanceof LivingEntity l ? l : null);
+            if (o == null) { super.render(a, yaw, pt, ps, b, light); return; }
+            if (o.tickCount != a.tickCount) o.walkAnimation.update(a.walkAnimation.speed(), 1);
+            o.setPos(a.position()); o.xo = a.xo; o.yo = a.yo; o.zo = a.zo; o.setDeltaMovement(a.getDeltaMovement()); o.setOnGround(a.onGround()); o.tickCount = a.tickCount;
+            o.setYRot(a.getYRot()); o.yRotO = a.yRotO; o.setXRot(a.getXRot()); o.xRotO = a.xRotO; o.yBodyRot = a.yBodyRot; o.yBodyRotO = a.yBodyRotO; o.yHeadRot = a.yHeadRot; o.yHeadRotO = a.yHeadRotO;
+            o.hurtTime = a.hurtTime; o.hurtDuration = a.hurtDuration; o.deathTime = a.deathTime; o.attackAnim = a.attackAnim; o.oAttackAnim = a.oAttackAnim; o.setPose(a.getPose()); o.setInvisible(a.isInvisible()); o.setSprinting(a.isSprinting());
+            float k = Mth.sin(a.getAttackAnim(pt) * Mth.PI); Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot).scale(k * .5);
+            PoseStack q = new PoseStack(); q.last().pose().set(ps.last().pose()); q.last().normal().set(ps.last().normal()); // 失敗しても元の積み重ねを壊さない
+            q.translate(f.x, 0, f.z); q.mulPose(Axis.YP.rotationDegrees(-a.yBodyRot)); q.mulPose(Axis.XP.rotationDegrees(k * 22)); q.scale(1 + k * .15f, 1 + k * .15f, 1 + k * .15f); q.mulPose(Axis.YP.rotationDegrees(a.yBodyRot)); // 攻撃のたびに覆いかぶさる
+            try { Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(o).render(o, yaw, pt, q, b, light); }
+            catch (RuntimeException e) { broken = true; LogUtils.getLogger().warn("{} の描画を借りられないため、独自デザインに切り替えます", kind.original(), e); }
         }
         /** 平たい板で出来た元MODの怪物は、元MODと同じく常に見る人の方を向かせる。 */
         @Override protected void applyRotations(HorrorAlly a, PoseStack ps, float age, float yaw, float pt) {

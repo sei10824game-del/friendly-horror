@@ -137,6 +137,11 @@ public final class Events {
         if (sky && n >= 6) summon(p, Kind.GIANT_ALEX, near);
         if (sky && n >= 4 && (!l.isDay() || l.isRaining())) summon(p, Kind.FOG_MAN, near);
         if (hunted >= 300) summon(p, Kind.PARALLEL_STALKER, near);
+        if (hunt.unseen() && hunt.near(9)) summon(p, Kind.KNELL, near);
+        if (hunt.types() >= 3) summon(p, Kind.SHOWMAN, near);
+        if (n >= 3 && hunt.types() == 1) summon(p, Kind.BORROWED_VOICE, near);
+        if (hunt.abyss() && n >= 3) summon(p, Kind.ABADDON, near);
+        if (hunt.near(16) && hunt.door()) summon(p, Kind.DOORWALKER, near);
         if (n >= 8) { List<Kind> any = new ArrayList<>(Kind.all()); any.remove(Kind.VERITY_DEMON); Collections.shuffle(any); for (Kind k : any) if (summon(p, k, near) != null) break; }
         if (borrowed) rifts(hunt);
     }

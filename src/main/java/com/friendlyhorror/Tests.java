@@ -71,10 +71,13 @@ public class Tests {
         }
         h.runAfterDelay(4, () -> s.begin(a, t));
         boolean[] acted = {false};
+        int[] kept = {0}; h.onEachTick(() -> { if (s.held() == t && t.distanceTo(s) < 4) kept[0]++; });
         h.onEachTick(() -> acted[0] |= t.getHealth() < 60 || t.hasEffect(FriendlyHorror.TERROR.get()) || t.hasEffect(FriendlyHorror.MADNESS.get()) || !t.getActiveEffects().isEmpty());
         h.runAfterDelay(4 + a.len() + 4, () -> {
             h.assertTrue(acted[0], "敵に何の効果も無かった"); h.assertTrue(t.isAlive(), "体力60の敵が1回の攻撃で倒れた");
-            h.assertTrue(v.getHealth() == v.getMaxHealth(), "村人に当たった " + v.getHealth() + " " + v.getLastDamageSource()); h.assertTrue(s.held() == null && !s.isPassenger(), "つかんだまま"); s.discard(); t.discard(); v.discard(); h.succeed();
+            h.assertTrue(v.getHealth() == v.getMaxHealth(), "村人に当たった " + v.getHealth() + " " + v.getLastDamageSource() + " 位置" + h.relativeVec(v.position()) + " " + h.getLevel().getBlockState(BlockPos.containing(v.getEyePosition()))); h.assertTrue(s.held() == null && !s.isPassenger(), "つかんだまま");
+            int need = a.hits()[a.hits().length - 1] - a.hits()[0] - 2; h.assertTrue(kept[0] >= need || !ExtraMoves.BINDS.contains(a.id()), "拘束が続いていない " + kept[0] + "/" + need + "tick"); h.assertTrue(t.getPose() == net.minecraft.world.entity.Pose.STANDING, "倒れたまま放した " + t.getPose());
+            s.discard(); t.discard(); v.discard(); h.succeed();
         });
     }
 
@@ -84,7 +87,8 @@ public class Tests {
         List<TestFunction> out = new ArrayList<>();
         for (Kind k : Kind.all()) out.add(new TestFunction("fights_" + k.id, "fight." + k.id, FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 900, 20, true, h -> {
             HorrorAlly s = ally(h, k, 4, 4); Husk t = h.spawn(EntityType.HUSK, new Vec3(11, 2, 11)); t.setBaby(false);
-            h.succeedWhen(() -> { h.assertTrue(!t.isAlive(), "まだ倒していない"); s.discard(); });
+            h.onEachTick(() -> { Vec3 v = h.relativeVec(t.position()); if (t.isAlive() && (Math.abs(v.x - 8) > 14 || Math.abs(v.z - 8) > 14)) t.setPos(h.absoluteVec(new Vec3(8, 2, 8))); }); // 読み込み範囲の外では敵の時間が止まり、傷つかなくなる
+            h.succeedWhen(() -> { if (!t.isAlive()) com.mojang.logging.LogUtils.getLogger().info("撃破 {} {}tick", k.id, s.tickCount); h.assertTrue(!t.isAlive(), "まだ倒していない 体力" + t.getHealth() + " 敵" + h.relativeVec(t.position()) + " 自分" + h.relativeVec(s.position()) + " 生存" + s.isAlive() + " 消滅" + t.isRemoved() + " tick" + s.tickCount + "/" + t.tickCount + " 標的" + (s.getTarget() == t)); s.discard(); });
         }));
         return out;
     }
@@ -168,6 +172,20 @@ public class Tests {
         p.invulnerableTime = 0; p.hurt(p.damageSources().explosion(foes.get(0), foes.get(0)), 1); came(h, p, Kind.GREEN_STEVE); clear.run();
         var e = h.spawnWithNoFreeWill(EntityType.ENDERMAN, new Vec3(12, 2, 8)); e.setTarget(p); came(h, p, Kind.WHITE_ENDERMAN);
         Events.check(p, false); h.assertTrue(h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14)).isEmpty(), "待ち時間を無視して出た"); h.succeed(); }
+    }
+    /** 後から足した5種の出現条件: 背後の敵・3種類の敵・同種3体・ネザー/深層・扉のそばの敵。どの種類も拘束技を1つ以上持つ。 */
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one14")
+    public static void newcomersArrive(GameTestHelper h) { sweep(h);
+        for (Kind k : Kind.values()) h.assertTrue(k.attacks.size() >= 8 && k.attacks.stream().anyMatch(a -> ExtraMoves.BINDS.contains(a.id())), k.id + " の技が足りない " + k.attacks.size());
+        Player p = player(h, 8, 8); openSky(h, p); Runnable clear = () -> p.getPersistentData().remove("fh_any"); p.setYRot(0); p.setYHeadRot(0); p.setXRot(0);
+        Husk a = dummy(h, 8, 4, 20); a.setTarget(p); Events.check(p, false); came(h, p, Kind.KNELL); clear.run();
+        a.setPos(h.absoluteVec(new Vec3(8, 2, 12))); Husk b = dummy(h, 6, 12, 20); b.setTarget(p); Events.check(p, false);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14)).isEmpty(), "条件を満たさないのに出た");
+        Husk c = dummy(h, 10, 12, 20); c.setTarget(p); Events.check(p, false); came(h, p, Kind.BORROWED_VOICE); clear.run();
+        Mob s = h.spawnWithNoFreeWill(EntityType.SKELETON, new Vec3(5, 2, 11)), z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(11, 2, 11)); s.setTarget(p); z.setTarget(p); Events.check(p, false); came(h, p, Kind.SHOWMAN); clear.run();
+        var door = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState(); BlockPos at = h.absolutePos(new BlockPos(8, 1, 13)); h.getLevel().setBlock(at, door, 18); h.getLevel().setBlock(at.above(), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 18); Events.check(p, false); came(h, p, Kind.DOORWALKER); clear.run();
+        h.setBlock(new BlockPos(8, 6, 8), net.minecraft.world.level.block.Blocks.STONE); Events.check(p, false); came(h, p, Kind.ABADDON);
+        h.succeed();
     }
     /** 実際のサーバープレイヤーでしか起きない条件: 連続撃破・敵がいて眠れない・夜の群れ・暗い地下。 */
     @GameTest(setupTicks = 20, template = ARENA, batch = "one11")

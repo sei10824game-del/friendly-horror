@@ -24,13 +24,15 @@ import net.minecraft.world.entity.projectile.Projectile;
 public final class Foes {
     private Foes() {}
     // ponytail: 種類ごとに1度だけ判定して覚える。設定変更はワールドの入り直しではなく再起動で反映
+    /** 設定ファイルを作り直さなくても効く、後から足した名前。Long Horse は人を守る側なので入れない。 */
+    private static final List<String> KNOWN = List.of("the_knocker:", "mimicer", "apollyon", "hatted_guest", "hattedguest", "cat_in_the_hat", "catinthehat");
     static final Map<EntityType<?>, Boolean> HORROR = new ConcurrentHashMap<>();
 
     /** 名前からホラーと分かる他MODのエンティティか。設定 horrorIds / harmlessIds で足し引きできる。 */
     public static boolean horror(Entity e) {
         return !(e instanceof HorrorAlly || e instanceof Player || e instanceof Projectile) && HORROR.computeIfAbsent(e.getType(), t -> {
             String id = BuiltInRegistries.ENTITY_TYPE.getKey(t).toString();
-            return !id.startsWith("minecraft:") && has(FriendlyHorror.HORROR_IDS.get(), id) && !has(FriendlyHorror.HARMLESS_IDS.get(), id);
+            return !id.startsWith("minecraft:") && (has(FriendlyHorror.HORROR_IDS.get(), id) || has(KNOWN, id)) && !has(FriendlyHorror.HARMLESS_IDS.get(), id);
         });
     }
     private static boolean has(List<? extends String> l, String id) { return l.stream().anyMatch(id::contains); }
