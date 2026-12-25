@@ -460,5 +460,114 @@ def doorwalker():
         m.bone(l, 'root', (s * 6, 10, 0)); m.cube(l, (x(4.6, 2.8), 5, -1.4), (2.8, 5.2, 2.8), F); m.cube(l, (x(4.2, 3.6), 4.6, -1.8), (3.6, 1.2, 3.6), B); m.bone(sh, l, (s * 6, 5, 0)); m.cube(sh, (x(5, 2), 0, -1), (2, 5, 2), F)
     m.save()
 
+# ---- 公式設定が CC BY-SA 3.0 で公開されているキャラクター。設定の記述から造形し、これらも CC BY-SA 3.0 (licenses/CREDITS.md) ----
+def limbs(m, arm, leg, sh, hip):
+    """左右の腕(肩x, 肩y, 肘y, 手首y, 太さ, 塗り, 手を作る関数)と脚(股x, 股y, 膝y, 太さ, 塗り, 足を作る関数)。"""
+    ax, ay, ey, wy, aw, ap, hand = arm; lx, ly, ky, lw, lp, foot = leg
+    for s, a, f, h, l, k in ((-1, 'ra', 'rf', 'rh', 'rl', 'rs'), (1, 'la', 'lf', 'lh', 'll', 'ls')):
+        x = lambda c, w: s * c - w / 2
+        m.bone(a, sh, (s * ax, ay, 0)); m.cube(a, (x(ax, aw), ey, -aw / 2), (aw, ay - ey + aw / 2, aw), ap); m.bone(f, a, (s * ax, ey, 0)); m.cube(f, (x(ax, aw * .92), wy, -aw * .46), (aw * .92, ey - wy + .4, aw * .92), ap); m.bone(h, f, (s * ax, wy, 0)); hand(m, h, s, s * ax, wy)
+        m.bone(l, hip, (s * lx, ly, 0)); m.cube(l, (x(lx, lw), ky, -lw / 2), (lw, ly - ky + .3, lw), lp); m.bone(k, l, (s * lx, ky, 0)); m.cube(k, (x(lx, lw * .94), 0, -lw * .47), (lw * .94, ky + .3, lw * .94), lp); foot(m, k, s, s * lx)
+def claws(p, n, w, L, hw=2.6, hh=2):
+    def f(m, b, s, x, y):
+        m.cube(b, (x - hw / 2, y - hh, -hw / 2), (hw, hh + .2, hw), p)
+        for i in range(n): m.cube(b, (x - hw / 2 + i * (hw - w) / max(1, n - 1), y - hh - L + (i % 2) * .6, -hw / 2 + .2), (w, L, w), p)
+    return f
+BONE = (232, 222, 196, 255)
+def fangs(d, w, h, n=6, gum=(38, 6, 8, 255), c=BONE):
+    d.rectangle([0, 0, w, h], fill=gum); k = max(2, w // n)
+    for x in range(0, w, k): d.polygon([(x, 0), (x + k - 1, 0), (x + k // 2, h * .42)], fill=c); d.polygon([(x, h - 1), (x + k - 1, h - 1), (x + k // 2, h * .58)], fill=c)
+
+def partygoer():
+    """Backrooms Entity 67: 黄色い革の肌、塗られた笑顔、先が吸盤の口になった長い腕、割れる胸の甲殻、風船"""
+    m = Model('partygoer', 4); Y = (236, 196, 42); y = paint(Y, 7, .12); red = (196, 30, 34); dark = paint((30, 8, 10), 4)
+    def smile(d, w, h):
+        c = (24, 16, 10, 255); u = w / 16
+        for a in (3.6, 10.4): d.rectangle([a * u, 3 * u, (a + 2) * u, 7.2 * u], fill=c)
+        d.arc([2 * u, 1 * u, 14 * u, 14 * u], 18, 162, fill=c, width=max(2, int(1.4 * u))); d.line([(3 * u, 10.5 * u), (3 * u, 14 * u)], fill=c)
+    m.bone('root'); m.bone('body', 'root', (0, 15, 0)); m.bone('neck', 'body', (0, 28, 0)); m.bone('head', 'neck', (0, 29, 0))
+    m.cube('body', (-3.6, 15, -2.2), (7.2, 5, 4.4), y); m.cube('body', (-4.6, 19.6, -2.4), (9.2, 9, 4.8), y); m.cube('neck', (-1.3, 28, -1.3), (2.6, 2, 2.6), y); m.cube('head', (-4.4, 29.6, -4.4), (8.8, 8.8, 8.8), paint(Y, 6, .08, on('north', smile)))
+    m.bone('claws', 'body', (0, 24, -1)); m.cube('claws', (-3.4, 20.6, -2.6), (6.8, 6.8, .6), paint((60, 10, 14), 10, .2, on('north', lambda d, w, h: fangs(d, w, h, 5))))
+    for s, n in ((-1, 'claw_r'), (1, 'claw_l')): m.bone(n, 'claws', (s * 1.8, 24, -2)); m.cube(n, (s * 1.8 - .7, 23.4, -9), (1.4, 1.4, 7), paint((150, 60, 44), 8)); [m.cube(n, (s * 1.8 - 1.2 + i * .9, 23.6 - (i % 2) * .5, -11.6), (.6, .6, 2.8), paint(BONE, 6)) for i in range(3)]
+    for s, n in ((-1, 'flap_r'), (1, 'flap_l')): m.bone(n, 'body', (s * 4.4, 24, -2.4)); m.cube(n, (0 if s > 0 else -4.2, 20, -3.4), (4.2, 8, 1.1), paint((222, 178, 34), 7, .1, on('north', lambda d, w, h: [d.line([(0, i), (w, i)], fill=(170, 128, 20, 255)) for i in range(5, h, 8)])))
+    def sucker(m, b, s, x, yy):
+        m.cube(b, (x - 1.9, yy - 3.4, -1.9), (3.8, 3.6, 3.8), y); m.cube(b, (x - 2.3, yy - 4.4, -2.3), (4.6, 1.2, 4.6), paint((206, 150, 30), 7, 0, lambda d, f, w, h: fangs(d, w, h, 4) if f == 'down' else None))
+    limbs(m, (5.6, 27, 17, 7.6, 2.2, y, sucker), (2.2, 15, 7.6, 3.2, y, lambda m, b, s, x: m.cube(b, (x - 1.8, 0, -4), (3.6, 1.4, 5.6), y)), 'body', 'root')
+    m.bone('string', 'lh', (5.6, 8, 0)); m.cube('string', (5.45, 8, -.15), (.3, 26, .3), paint((236, 236, 230), 4)); m.bone('balloon', 'string', (5.6, 34, 0)); m.cube('balloon', (2.6, 34, -3), (6, 7, 6), paint(red, 6, .15, on('north', lambda d, w, h: d.rectangle([3, 3, 7, 9], fill=(250, 140, 140, 255))))); m.cube('balloon', (4.8, 33.2, -.8), (1.6, 1, 1.6), paint((150, 20, 26), 5)); m.save()
+
+def faceling():
+    """Backrooms Entity 9: 人間の暮らしをまねる、顔の無い人型"""
+    m = Model('faceling', 4); skin = paint((222, 188, 164), 4, .06); shirt = paint((226, 228, 232), 5, .1); pants = paint((52, 56, 72), 6, .1); shoe = paint((30, 26, 26), 5); hairc = (74, 52, 36)
+    def blank(d, f, w, h):
+        if f == 'up': d.rectangle([0, 0, w, h], fill=hairc + (255,))
+        elif f != 'down':
+            k = {'south': .72, 'north': .2}.get(f, .42); d.rectangle([0, 0, w, h * k], fill=hairc + (255,)); [d.line([(x, 0), (x, h * k + (x * 7 % 5))], fill=tuple(int(c * .8) for c in hairc) + (255,)) for x in range(0, w, 3)]
+            if f == 'north': [d.ellipse([w * a, h * .42, w * (a + .2), h * .56], fill=(204, 168, 146, 255)) for a in (.18, .62)]; d.line([(w * .36, h * .8), (w * .64, h * .8)], fill=(206, 172, 150, 255))   # 目と口があったはずのくぼみ
+    tie = on('north', lambda d, w, h: (d.polygon([(w * .44, 0), (w * .56, 0), (w * .6, h * .66), (w * .5, h * .78), (w * .4, h * .66)], fill=(128, 28, 34, 255)), d.line([(w * .38, 0), (w * .5, 5), (w * .62, 0)], fill=(180, 184, 192, 255), width=2)))
+    m.bone('root'); m.bone('body', 'root', (0, 12, 0)); m.bone('head', 'body', (0, 24, 0)); m.cube('body', (-4, 12, -2), (8, 12, 4), paint((226, 228, 232), 5, .1, tie)); m.cube('body', (-4.1, 11.6, -2.1), (8.2, 1.2, 4.2), shoe); m.cube('head', (-4, 24, -4), (8, 8, 8), paint((222, 188, 164), 4, .04, blank))
+    limbs(m, (5.8, 22.4, 17.4, 13, 3.4, shirt, claws(skin, 4, .7, 1.7, 3, 1.2)), (2, 12, 6, 3.8, pants, lambda m, b, s, x: m.cube(b, (x - 2, 0, -3.4), (4, 1.8, 5.4), shoe)), 'body', 'root'); m.save()
+
+def scp_096():
+    """SCP-096: 2.38m、色素の無い肌、不釣り合いに長い腕、異様に開く顎、白い目"""
+    m = Model('scp_096', 4); P = (226, 220, 212); p = paint(P, 6, .1); shade = (176, 164, 158, 255)
+    ribs = lambda d, f, w, h: [d.line([(1, y), (w - 2, y + (2 if f in ('north', 'south') else 0))], fill=shade) for y in range(4, h - 2, 5)] + ([d.line([(w // 2, 0), (w // 2, h)], fill=shade)] if f in ('north', 'south') else [])
+    def face(d, w, h):
+        [d.ellipse([w * a, h * .34, w * (a + .24), h * .62], fill=(150, 132, 130, 255)) for a in (.14, .62)]; [d.ellipse([w * a, h * .42, w * (a + .12), h * .54], fill=WHITE) for a in (.2, .68)]
+        [d.line([(w * a, h * .62), (w * (a + .02), h)], fill=(196, 178, 176, 255)) for a in (.24, .74)]; d.line([(w * .5, h * .6), (w * .46, h * .8), (w * .54, h * .8)], fill=shade)
+    m.bone('root'); m.bone('body', 'root', (0, 17, 0)); m.bone('neck', 'body', (0, 30, 0)); m.bone('head', 'neck', (0, 32, -.6)); m.bone('jaw', 'head', (0, 33.2, -.6))
+    m.cube('body', (-2.6, 17, -1.6), (5.2, 5, 3.2), p); m.cube('body', (-4, 21.6, -2.2), (8, 8.6, 4.4), paint(P, 6, .1, ribs)); m.cube('body', (-5.2, 28.6, -1.4), (10.4, 1.8, 2.8), p); m.cube('neck', (-1.1, 30, -1.1), (2.2, 3, 2.2), p)
+    m.cube('head', (-2.9, 33.6, -4), (5.8, 5.4, 6), paint(P, 5, .05, on('north', face))); m.cube('head', (-2.2, 33, -3.4), (4.4, .8, 1), paint(BONE, 6)); m.cube('head', (-2.5, 30.9, -2.8), (5, 2.7, 3.6), paint((40, 8, 10), 5))   # 口の奥
+    m.cube('jaw', (-2.7, 30.4, -3.9), (5.4, 2.4, 4.4), paint(P, 5, .1)); m.cube('jaw', (-2.2, 32.6, -3.4), (4.4, .7, .9), paint(BONE, 6))
+    limbs(m, (5, 29.4, 17.6, 6.6, 1.7, p, claws(p, 4, .55, 3.6, 2.4, 1.8)), (1.7, 17, 8.4, 2.3, p, lambda m, b, s, x: m.cube(b, (x - 1.4, 0, -4), (2.8, 1.1, 5.2), p)), 'body', 'root'); m.save()
+
+def scp_049():
+    """SCP-049: 体から生えた黒いローブ、陶器の嘴の仮面、往診鞄"""
+    m = Model('scp_049', 4); R = (34, 32, 38); r = paint(R, 6, .12); r2 = paint((24, 22, 28), 5, .1); mask = (206, 198, 180); glove = paint((46, 38, 34), 6); lea = paint((86, 54, 32), 8, .1)
+    folds = lambda d, f, w, h: [d.line([(x, 0), (x + (x % 3) - 1, h)], fill=(20, 18, 24, 255)) for x in range(3, w, 6)]
+    def face(d, w, h): d.rectangle([0, 0, w, h], fill=mask + (255,)); [(d.ellipse([w * a, h * .22, w * (a + .32), h * .56], fill=(70, 56, 40, 255)), d.ellipse([w * (a + .05), h * .27, w * (a + .27), h * .51], fill=(14, 14, 18, 255)), d.point([(w * (a + .1), h * .33)], fill=(210, 220, 230, 255))) for a in (.1, .58)]; d.line([(0, h * .1), (w, h * .1)], fill=(120, 100, 70, 255))
+    eye = on('north', lambda d, w, h: [d.ellipse([w * (a + .12), h * .36, w * (a + .2), h * .44], fill=(200, 230, 210, 255)) for a in (.1, .58)])
+    m.bone('root'); m.bone('body', 'root', (0, 13, 0)); m.bone('head', 'body', (0, 25, 0)); m.bone('hat', 'head', (0, 32, 0)); m.cube('body', (-4, 13, -2.4), (8, 12, 4.8), paint(R, 6, .1, folds)); m.cube('body', (-5, 21.4, -3), (10, 3.8, 6), paint((26, 24, 30), 5, .1, folds)); m.cube('body', (-4.2, 13.4, -2.7), (8.4, 1.2, 5.4), lea)
+    m.cube('head', (-3, 25.4, -3), (6, 6.4, 6), paint(mask, 5, .08, on('north', face)), eye); m.cube('head', (-3.7, 24.4, -2.4), (7.4, 8.2, 6.6), r2); m.cube('hat', (-6.4, 31.9, -6.4), (12.8, .9, 12.8), r2); m.cube('hat', (-3.6, 32.6, -3.6), (7.2, 4.4, 7.2), r); m.cube('hat', (-3.8, 32.7, -3.8), (7.6, 1, 7.6), lea)
+    for i, (w, z, L) in enumerate(((2.6, -3, 2.6), (2, -5.4, 2.6), (1.4, -7.8, 2.8), (.8, -10, 2.6))): m.cube('head', (-w / 2, 26.6 - i * .5, z - L + .2), (w, w, L), paint(mask, 6, .08))   # 嘴
+    for n, z, a in (('skirt', -2.8, -1), ('skirt2', .2, 1)): m.bone(n, 'body', (0, 13.6, z + 1.2)); m.cube(n, (-4.6, 1, z), (9.2, 12.8, 2.6), paint(R, 6, .2, folds))
+    limbs(m, (5.6, 23.6, 18, 12.6, 3, r, claws(glove, 4, .7, 2, 2.6, 1.6)), (2, 13, 6.6, 3.2, r2, lambda m, b, s, x: m.cube(b, (x - 1.8, 0, -3.6), (3.6, 1.6, 5.4), glove)), 'body', 'root')
+    m.bone('bag', 'lh', (5.6, 10.6, 0)); m.cube('bag', (4.4, 4.4, -3.4), (2.4, 5, 6.8), lea); m.cube('bag', (5.2, 9.2, -1.4), (.8, 1.6, 2.8), glove); m.save()
+
+def scp_106():
+    """SCP-106: 腐り落ちた老人。触れたものを黒い粘液で腐食させる"""
+    m = Model('scp_106', 4); C = (72, 64, 56); g = (10, 9, 10, 255)
+    def rot(seed, wet=.5):
+        rr = random.Random(seed); q = [(rr.random(), rr.random(), rr.random(), rr.random()) for _ in range(12)]
+        return lambda d, f, w, h: [d.ellipse([a * w, b * h, a * w + 1 + c * 5, b * h + 1 + e * 6], fill=(34, 28, 24, 255) if e > wet else (104, 92, 76, 255)) for a, b, c, e in q] + [d.line([(a * w, b * h), (a * w, b * h + 3 + e * h * .5)], fill=g) for a, b, c, e in q[:6]]
+    c = lambda i: paint(C, 9, .14, rot(i))
+    def face(d, w, h):
+        rot(3)(d, 'north', w, h); [(d.ellipse([w * a, h * .3, w * (a + .3), h * .58], fill=g), d.ellipse([w * (a + .11), h * .41, w * (a + .19), h * .48], fill=(236, 236, 220, 255))) for a in (.1, .6)]
+        d.polygon([(w * .46, h * .5), (w * .54, h * .5), (w * .58, h * .68), (w * .42, h * .68)], fill=g); [d.line([(w * .1, h * y), (w * .9, h * (y + .02))], fill=(48, 40, 34, 255)) for y in (.1, .18, .24)]
+    m.bone('root'); m.bone('body', 'root', (0, 13, 0)); m.bone('neck', 'body', (0, 24, 0)); m.bone('head', 'neck', (0, 25, -1)); m.bone('jaw', 'head', (0, 27, 0))
+    m.cube('body', (-3.4, 13, -1.8), (6.8, 5, 3.6), c(1)); m.cube('body', (-4.4, 17.6, -2.2), (8.8, 6.6, 4.8), c(2)); m.cube('body', (-3.6, 22, .6), (7.2, 3, 3), c(4)); m.cube('neck', (-1.3, 23.6, -1.6), (2.6, 3, 2.6), c(5))
+    m.cube('head', (-3.3, 27.2, -4.4), (6.6, 6, 6.8), paint(C, 8, .06, on('north', face)), on('north', lambda d, w, h: [d.ellipse([w * (a + .11), h * .41, w * (a + .19), h * .48], fill=(236, 236, 220, 255)) for a in (.1, .6)])); grin = on('north', lambda d, w, h: fangs(d, w, h, 7, (8, 6, 6, 255), (188, 172, 120, 255)))
+    m.cube('head', (-2.6, 25.8, -4), (5.2, 1.6, 4), paint((14, 10, 10), 4, 0, grin)); m.cube('jaw', (-2.9, 24.6, -4.5), (5.8, 1.6, 4.8), paint(C, 8, .1, on('north', lambda d, w, h: [d.rectangle([x, 0, x + 1, h * .5], fill=(188, 172, 120, 255)) for x in range(2, w - 2, 4)])))
+    limbs(m, (5.2, 23.4, 16.6, 10, 2.2, c(7), claws(c(8), 4, .7, 2.6, 2.6, 1.6)), (2, 13, 6.6, 2.7, c(9), lambda m, b, s, x: (m.cube(b, (x - 1.6, 0, -3.4), (3.2, 1.3, 5), c(10)), m.cube(b, (x - 2.4, 0, -4.2), (4.8, .3, 6.6), paint((8, 7, 8), 3)))), 'body', 'root'); m.save()
+
+def scp_939():
+    """SCP-939: 目の無い細長い頭、赤く光る牙、背に並ぶ棘、三本爪の四足"""
+    m = Model('scp_939', 4); C = (150, 30, 30); vein = lambda i: (lambda q: lambda d, f, w, h: [d.line([(a * w, b * h), (a * w + c * 9 - 4, b * h + e * 9)], fill=(98, 14, 18, 255)) for a, b, c, e in q])([(lambda r: (r.random(), r.random(), r.random(), r.random()))(random.Random(i * 31 + k)) for k in range(8)])
+    c = lambda i: paint(C, 9, .16, vein(i)); spine = paint((70, 14, 18), 7); nail = paint((44, 30, 30), 6); T = (255, 96, 70, 255)
+    def teeth(up):
+        def f(d, face, w, h):
+            if face in ('north', 'east', 'west'):
+                for x in range(1, w, 4): d.polygon([(x, 0 if up else h - 1), (x + 2, 0 if up else h - 1), (x + 1, h - 1 if up else 0)], fill=T)
+        return f
+    m.bone('root'); m.bone('body', 'root', (0, 17, 8)); m.bone('neck', 'body', (0, 20, -8)); m.bone('head', 'neck', (0, 21, -12)); m.bone('jaw', 'head', (0, 19.6, -12.4))
+    m.cube('body', (-3.8, 13, -1), (7.6, 7, 10), c(1)); m.cube('body', (-4.8, 12.4, -9), (9.6, 9, 8.6), c(2)); m.cube('neck', (-2.8, 16.4, -13), (5.6, 6, 5.4), c(3))
+    m.cube('head', (-3, 19, -18.4), (6, 5, 7), c(4)); m.cube('head', (-2.4, 19, -25), (4.8, 3.6, 7), c(5)); m.cube('head', (-2.3, 17.6, -24.8), (4.6, 1.6, 9), paint((0, 0, 0, 0), 0, 0, teeth(True)), teeth(True))
+    m.cube('jaw', (-2.5, 15.8, -23.6), (5, 1.8, 11.4), c(6)); m.cube('jaw', (-2.2, 17.4, -23.4), (4.4, 1.5, 8), paint((0, 0, 0, 0), 0, 0, teeth(False)), teeth(False))
+    for i in range(9): z = -11 + i * 2.2; m.cube('neck' if i == 0 else 'body', (-.35, 20 if i > 4 else 21.2, z), (.7, 3.6 - abs(i - 3) * .35, 1), spine, None, (-24, 0, 0), (0, 20, z))
+    for s, a, f, l, k in ((-1, 'ra', 'rf', 'rl', 'rs'), (1, 'la', 'lf', 'll', 'ls')):
+        x = lambda q, w: s * q - w / 2
+        m.bone(a, 'body', (s * 4.8, 18, -6)); m.cube(a, (x(5.2, 3), 9.4, -7.6), (3, 9.6, 3.2), c(7)); m.bone(f, a, (s * 5.2, 9.6, -6)); m.cube(f, (x(5.2, 2.3), .8, -7.2), (2.3, 9, 2.4), c(8)); m.cube(f, (x(5.2, 3.2), 0, -8.2), (3.2, 1.6, 3.6), c(9)); [m.cube(f, (s * 5.2 - 1.5 + i * 1.1, 0, -10.6), (.8, .9, 2.6), nail) for i in range(3)]
+        m.bone(l, 'root', (s * 4, 17, 7)); m.cube(l, (x(4.2, 3.4), 8.6, 5), (3.4, 9.4, 4.2), c(10)); m.bone(k, l, (s * 4.2, 9, 8)); m.cube(k, (x(4.2, 2.4), .8, 7), (2.4, 8.6, 2.4), c(11)); m.cube(k, (x(4.2, 3.2), 0, 5), (3.2, 1.6, 4.4), c(12)); [m.cube(k, (s * 4.2 - 1.5 + i * 1.1, 0, 2.8), (.8, .9, 2.4), nail) for i in range(3)]
+    m.save()
+
 if __name__ == '__main__':
-    for f in (herobrine, steve_dweller, green_steve, giant_alex, entity_303, null_entity, white_enderman, kuchisake, teketeke, hachishaku, kunekune, lantern, lantern_shadow, rift_stalker, knell, showman, borrowed_voice, abaddon, doorwalker): f()
+    for f in (herobrine, steve_dweller, green_steve, giant_alex, entity_303, null_entity, white_enderman, kuchisake, teketeke, hachishaku, kunekune, lantern, lantern_shadow, rift_stalker, knell, showman, borrowed_voice, abaddon, doorwalker, partygoer, faceling, scp_096, scp_049, scp_106, scp_939): f()

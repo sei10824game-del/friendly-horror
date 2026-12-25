@@ -10,7 +10,7 @@ Z0 = lambda k: (1, 1, 1) if k.endswith('_scl') else (0, 0, 0)
 
 def seq(nm, *fr):
     """(tick, 姿勢[, 1=叩きつける加速])。書かれていない関節は基本姿勢として補う。"""
-    keys = {k for f in fr for k in f[1]}
+    keys = list(dict.fromkeys(k for f in fr for k in f[1]))
     return nm, HITS[nm][0] / 20, [(f[0] / 20, {K(k): f[1].get(k, Z0(k)) for k in keys}) + (('easeInQuad',) if len(f) > 2 else ()) for f in fr]
 def shake(t, pose, n=6, j='head', a=9):
     p, y, r = pose.get(j, (0, 0, 0)); return [(t + 1 + i, {**pose, j: (p, y, r + (a if i % 2 else -a))}) for i in range(n)]
@@ -129,7 +129,7 @@ def flat_more(H, A, Z, T, H_, P, leg, F, G, alt, pop):
      'twitch_step': (HITS['twitch_step'][0] / 20, [x for i, t in enumerate(tk('twitch_step')[:3]) for q in [1 - 2 * (i % 2)] for x in (F((t - 1) / 20, Z(.04, 1.2)), G(t / 20, Z(1.1 + .12 * i), T(16 * q), H_(-44 * q, 1.1 + .1 * i), dict(ra=(0, 0, 90 if q > 0 else 10), la=(0, 0, -10 if q > 0 else -90))), F((t + 5) / 20, Z(1.1 + .12 * i), T(16 * q), H_(-40 * q, 1.1 + .1 * i)))] + [F(1.5, Z(1, 1.2), A(150), T(0), H_(0, 1.1)), G(1.7, Z(1.55), A(10, -40), T(0), H_(0, 1.35))]),
      'many_hands': (HITS['many_hands'][0] / 20, [F(.3, A(20, -30), Z(1.1, .85), H_(0))] + [x for i, t in enumerate(tk('many_hands')) for q in [1 - 2 * (i % 2)] for x in (F((t - 4) / 20, A(10, 20), Z(1.12, .8), H_(14 * q), P(0, 0)), G(t / 20, A(140 + 8 * i, -20), Z(.98, 1.16), H_(-14 * q, 1.1), P(0, H * .04)))]),
      'circling': (HITS['circling'][0] / 20, [x for i, t in enumerate(tk('circling')[:4]) for q in [1 - 2 * (i % 2)] for x in (F((t - 2) / 20, Z(.05, 1.1), P(-H * .1 * q, 0)), F((t + 1) / 20, Z(q, 1), P(H * .06 * q, 0), H_(34, 1.1), T(-10), A(30, 20)))] + [F(1.5, Z(1, .9), A(140, 10), T(0), H_(0), P(0, 0)), G(1.7, Z(1.5), A(20, -40), T(0), H_(0, 1.3), P(0, -H * .1))]),
-     'countdown': (HITS['countdown'][0] / 20, [x for i, t in enumerate(tk('countdown')[:3]) for x in (F((t - 3) / 20, dict(ra=(0, 0, 130), rf=(0, 0, 20)), H_(10 * i, 1), Z(1 + .04 * i)), G(t / 20, dict(ra=(0, 0, 130), rf=(0, 0, -50)), H_(10 + 12 * i, 1.05 + .05 * i), Z(1.04 + .05 * i)))] + [F(1.9, Z(.05, 1.3), H_(40)), G(2.1, *BIG)] + alt(2.15, 5, .05, lambda q: H_(11 * q, 1.5), lambda q: Z(1.9 + .05 * q), lambda q: P(0, -H * 1.1), lambda q: A(80, -30))),
+     'countdown': (HITS['countdown'][0] / 20, [x for i, t in enumerate(tk('countdown')[:3]) for x in (F((t - 3) / 20, dict(ra=(0, 0, 130), rf=(0, 0, 20)), H_(10 * i, 1), Z(1 + .04 * i)), G(t / 20, dict(ra=(0, 0, 130), rf=(0, 0, -50)), H_(10 + 12 * i, 1.05 + .05 * i), Z(1.04 + .05 * i)))] + [F(1.9, Z(.05, 1.3), H_(40)), G(2.1, *BIG)] + alt(2.15, 5, .05, lambda q: H_(11 * q, 1.5), lambda q: Z(1.9 + .05 * q), lambda q: P(0, 0), lambda q: A(80, -30))),
     }
 
 # ---------------------------------------------------------------- 独自デザインの5体
@@ -137,9 +137,9 @@ def add(r, *an):
     for a in an: r.add(*a)
 def loop(r, nm, L, *poses):
     """等間隔の姿勢で一巡する動き。"""
-    keys = {k for p in poses for k in p}; r.add(nm, L, [(L * i / len(poses), {K(k): p.get(k, Z0(k)) for k in keys}) for i, p in enumerate(poses)], loop=True)
+    keys = list(dict.fromkeys(k for p in poses for k in p)); r.add(nm, L, [(L * i / len(poses), {K(k): p.get(k, Z0(k)) for k in keys}) for i, p in enumerate(poses)], loop=True)
 def once(r, nm, L, *fr, hold=False):
-    keys = {k for f in fr for k in f[1]}; r.add(nm, L, [(f[0], {K(k): f[1].get(k, Z0(k)) for k in keys}) + (('easeInQuad',) if len(f) > 2 else ()) for f in fr], hold=hold)
+    keys = list(dict.fromkeys(k for f in fr for k in f[1])); r.add(nm, L, [(f[0], {K(k): f[1].get(k, Z0(k)) for k in keys}) + (('easeInQuad',) if len(f) > 2 else ()) for f in fr], hold=hold)
 
 def knell(Rig):
     r = Rig('knell', {k: k for k in 'root body neck head jaw tongue tail ra rf la lf rl rs ll ls'.split()})

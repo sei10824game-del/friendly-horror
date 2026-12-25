@@ -1,0 +1,62 @@
+package com.friendlyhorror;
+
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.util.Mth;
+
+/** ジャンプスケアで顔が敵へ迫る型。顔は大きくしない。大きく見えるのは、一瞬で目の前まで来るから。
+ *  型は実在の作品のジャンプスケアの動きを整理したもの。描画は {@link Client}、敵への作用は {@link Moves#jumpscare}。 */
+enum Face {
+    /** 首だけが伸びる */ STRETCH(false), /** 噛みついて、すぐ引っ込む */ SNAP(false), /** 一度身を引いてから突進 */ RUSH(true), /** 横から滑り込む */ SIDE(false),
+    /** 上から逆さに下りる */ ABOVE(false), /** 足元から生えてくる */ BELOW(false), /** 音もなく目の前に居て、動かない */ STILL(true), /** 激しく震える */ SHAKE(true),
+    /** 口を高速で開け閉めする */ CHOMP(true), /** 途中で止まって引き返し、油断させて反対側から */ FEINT(false), /** 振り向くと居る。ゆっくり首をかしげる */ TURN(true), /** 相手の方が引き寄せられる */ PULL(true);
+
+    static final int TICKS = 18;
+    /** 体ごと迫るか、首だけが届くか。 */
+    final boolean body;
+    Face(boolean body) { this.body = body; }
+
+    private static final Map<String, Face> OF = new HashMap<>();
+    private static void put(Face f, String ids) { for (String s : ids.split(" ")) OF.put(s, f); }
+    static {
+        put(STRETCH, "head_vice unhinged_face even_like_this under_heel spine_bend hat_cover knot horn_cradle finger_cage darkness_near wide_grin whose_face keening");
+        put(SNAP, "pin_down face_to_face headlock limb_fold hoof_pin hinge_crush carried_off wall_slam");
+        put(RUSH, "lights_out out_of_the_fog eat_the_light coat_wrap king_of_the_pit cold_den veil_wrap twitch_step teeth_rush");
+        put(SIDE, "back_hug peekaboo window_visit cheek_to_cheek our_secret chorus_hug who_is_it peephole behind_the_corner join_the_fun");
+        put(ABOVE, "ceiling sky_face ceiling_snatch up_to_the_brim under_the_rim old_smile death_notice");
+        put(BELOW, "floor_grab stone_burial dig_under floor_of_glass hands_of_the_pit pocket_dimension from_the_ledge hand_forest");
+        put(STILL, "white_out wrong_smile quiet_hands fist_prison stare_lock hollow_hug smile_hold measure_the_smile eye_level do_not_blink no_face_left operation gaze only_watching stare_down");
+        put(SHAKE, "throat crash_screen you_understood shrine_bind crush_hug horn_lock tight_hug bell_cage rib_cage four_times_wide you_saw_my_face three_red_eyes");
+        put(CHOMP, "swallow hungry_maw mud_pin fold_inside inside_the_booth smother teeth_at_center giant_bite");
+        put(FEINT, "countdown overlap rollback same_shape curtain_call party_hug");
+        put(TURN, "you_are_next turn_around forced_waltz say_it_again try_it_on circling someone_you_know");
+        put(PULL, "wire_choke fog_noose leg_snatch clapper_noose tail_impale pulled_inside drag_by_ankle");
+    }
+    static boolean has(String attack) { return OF.containsKey(attack); }
+    /** 種類を問わない技は種類ごとに別の型にし、その種類の他の技とも重ならないようにする。 */
+    static Face of(Kind k, String attack) {
+        Face f = OF.get(attack);
+        for (int i = k.ordinal(); f == null; i++) { Face g = values()[i % values().length]; if (k.attacks.stream().noneMatch(a -> OF.get(a.id()) == g)) f = g; }
+        return f;
+    }
+
+    private static float in(float x, float a, float b) { float t = Mth.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+    /** x=始まってからのtick。{届き具合(1で鼻先), 横, 上, 傾き度, 口の開き度}。横と上は敵の目からのずれ(ブロック)。 */
+    float[] at(float x) {
+        float go = in(x, 0, 1.5f), out = 1 - in(x, 12, 17);
+        return switch (this) {
+            case STRETCH -> new float[]{go * out, 0, 0, 5 * Mth.sin(x * 2.6f), 30};
+            case SNAP -> new float[]{in(x, 0, 1) * (1 - in(x, 5, 7)), 0, 0, 0, x < 5 ? 45 * Math.abs(Mth.sin(x * 1.5f)) : 0};
+            case RUSH -> new float[]{x < 2 ? -.3f * in(x, 0, 2) : (-.3f + 1.3f * in(x, 2, 3.2f)) * out, 0, 0, 0, 36};
+            case SIDE -> new float[]{go * out, 1 - in(x, 4, 5.5f), 0, 40 * (1 - in(x, 4, 5.5f)), 10};
+            case ABOVE -> new float[]{go * out, 0, 1.2f * (1 - in(x, 1, 3)), 180 * in(x, 0, 1), 26};
+            case BELOW -> new float[]{go * out, 0, -1.4f * (1 - in(x, 1.5f, 3.5f)), 0, 30};
+            case STILL -> new float[]{x < 14 ? Math.min(1, x * 2) : 1 - in(x, 14, 15), 0, 0, 0, 0};
+            case SHAKE -> new float[]{go * out, .07f * Mth.sin(x * 5.1f), .06f * Mth.sin(x * 6.7f), 16 * Mth.sin(x * 4.3f), 34};
+            case CHOMP -> new float[]{go * out, 0, .05f * Mth.sin(x * 3.8f), 0, 50 * Math.abs(Mth.sin(x * 1.9f))};
+            case FEINT -> new float[]{x < 6.5f ? .5f * in(x, 0, 1.5f) * (1 - .9f * in(x, 3.5f, 5.5f)) : (.05f + .95f * in(x, 6.5f, 7.8f)) * (1 - in(x, 14, 18)), x < 6.5f ? .8f : -.8f * (1 - in(x, 7, 8.5f)), 0, x < 6.5f ? 0 : 12 * Mth.sin(x * 3), x < 6.5f ? 0 : 36};
+            case TURN -> new float[]{go * out, 0, 0, 55 * in(x, 3, 11), 0};
+            case PULL -> new float[]{in(x, 0, 4) * out, 0, 0, 8 * Mth.sin(x * 2), 40 * in(x, 2, 5)};
+        };
+    }
+}

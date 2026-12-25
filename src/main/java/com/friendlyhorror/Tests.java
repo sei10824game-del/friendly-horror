@@ -8,6 +8,8 @@ import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -71,12 +73,14 @@ public class Tests {
         }
         h.runAfterDelay(4, () -> s.begin(a, t));
         boolean[] acted = {false};
+        double[] top = {0}; h.onEachTick(() -> { if (s.held() != t) top[0] = Math.max(top[0], h.relativeVec(t.position()).y - 2); });
         int[] kept = {0}; h.onEachTick(() -> { if (s.held() == t && t.distanceTo(s) < 4) kept[0]++; });
         h.onEachTick(() -> acted[0] |= t.getHealth() < 60 || t.hasEffect(FriendlyHorror.TERROR.get()) || t.hasEffect(FriendlyHorror.MADNESS.get()) || !t.getActiveEffects().isEmpty());
         h.runAfterDelay(4 + a.len() + 4, () -> {
             h.assertTrue(acted[0], "敵に何の効果も無かった"); h.assertTrue(t.isAlive(), "体力60の敵が1回の攻撃で倒れた");
             h.assertTrue(v.getHealth() == v.getMaxHealth(), "村人に当たった " + v.getHealth() + " " + v.getLastDamageSource() + " 位置" + h.relativeVec(v.position()) + " " + h.getLevel().getBlockState(BlockPos.containing(v.getEyePosition()))); h.assertTrue(s.held() == null && !s.isPassenger(), "つかんだまま");
             int need = a.hits()[a.hits().length - 1] - a.hits()[0] - 2; h.assertTrue(kept[0] >= need || !ExtraMoves.BINDS.contains(a.id()), "拘束が続いていない " + kept[0] + "/" + need + "tick"); h.assertTrue(t.getPose() == net.minecraft.world.entity.Pose.STANDING, "倒れたまま放した " + t.getPose());
+            h.assertTrue(top[0] < 6 || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0]);
             s.discard(); t.discard(); v.discard(); h.succeed();
         });
     }
@@ -142,7 +146,7 @@ public class Tests {
     // ---------------------------------------------------------------- 出現条件
     private static void came(GameTestHelper h, Player p, Kind k) {
         List<HorrorAlly> l = h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14), a -> a.kind == k && p.getUUID().equals(a.ownerId()));
-        h.assertTrue(l.size() == 1, k.id + " が " + l.size() + "体 登場処理=" + p.getPersistentData().contains("fh_" + k.id) + " 読込済=" + h.getLevel().areEntitiesLoaded(p.chunkPosition().toLong()) + " 体力=" + p.getHealth()); l.forEach(HorrorAlly::discard);
+        h.assertTrue(l.size() == 1, k.id + " が " + l.size() + "体 登場処理=" + p.getPersistentData().contains("fh_" + k.id) + " 読込済=" + h.getLevel().areEntitiesLoaded(p.chunkPosition().toLong()) + " 体力=" + p.getHealth() + " 位置" + h.relativeVec(p.position()) + " 敵" + h.getLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(24)).stream().map(m -> m.getType().toShortString() + h.relativeVec(m.position())).toList()); l.forEach(HorrorAlly::discard);
     }
     private static void hurtBy(Player p, Mob m, float n) { p.invulnerableTime = 0; p.hurt(p.damageSources().mobAttack(m), n); }
 
@@ -177,7 +181,7 @@ public class Tests {
     @GameTest(setupTicks = 20, template = ARENA, batch = "one14")
     public static void newcomersArrive(GameTestHelper h) { sweep(h);
         for (Kind k : Kind.values()) h.assertTrue(k.attacks.size() >= 8 && k.attacks.stream().anyMatch(a -> ExtraMoves.BINDS.contains(a.id())), k.id + " の技が足りない " + k.attacks.size());
-        Player p = player(h, 8, 8); openSky(h, p); Runnable clear = () -> p.getPersistentData().remove("fh_any"); p.setYRot(0); p.setYHeadRot(0); p.setXRot(0);
+        h.getLevel().setDayTime(6000); h.getLevel().updateSkyBrightness(); Player p = player(h, 8, 8); openSky(h, p); Runnable clear = () -> p.getPersistentData().remove("fh_any"); p.setYRot(0); p.setYHeadRot(0); p.setXRot(0);
         Husk a = dummy(h, 8, 4, 20); a.setTarget(p); Events.check(p, false); came(h, p, Kind.KNELL); clear.run();
         a.setPos(h.absoluteVec(new Vec3(8, 2, 12))); Husk b = dummy(h, 6, 12, 20); b.setTarget(p); Events.check(p, false);
         h.assertTrue(h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14)).isEmpty(), "条件を満たさないのに出た");
@@ -186,6 +190,42 @@ public class Tests {
         var door = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState(); BlockPos at = h.absolutePos(new BlockPos(8, 1, 13)); h.getLevel().setBlock(at, door, 18); h.getLevel().setBlock(at.above(), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 18); Events.check(p, false); came(h, p, Kind.DOORWALKER); clear.run();
         h.setBlock(new BlockPos(8, 6, 8), net.minecraft.world.level.block.Blocks.STONE); Events.check(p, false); came(h, p, Kind.ABADDON);
         h.succeed();
+    }
+    /** 実在のキャラクター15種: 何も起きていない時は来ず、それぞれの条件を満たすと来る。 */
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one15")
+    public static void knownCharactersAnswerTheirCalls(GameTestHelper h) { sweep(h);
+        var l = h.getLevel(); Player p = player(h, 8, 8); openSky(h, p); var tag = p.getPersistentData(); p.setYRot(0); p.setYHeadRot(0); p.setXRot(0);
+        java.util.function.Function<Mob[], Kind.Hunt> hunt = f -> Events.look(p, new ArrayList<>(List.of(f)), 0, 0);
+        java.util.function.BiConsumer<Kind, Mob[]> call = (k, f) -> { tag.remove("fh_any"); Kind.Hunt x = hunt.apply(f); h.assertTrue(k.call.test(x), k.id + " の条件が成り立たない 空=" + x.sky() + " 高さ" + l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) + "/" + p.getEyeY() + " 凍え=" + p.getTicksFrozen() + " 寒さ=" + x.cold()); HorrorAlly a = Events.summon(p, k, x.near()); h.assertTrue(a != null && a.kind == k, k.id + " が来ない"); a.discard(); };
+        java.util.function.BiConsumer<Long, Runnable> at = (t, r) -> { long d = l.getDayTime(); try { l.setDayTime(t); l.updateSkyBrightness(); r.run(); } finally { l.setDayTime(d); l.updateSkyBrightness(); } };
+        Husk side = dummy(h, 1, 8, 20), front = dummy(h, 8, 13, 20), up = dummy(h, 3, 3, 20), far = dummy(h, 1, 1, 20), e = dummy(h, 2, 13, 20); up.setPos(up.getX(), up.getY() + 5, up.getZ());
+        at.accept(6000L, () -> { for (Kind k : Kind.values()) if (k.call != null && k.rift == null) h.assertTrue(!k.call.test(hunt.apply(new Mob[]{side})), k.id + " が理由もなく来る"); });
+        p.setTicksFrozen(200); call.accept(Kind.PALE_HOUND, new Mob[]{side}); p.setTicksFrozen(0);
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, front.getEyePosition()); call.accept(Kind.HOUND, new Mob[]{front});
+        front.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)); call.accept(Kind.SKIN_STEALER, new Mob[]{side, front});
+        call.accept(Kind.PARTYGOER, new Mob[]{side, front, up, far, e}); call.accept(Kind.SCP_049, new Mob[]{side, front, far}); call.accept(Kind.PEEKER, new Mob[]{up});
+        Mob v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(12, 2, 12)); call.accept(Kind.FACELING, new Mob[]{side}); v.discard();
+        call.accept(Kind.SCP_096, new Mob[]{h.spawnWithNoFreeWill(EntityType.SKELETON, new Vec3(1, 2, 12))});
+        p.setHealth(p.getMaxHealth() * .3f); call.accept(Kind.BANSHEE, new Mob[]{side, front}); p.setHealth(p.getMaxHealth());
+        ItemStack boots = new ItemStack(Items.IRON_BOOTS); boots.setDamageValue(boots.getMaxDamage() - 5); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, boots); call.accept(Kind.SCP_106, new Mob[]{side}); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, ItemStack.EMPTY);
+        at.accept(18000L, () -> {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH)); call.accept(Kind.SMILER, new Mob[]{side}); p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.setSprinting(true); call.accept(Kind.SCP_939, new Mob[]{side}); p.setSprinting(false);
+            for (Mob m : List.of(side, far, e)) m.setPos(p.getX() + 13, p.getY(), p.getZ()); call.accept(Kind.HOWLER, new Mob[]{side, far, e});
+            BlockPos b = p.blockPosition(); var c = l.getServer().createCommandSourceStack().withSuppressedOutput(); String box = "fillbiome %d %d %d %d %d %d ".formatted(b.getX() - 4, b.getY() - 2, b.getZ() - 4, b.getX() + 4, b.getY() + 4, b.getZ() + 4);
+            l.getServer().getCommands().performPrefixedCommand(c, box + "minecraft:forest"); try { call.accept(Kind.CONFUSING_DWELLER, new Mob[]{side}); } finally { l.getServer().getCommands().performPrefixedCommand(c, box + "minecraft:plains"); } });
+        BlockPos eye = BlockPos.containing(p.getEyePosition()); for (BlockPos b : List.of(eye.offset(1, 0, 0), eye.offset(-1, 0, 0), eye.offset(1, 0, 1), eye.offset(-1, 0, 1))) l.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        call.accept(Kind.CLUMP, new Mob[]{side}); h.succeed();
+    }
+    /** ジャンプスケア: どの種類も3つ以上の型を持つ。顔は敵の目の前に出てから引っ込み、敵は目をそらせない。向き直るだけの時に、相手を跳ね上げない。 */
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one16")
+    public static void facesComeAndGo(GameTestHelper h) { sweep(h);
+        for (Kind k : Kind.all()) { var f = k.attacks.stream().filter(a -> Face.has(a.id()) || a.id().equals("jumpscare")).map(a -> Face.of(k, a.id())).collect(java.util.stream.Collectors.toSet()); h.assertTrue(f.size() >= 3, k.id + " の型が少ない " + f); }
+        for (Face f : Face.values()) { float far = 0; for (float x = 0; x < Face.TICKS; x += .25f) far = Math.max(far, f.at(x)[0]); h.assertTrue(far > .99f && Math.abs(f.at(Face.TICKS)[0]) < .05f, f + " が届かないか、戻らない"); }
+        HorrorAlly s = ally(h, Kind.HEROBRINE, 8, 5); Husk t = dummy(h, 8, 8, 60); Player p = player(h, 3, 3); Moves.face(s, p); Moves.face(s, t); h.assertTrue(p.getDeltaMovement().y <= 0 && t.getDeltaMovement().y <= 0 && s.face() == null, "向いただけで驚かせた");
+        Attack a = s.kind.attacks.stream().filter(x -> x.id().equals("white_out")).findFirst().orElseThrow(); int hit = a.hits()[a.hits().length - 1]; h.runAfterDelay(2, () -> s.begin(a, t));
+        h.runAfterDelay(2 + hit + 5, () -> { Vec3 to = s.getEyePosition().subtract(t.getEyePosition()).normalize(); h.assertTrue(s.face() == Face.STILL && s.faced() == t, "顔が出ていない " + s.face()); h.assertTrue(t.getViewVector(1).dot(new Vec3(to.x, 0, to.z).normalize()) > .7, "目をそらしている"); });
+        h.runAfterDelay(2 + hit + Face.TICKS + 4, () -> { h.assertTrue(s.face() == null || s.faced() != t || !s.kind.equals(Kind.HEROBRINE), "顔が出たまま"); h.assertTrue(t.isAlive(), "即死した"); s.discard(); h.succeed(); });
     }
     /** 実際のサーバープレイヤーでしか起きない条件: 連続撃破・敵がいて眠れない・夜の群れ・暗い地下。 */
     @GameTest(setupTicks = 20, template = ARENA, batch = "one11")
@@ -198,7 +238,7 @@ public class Tests {
             Events.check(p, false); came(h, p, Kind.FOG_MAN); clear.run();
             Events.sleeping(new net.minecraftforge.event.entity.player.PlayerSleepInBedEvent(p, java.util.Optional.of(p.blockPosition()))); came(h, p, Kind.NULL_ENTITY); clear.run();
             for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) h.setBlock(new BlockPos(x, 6, z), net.minecraft.world.level.block.Blocks.STONE);
-            h.runAfterDelay(20, () -> { try { clear.run(); f.forEach(z -> z.setTarget(p)); Events.check(p, false); came(h, p, Kind.CAVE_DWELLER); h.succeed(); } finally { l.setDayTime(1000); quit(p); } });
+            h.runAfterDelay(20, () -> { try { clear.run(); while (f.size() > 2) f.remove(2).discard(); f.forEach(z -> z.setTarget(p)); Events.check(p, false); came(h, p, Kind.CAVE_DWELLER); h.succeed(); } finally { l.setDayTime(1000); quit(p); } });
         } catch (RuntimeException x) { l.setDayTime(1000); quit(p); throw x; } }
     }
 
@@ -218,7 +258,7 @@ public class Tests {
         sweep(h); ServerPlayer p = join(h, 4, 4); p.setHealth(12); p.getFoodData().setFoodLevel(10); // 満腹による自然回復は止める
         var a = FriendlyHorror.TYPES.get(Kind.VERITY).get().create(h.getLevel()); Vec3 v = h.absoluteVec(new Vec3(6, 2, 6)); a.moveTo(v.x, v.y, v.z, 0, 0); Husk z = dummy(h, 11, 11, 400); a.arrive(p, z); h.getLevel().addFreshEntity(a);
         h.onEachTick(p::doTick); // 通信相手がいないので、プレイヤーの時間は手で進める
-        h.succeedWhen(() -> { h.assertTrue(p.getHealth() >= 14, "体力 " + p.getHealth()); quit(p); });
+        h.succeedWhen(() -> { h.assertTrue(p.getHealth() >= 14, "体力 " + p.getHealth() + " 効果" + p.getActiveEffects() + " ベリティ" + h.relativeVec(a.position()) + " 消滅" + a.isRemoved() + " tick" + a.tickCount + " 標的" + (a.getTarget() == z) + " 守る相手" + (a.ward() == p)); quit(p); });
     }
     /** ボスにも攻撃が通り、つかんだり投げたりはできない。 */
     @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 200, batch = "boss")

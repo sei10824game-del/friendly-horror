@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
@@ -26,14 +27,21 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
+import software.bernie.geckolib.cache.object.GeoQuad;
+import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import software.bernie.geckolib.util.RenderUtils;
 
 /** 描画。再配布できない原作素材は、元MODが入っている時だけその場で参照する。 */
 @Mod.EventBusSubscriber(modid = FriendlyHorror.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -75,12 +83,14 @@ public final class Client {
         @Override public ResourceLocation getAnimationResource(HorrorAlly a) { return anim; }
         /** モーションの首の動きに、視線を足す。Z向き骨格(ケイブ・ドゥエラー等)はモーション側だけに任せる。 */
         @Override public void setCustomAnimations(HorrorAlly a, long id, AnimationState<HorrorAlly> s) {
-            if (kind.rift != null || kind == Kind.CAVE_DWELLER || kind == Kind.GOATMAN || kind == Kind.FOG_MAN) return;
+            if (kind.rift != null || kind == Kind.CAVE_DWELLER || kind == Kind.GOATMAN || kind == Kind.FOG_MAN || kind == Kind.PALE_HOUND) return;
             float yaw = Mth.clamp(Mth.wrapDegrees(Mth.lerp(s.getPartialTick(), a.yHeadRotO, a.yHeadRot) - Mth.lerp(s.getPartialTick(), a.yBodyRotO, a.yBodyRot)), -60, 60), pitch = Mth.clamp(a.getXRot(), -40, 40);
-            getBone(kind == Kind.VERITY_DEMON ? "Head" : "head").ifPresent(h -> { h.setRotY(h.getRotY() - yaw * Mth.DEG_TO_RAD); h.setRotX(h.getRotX() - pitch * Mth.DEG_TO_RAD); });
+            getBone("j_head").or(() -> getBone(kind == Kind.VERITY_DEMON ? "Head" : "head")).ifPresent(h -> { h.setRotY(h.getRotY() - yaw * Mth.DEG_TO_RAD); h.setRotX(h.getRotX() - pitch * Mth.DEG_TO_RAD); });
         }
     }
 
+    /** 横向きに作られた骨格。顔の正面が X 方向。 */
+    private static final java.util.Set<Kind> SIDEWAYS = java.util.EnumSet.of(Kind.CAVE_DWELLER, Kind.GOATMAN, Kind.PALE_HOUND);
     private static final ResourceLocation MESH = new ResourceLocation("verity", "meshes/entity/verity_demon.json");
 
     private static class Renderer extends GeoEntityRenderer<HorrorAlly> {
@@ -104,13 +114,87 @@ public final class Client {
             o.hurtTime = a.hurtTime; o.hurtDuration = a.hurtDuration; o.deathTime = a.deathTime; o.attackAnim = a.attackAnim; o.oAttackAnim = a.oAttackAnim; o.setPose(a.getPose()); o.setInvisible(a.isInvisible()); o.setSprinting(a.isSprinting());
             float k = Mth.sin(a.getAttackAnim(pt) * Mth.PI); Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot).scale(k * .5);
             PoseStack q = new PoseStack(); q.last().pose().set(ps.last().pose()); q.last().normal().set(ps.last().normal()); // 失敗しても元の積み重ねを壊さない
-            q.translate(f.x, 0, f.z); q.mulPose(Axis.YP.rotationDegrees(-a.yBodyRot)); q.mulPose(Axis.XP.rotationDegrees(k * 22)); q.scale(1 + k * .15f, 1 + k * .15f, 1 + k * .15f); q.mulPose(Axis.YP.rotationDegrees(a.yBodyRot)); // 攻撃のたびに覆いかぶさる
+            Vector3f u = carried(a, pt, true); q.translate(f.x + u.x, u.y, f.z + u.z); q.mulPose(Axis.YP.rotationDegrees(-a.yBodyRot)); q.mulPose(Axis.XP.rotationDegrees(k * 22)); q.mulPose(Axis.YP.rotationDegrees(a.yBodyRot)); // 攻撃のたびに覆いかぶさる
             try { Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(o).render(o, yaw, pt, q, b, light); }
             catch (RuntimeException e) { broken = true; LogUtils.getLogger().warn("{} の描画を借りられないため、独自デザインに切り替えます", kind.original(), e); }
         }
+        private boolean flat() { return look.original && "twixxel".equals(kind.donor()); }
+        // ---- ジャンプスケア: 頭は大きくせず、敵の鼻先まで本当に届かせる ----
+        /** 頭の骨。c=頭の中心(骨の座標), r=奥行きの半分, uv=首に貼る絵(あごの下)。 */
+        private record Skull(String bone, Vector3f c, float r, float[] uv) {}
+        private Skull skull; private boolean sought;
+        /** 敵の顔から見た行き先。at=頭の中心, eye=敵の目, up/side=首の通り道のふくらみ。いずれも自分の足元が原点。 */
+        private record Reach(Face face, float w, float roll, float jaw, Vector3f at, Vector3f eye, Vector3f bend) {}
+        private Skull skull() {
+            if (sought) return skull; sought = true;
+            for (String n : new String[]{"j_head", "h_head", "Head", "head", "face"}) { GeoBone b = getGeoModel().getBone(n).orElse(null); if (b == null) continue;
+                GeoCube big = big(b, null); if (big == null) continue;
+                Vector3f lo = new Vector3f(1e9f), hi = new Vector3f(-1e9f); float[] uv = null;
+                for (GeoQuad q : big.quads()) if (q != null) { float[] t = {9, 9, -9, -9}; for (GeoVertex v : q.vertices()) { lo.min(v.position()); hi.max(v.position()); t[0] = Math.min(t[0], v.texU()); t[1] = Math.min(t[1], v.texV()); t[2] = Math.max(t[2], v.texU()); t[3] = Math.max(t[3], v.texV()); } if (uv == null || q.direction() == Direction.DOWN) uv = t; }
+                float du = (uv[2] - uv[0]) / 4, dv = (uv[3] - uv[1]) / 4;
+                return skull = new Skull(n, lo.add(hi, new Vector3f()).mul(.5f), Math.min(hi.z - lo.z, hi.x - lo.x) / 2, new float[]{uv[0] + du, uv[1] + dv, uv[2] - du, uv[3] - dv});
+            }
+            return null;
+        }
+        private static GeoCube big(GeoBone b, GeoCube best) {
+            for (GeoCube c : b.getCubes()) if (best == null || size(c) > size(best)) best = c;
+            for (GeoBone k : b.getChildBones()) best = big(k, best); return best;
+        }
+        private static double size(GeoCube c) { return (c.size().x + .1) * (c.size().y + .1) * (c.size().z + .1); }
+        /** 頭だけを伸ばせない体は、体ごと迫る。 */
+        private boolean headless() { return flat() || skull() == null; }
+        private Reach reach(HorrorAlly a, float pt) {
+            Face f = a.face(); float x = a.tickCount - a.faceAt + pt; if (f == null || x > Face.TICKS + 2 || !(a.faced() instanceof LivingEntity t)) return null;
+            float[] m = f.at(x); Vec3 o = a.getPosition(pt), e = t.getEyePosition(pt).subtract(o); if (e.lengthSqr() > 36) return null;
+            Vec3 back = new Vec3(-e.x, 0, -e.z); back = back.lengthSqr() < .04 ? Vec3.directionFromRotation(0, a.yBodyRot).scale(-1) : back.normalize(); Vec3 side = new Vec3(-back.z, 0, back.x);
+            float gap = t.getBbWidth() * .42f + .1f + (skull() == null ? .25f : skull.r * look.scale); Vec3 at = e.add(back.scale(gap)).add(side.scale(m[1])).add(0, m[2], 0);
+            Vec3 bend = f == Face.ABOVE ? new Vec3(0, 1.1, 0) : f == Face.BELOW ? new Vec3(0, -1.3, 0) : f == Face.SIDE || f == Face.FEINT ? side.scale(Math.signum(m[1] == 0 ? 1 : m[1]) * .7) : new Vec3(0, .3, 0);
+            return new Reach(f, m[0], m[3], m[4], at.toVector3f(), e.toVector3f(), bend.toVector3f());
+        }
+        /** 体ごと運ぶ分。高さの違いは首で補う。 */
+        private Vector3f carried(HorrorAlly a, float pt, boolean whole) {
+            Reach k = reach(a, pt); if (k == null || !(whole || k.face.body)) return new Vector3f();
+            Vector3f d = k.at.sub(a.headAt == null ? new Vector3f(0, kind.tall * .88f, 0) : a.headAt, new Vector3f()).mul(k.w); d.y = flat() ? d.y : whole ? Mth.clamp(d.y, -.4f, .4f) : 0; return d; // 平たい体は、地面に沈んででも顔を目の高さへ
+        }
+        @Override public void renderRecursively(PoseStack ps, HorrorAlly a, GeoBone b, RenderType type, MultiBufferSource src, VertexConsumer v, boolean re, float pt, int light, int overlay, float r, float g, float bl, float al) {
+            Reach k = reach(a, pt); boolean head = skull() != null && b.getName().equals(skull.bone), jaw = k != null && b.getName().endsWith("jaw");
+            if (!head && !jaw) { super.renderRecursively(ps, a, b, type, src, v, re, pt, light, overlay, r, g, bl, al); return; }
+            float px = b.getPosX(), py = b.getPosY(), pz = b.getPosZ(), rx = b.getRotX(), ry = b.getRotY(), rz = b.getRotZ();
+            if (jaw) { if (SIDEWAYS.contains(kind)) b.setRotZ(rz - k.jaw * Mth.DEG_TO_RAD); else b.setRotX(rx - k.jaw * Mth.DEG_TO_RAD); }
+            else {
+                Matrix4f m = RenderUtils.invertAndMultiplyMatrices(new Matrix4f(ps.last().pose()), new Matrix4f(entityRenderTranslations)); // 骨の親の座標 → 足元が原点の座標
+                Vector3f pivot = new Vector3f(b.getPivotX() / 16, b.getPivotY() / 16, b.getPivotZ() / 16), arm = skull.c.sub(pivot, new Vector3f()), base = pivot.add(-px / 16, py / 16, pz / 16, new Vector3f());
+                Quaternionf turn = new Quaternionf().rotationZYX(rz, ry, rx), up = m.getNormalizedRotation(new Quaternionf());
+                Vector3f now = m.transformPosition(base.add(turn.transform(arm, new Vector3f()), new Vector3f())), off = carried(a, pt, headless()); if (!re) a.headAt = now.sub(off, new Vector3f());
+                if (k != null && !headless()) {
+                    Vector3f look = k.eye.sub(k.at, new Vector3f()).normalize(), face = SIDEWAYS.contains(kind) ? new Vector3f(1, 0, 0) : new Vector3f(0, 0, -1);
+                    Quaternionf w = up.mul(turn, new Quaternionf()), want = new Quaternionf().rotationTo(w.transform(face), look).mul(w).premul(new Quaternionf().rotationAxis(k.roll * Mth.DEG_TO_RAD, look));
+                    Quaternionf to = turn.slerp(up.invert(new Quaternionf()).mul(want), Mth.clamp(k.w, 0, 1), new Quaternionf());
+                    Vector3f goal = m.invert(new Matrix4f()).transformPosition(new Vector3f(k.at)).sub(to.transform(arm, new Vector3f())).sub(base).mul(k.w), e = to.getEulerAnglesZYX(new Vector3f());
+                    b.setPosX(px - goal.x * 16); b.setPosY(py + goal.y * 16); b.setPosZ(pz + goal.z * 16); b.setRotX(e.x); b.setRotY(e.y); b.setRotZ(e.z);
+                    if (!re && k.w > 0) neck(m.transformPosition(new Vector3f(base)), m.transformPosition(base.add(goal, new Vector3f()).add(to.transform(arm, new Vector3f()))), k, v, light, overlay, r, g, bl, al);
+                }
+            }
+            super.renderRecursively(ps, a, b, type, src, v, re, pt, light, overlay, r, g, bl, al);
+            b.setPosX(px); b.setPosY(py); b.setPosZ(pz); b.setRotX(rx); b.setRotY(ry); b.setRotZ(rz); b.resetStateChanges();
+        }
+        /** 肩から頭まで、伸びた首を曲線で描く。 */
+        private void neck(Vector3f from, Vector3f to, Reach k, VertexConsumer v, int light, int overlay, float r, float g, float bl, float al) {
+            final int N = 7; float len = from.distance(to), w = skull.r * look.scale * .42f; if (len < skull.r * look.scale * 1.7f) return;
+            Vector3f mid = from.add(to, new Vector3f()).mul(.5f).add(k.bend.mul(Math.min(1, len) * k.w, new Vector3f())), dir = to.sub(from, new Vector3f()).normalize(), p = dir.cross(Math.abs(dir.y) > .9f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), new Vector3f()).normalize(), q = dir.cross(p, new Vector3f());
+            Vector3f[] side = {p, q, p.negate(new Vector3f()), q.negate(new Vector3f())}; Matrix3f nm = new Matrix3f(entityRenderTranslations); Vector3f c0 = from;
+            for (int i = 1; i <= N; i++) {
+                float t = i / (float) N; Vector3f c1 = from.lerp(mid, t, new Vector3f()).lerp(mid.lerp(to, t, new Vector3f()), t);
+                for (int j = 0; j < 4; j++) {
+                    Vector3f x = side[j], y = side[(j + 1) % 4], n = x.add(y, new Vector3f()).normalize().mul(nm); Vector3f[] o = {c0, c0, c1, c1}, e = {x, y, y, x};
+                    for (int c = 0; c < 4; c++) { Vector3f h = entityRenderTranslations.transformPosition(o[c].add(e[c].mul(w, new Vector3f()), new Vector3f())); v.vertex(h.x, h.y, h.z, r, g, bl, al, skull.uv[c == 1 || c == 2 ? 2 : 0], skull.uv[c > 1 ? 3 : 1], overlay, light, n.x, n.y, n.z); }
+                }
+                c0 = c1;
+            }
+        }
         /** 平たい板で出来た元MODの怪物は、元MODと同じく常に見る人の方を向かせる。 */
         @Override protected void applyRotations(HorrorAlly a, PoseStack ps, float age, float yaw, float pt) {
-            boolean flat = look.original && "twixxel".equals(kind.donor()) && a.deathTime == 0;
+            boolean flat = flat() && a.deathTime == 0; Vector3f u = carried(a, pt, headless()); ps.translate(u.x, u.y, u.z);
             super.applyRotations(a, ps, age, flat ? Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() + 180 + (kind.rift != null && kind.rift.side() ? 90 : 0) : yaw, pt);
         }
         @Override public Color getRenderColor(HorrorAlly a, float pt, int light) { return kind == Kind.GREEN_STEVE ? Color.ofOpaque(0x58e058) : kind == Kind.VERITY && look.original ? Color.ofOpaque(0xffe23c) : Color.WHITE; }

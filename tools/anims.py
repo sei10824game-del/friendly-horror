@@ -1,7 +1,7 @@
 """全モーションの生成。姿勢は (前後pitch, ひねりyaw, 開きroll)。腕脚は pitch が負で前へ上がる。
    ここの打撃時刻(秒)は Kind.java の hits(tick/20) と対応させている。"""
-import json, os, re
-import extra
+import json, math, os, re
+import extra, known
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../src/main/resources/assets/friendlyhorror/animations')
 STD = {k: k for k in ('root body head jaw ra rf rh la lf lh rl rs ll ls mask sciss blade_a blade_b sickle hat skirt t1 t2 b1 tongue block').split()}
 CAVE = dict(root='base', hip='lowerbody', body='upperbody', neck='neck', head='head', jaw='jaw', ra='rightupperarm', rf='rightlowerarm', rh='righthand', la='leftupperarm', lf='leftlowerarm', lh='lefthand', rl='upperrightleg', rs='lowerrightleg', ll='upperleftleg', ls='lowerleftleg')
@@ -9,13 +9,25 @@ FOG = dict(root='torso', body='bone', hip='body', neck='neck', head='h_head', ja
 DEMON = dict(root='Body', body='torso', neck='neck', head='Head', ra='RightArm', rf='RightlArm', rh='Rhand', la='LeftArm', lf='LowerlArm', lh='Lhand', rl='RightLeg', rs='RightLower', ll='LeftLeg', ls='LeftLower')
 STALK = dict(root='root', body='body', head='head', ra='arm_r', rf='forearm_r', rh='hand_r', la='arm_l', lf='forearm_l', lh='hand_l', rl='leg_r', rs='shin_r', ll='leg_l', ls='shin_l')
 
+def near(frames, reach=1):
+    """怖がらせる時に頭や体を大きくしない。拡大した分は、敵の方へ突き出す動きに置き換える(敵の鼻先まで届かせるのは Client の Reach)。"""
+    out = [(f[0], dict(f[1]), *f[2:]) for f in frames]; big = lambda j, v: max(v) if 'head' in j else min(v)
+    for j in ('head', 'm_head', 'body', 'root'):
+        if not any(big(j, f[1].get(j + '.scale', (1, 1, 1))) > 1.1 for f in out): continue
+        for f in out:
+            v = f[1].get(j + '.scale')
+            if v is None: continue
+            m = max(1, big(j, v)); L = reach * min(9, (m - 1) * 11); a = math.radians(sum(f[1].get(b, (0, 0, 0))[0] for b in ('root', 'body')[:{'root': 0, 'body': 1}.get(j, 2)])); x, y, z = f[1].get(j + '.position', (0, 0, 0))
+            f[1][j + '.scale'] = tuple(min(1, c) for c in v) if 'head' in j else tuple(c / m for c in v); f[1][j + '.position'] = (x, y + L * math.sin(a), z - L * math.cos(a))
+    return out
+
 class Rig:
     def __init__(s, name, bones, z=False, k=1.0): s.name, s.b, s.z, s.k, s.an = name, bones, z, k, {}
     def rot(s, v): p, y, r = v; return [r, y, -p] if s.z else [p, y, r]        # zリグ: 根元が-90度回っている骨格
     def pos(s, v): x, y, z = v; return [round(c * s.k, 3) for c in ((z, y, -x) if s.z else (x, y, z))]
     def add(s, name, L, frames, loop=False, hold=False):
         ch = {}
-        for fr in frames:
+        for fr in (frames if name == 'swell_blast' else near(frames, not s.name.startswith('rift_'))):   # 平たい体は常にこちらを向くので、前へ出すとカメラに迫ってしまう。膨らむのが技そのものなのは、爆発前の swell_blast だけ
             t, P = fr[0], fr[1]; ease = fr[2] if len(fr) > 2 else 'easeInOutSine'
             for j, v in P.items():
                 j, kind = (j.split('.') + ['rotation'])[:2]
@@ -339,12 +351,12 @@ def flat(r, H, n):
     r.add('startled', 1.5, [G(.08, A(120, 30), T(-10), Z(.92, 1.06), H_(16))] + alt(.16, 8, .1, lambda q: A(112 + 6 * q, 30), lambda q: T(-9 + 2 * q), lambda q: H_(12 * q), lambda q: Z(.93, 1.05)) + [F(1.2, A(4), T(0), Z(1), H_(34)), F(1.42, H_(36, 1.1))])
     r.add('annihilate', 2.2, [G(.25, A(80, -30), Z(1.08)), F(.7, A(100, -60), Z(1.12, 1.16), H_(20))] + alt(.8, 8, .1, lambda q: A(98 + 5 * q, -60), lambda q: Z(1.12, 1.16), lambda q: H_(24 * q, 1.1)) + [G(1.6, A(12, -70), Z(1.35, 1.1), H_(0, 1.4)), F(1.85, A(8, -50), Z(1.2), H_(0, 1.2))])
     for nm, d in (('peek_l', 1), ('peek_r', -1)): r.add(nm, 3.2, [F(0, T(14 * d), P(-H * .08 * d, 0), H_(-24 * d)), F(1.1, T(18 * d), P(-H * .11 * d, 0), H_(-32 * d)), F(2.7, T(18 * d), P(-H * .11 * d, 0), H_(-16 * d))], loop=True)
-    pop = [Z(1.9), P(0, -H * 1.1)] # 拡大した顔が敵の目の高さに来るまで体を沈める
+    pop = [Z(1), P(0, 0)]   # 敵の目の前まで運ぶのは Client の Reach
     ATT = {
      'rend': (1.1, [F(.25, dict(ra=(0, 0, 150), rf=(0, 0, 30)), T(-8)), G(.4, dict(ra=(0, 0, -30), rf=(0, 0, -20)), T(10), Z(1.2), H_(-10)), F(.55, dict(la=(0, 0, -150), lf=(0, 0, -30)), T(6), Z(1.1)), G(.7, dict(la=(0, 0, 30), lf=(0, 0, 20)), T(-10), Z(1.25), H_(10))]),
      'lunge': (1.3, [F(.18, Z(1.15, .72), A(30)), G(.4, Z(.85, 1.25), A(150, 20), P(0, H * .12)), G(.6, Z(1.45), A(70, -40), P(0, -H * .1), H_(0, 1.25)), F(.85, Z(1.4), A(40, -50), P(0, -H * .1), H_(12, 1.2))]),
      'howl': (1.7, [F(.4, Z(.94, .9), A(14), H_(20)), G(.6, Z(1.12, 1.08), A(70, -50), H_(0, 1.25, 1.45))] + alt(.68, 10, .08, lambda q: H_(12 * q, 1.25, 1.45), lambda q: A(70 + 4 * q, -50), lambda q: Z(1.12, 1.08))),
-     'jumpscare': (2.0, [G(.35, Z(.02, 1.3)), F(.6, Z(.02, 1.3)), F(.95, Z(.3, 1.1), H_(38)), G(1.1, *pop, H_(0, 1.5), A(76, -30))] + alt(1.16, 9, .06, lambda q: H_(11 * q, 1.5), lambda q: Z(1.9 + .06 * q), lambda q: P(H * .02 * q, -H * 1.1), lambda q: A(76, -30))),
+     'jumpscare': (2.0, [G(.35, Z(.02, 1.3)), F(.6, Z(.02, 1.3)), F(.95, Z(.3, 1.1), H_(38)), G(1.1, *pop, H_(0, 1.5), A(76, -30))] + alt(1.16, 9, .06, lambda q: H_(11 * q, 1.5), lambda q: Z(1 + .06 * q, 1 - .04 * q), lambda q: P(H * .02 * q, 0), lambda q: A(76, -30))),
      'drag': (2.0, [F(.3, A(100, -40), Z(1.08)), G(.5, T(-62), A(130, 20), P(0, -H * .04)), F(1.0, T(-70), A(96, 40), P(H * .1, -H * .05), H_(30)), F(1.5, T(-62), A(140, 0), P(-H * .1, -H * .05), H_(-20)), F(1.75, T(-40))]),
      'behind': (1.5, [G(.4, Z(.02, 1.2)), F(.65, Z(.6, 1.05), T(24), H_(-40)), F(.85, Z(1), T(16), A(140, 20), H_(-30)), G(1.0, Z(1.3), T(0), A(10, -40), H_(0, 1.2)), F(1.2, Z(1.25), A(4, -40))]),
      'drop': (1.6, [G(.4, P(0, H * .8), T(0)), F(.55, P(0, H * .8), T(180), A(50), H_(20)), F(.8, P(0, H * .75), T(180), A(80), H_(-20)), G(1.0, P(0, 0), T(360), Z(1.35, .6), A(100)), F(1.2, P(0, 0), T(360), Z(1.1, .95), A(40)), F(1.59, T(360)), F(1.6, T(0))]),
@@ -379,4 +391,5 @@ def rifts():
 
 if __name__ == '__main__':
     for f in (e303, sdw, nul, green, alex, ender, herobrine, cave, goat, fog, verity, demon, stalker, kuchi, teke, hachi, kune, rifts): f()
-    for f in extra.NEW: f(Rig)
+    for f in extra.NEW + known.ALL: f(Rig)
+    known.pale_hound(Rig, CAVE)

@@ -8,15 +8,21 @@ def no(*m): global bad; bad += 1; print(*m)
 for blk in re.split(r'\n    (?=[A-Z_0-9]+\(")', kind.split('public final String id')[0])[1:]:
     kid = re.match(r'\w+\("(\w+)"', blk)[1]
     if kid in extra.MORE: own = [x.strip().lower() for x in re.search(r'List\.of\(([A-Z_, ]+)\)', blk)[1].split(',')] + extra.MORE[kid]
-    else: own = re.findall(r'\ba\("(\w+)"', blk) + re.findall(r'\b(?:a|bind|pop)\("(\w+)"', re.search(r'case "%s" -> List\.of\((.*?)\n            (?:case|//|default)' % kid, extra.JAVA, re.S)[1])
+    else:
+        c = re.search(r'case "%s" -> List\.of\((.*?)\n            (?:case|//|default)' % kid, extra.JAVA, re.S)[1]
+        own = re.findall(r'\ba\("(\w+)"', blk) + re.findall(r'\b(?:a|bind|pop)\("(\w+)"', c) + [x.lower() for x in re.findall(r'(?<!\.)\b([A-Z][A-Z_]{4,})\b(?=[,)])', c.rstrip().split('\n')[-1])]
     A = json.load(open(f'{R}/animations/{kid}.animation.json'))['animations']; g = f'{R}/geo/{GEO.get(kid, kid)}.geo.json'
     bones = {b['name'] for b in json.load(open(g))['minecraft:geometry'][0]['bones']} if os.path.exists(g) else None
     few = min(few, len(own)); n += len(own)
     if len(set(own)) != len(own): no('技の重複', kid)
     for a in own:
         if a not in A or abs(A[a]['animation_length'] * 20 - ln[a]) > .01: no('技と動きが不一致', kid, a, ln.get(a)); continue
-        if any(float(t) > A[a]['animation_length'] + 1e-6 for c in A[a]['bones'].values() for ks in c.values() for t in ks): no('長さをはみ出す', kid, a)
+        if any(float(t) > A[a]['animation_length'] + 1e-6 for c in A[a]['bones'].values() for ks in c.values() if isinstance(ks, dict) and 'vector' not in ks for t in ks): no('長さをはみ出す', kid, a)
         if not (set(A[a]['bones']) & bones if bones is not None else A[a]['bones']): no('動く骨が無い', kid, a)
+    for a, v in A.items():   # 怖さを拡大で表さない
+        for b, c in v['bones'].items():
+            f = max if re.search('head|face', b.lower()) else min
+            if a != 'swell_blast' and (b.lower() in ('root', 'body') or f is max) and any(f(q['vector']) > 1.12 for q in c.get('scale', {}).values() if isinstance(q, dict) and 'vector' in q): no('大きくなっている', kid, a, b)
     for b in ('idle', 'walk', 'run', 'appear', 'omen', 'vanish', 'startled', 'annihilate', 'peek_l', 'peek_r'):
         if b not in A: no('基本動作なし', kid, b)
 print(f'技 {n} 件 (最少 {few}/体), 不一致 {bad} 件'); sys.exit(bad > 0)

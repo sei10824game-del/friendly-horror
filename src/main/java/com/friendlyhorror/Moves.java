@@ -78,8 +78,18 @@ public final class Moves {
 
     /** 顔を突き付ける瞬間。即死ではないが、相手は震え上がり、見ていた敵もすくむ。 */
     static void scare(HorrorAlly s, LivingEntity t, double dmg, ParticleOptions p) {
-        voice(s); hit(s, t, dmg, .9); terror(s, t, 80); fx(s, p, t.getEyePosition(), 40, .5);
+        Face f = jumpscare(s, t); if (f == Face.FEINT) s.later(7, () -> voice(s)); else if (f != Face.STILL) voice(s); // 静止型は、音がしない事が怖い
+        hit(s, t, dmg, .9); terror(s, t, f == Face.STILL ? 120 : 80); fx(s, p, t.position().add(0, .2, 0), 24, .6); // 迫る顔を隠さないよう足元に
         for (LivingEntity e : foes(s, t.position(), 6)) if (e != t) terror(s, e, 50);
+    }
+    /** 顔が目の前へ来る瞬間。相手は息をのんで跳ね上がる。 */
+    static Face jumpscare(HorrorAlly s, LivingEntity t) {
+        Face f = s.startFace(t); boolean free = s.held() == null;
+        if (HorrorAlly.isHostile(t)) pinned(t, 14);
+        if (f == Face.TURN && free) teleport(s, behind(t, 1.1), t);
+        if (f == Face.PULL && free) pull(s, t, .3); else if (free && light(t) && HorrorAlly.isHostile(t)) { t.setDeltaMovement(dir(s, t).scale(.08).add(0, .22, 0)); t.hurtMarked = true; }
+        if (f == Face.SNAP && free) s.later(6, () -> push(s, facing(s).scale(-.5)));
+        lookAt(t, s); return f;
     }
     /** ジャンプスケアの入り: 鼻先に現れ、目をそらせなくする。deg=0 が相手の正面。 */
     static void ambush(HorrorAlly s, LivingEntity t, int ticks, double deg) { pinned(t, ticks); teleport(s, around(t, .9, deg), t); lookAt(t, s); }

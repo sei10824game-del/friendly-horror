@@ -1,13 +1,13 @@
 modLoader="javafml"
 loaderVersion="[47,)"
-license="MIT"
+license="MIT. Some assets: CC BY-SA 3.0, CC BY 4.0 (META-INF/licenses/CREDITS.md)"
 
 [[mods]]
 modId="friendlyhorror"
 version="${version}"
 displayName="Friendly Horror"
 authors="sei10824game-del"
-credits="Cave Dweller (Gargin / SiverDX), The Final Goatman (EmeryTheModder), The Man From The Fog Fabric (M Productions, Ma_Do_, Firelight Studios, BluSpring, Aueara) - all MIT"
+credits="Cave Dweller (Gargin / SiverDX), The Final Goatman (EmeryTheModder), The Man From The Fog Fabric (M Productions, Ma_Do_, Firelight Studios, BluSpring, Aueara) - all MIT; Pale Hound (TheSpukuz, Llamii_Llama), Monsters from the Backrooms (Jack_Pulya), The Confusing Dweller (BenniBlitz), Grim and Bleak (TDO) - MIT; The Peeker (DanteTheThird) - CC BY 4.0; The Backrooms Wiki and SCP Wiki authors - CC BY-SA 3.0. See META-INF/licenses/CREDITS.md"
 description='''
 都市伝説やホラーモブが、敵ではなく味方として現れるMOD。
 '''

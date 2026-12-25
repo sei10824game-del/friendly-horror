@@ -41,7 +41,8 @@ def synth3():
         ogg(f'borrowed_voice/voice_{k}', echo((v + .5 * v[::-1]) * (.35 + .65 * np.abs(np.sin(np.pi * 5.5 * t))) * np.sin(np.pi * t / 1.7) ** .5, .05, .3))
     t = T(2.0); wing = np.sign(np.sin(2 * np.pi * np.cumsum(148 + 16 * np.sin(2 * np.pi * 2.1 * t)) / SR)) + .8 * np.sign(np.sin(2 * np.pi * np.cumsum(157 + 21 * np.sin(2 * np.pi * 1.3 * t)) / SR)) + .7 * np.sin(2 * np.pi * 49 * t); ogg('abaddon/swarm_0', np.convolve(wing + rng.normal(0, .5, len(t)), np.ones(14) / 14, 'same') * np.sin(np.pi * t / 2) ** .7)
     for k in range(2): ogg(f'doorwalker/knock_{k}', echo(seq(1.5, [(j * (.34 if k == 0 else .16), knock(92 + 14 * (j % 2)) * 1.4) for j in range(3 if k == 0 else 6)]), .19, .4))
-KINDS = ['herobrine', 'entity_303', 'null_entity', 'steve_dweller', 'green_steve', 'giant_alex', 'white_enderman', 'cave_dweller', 'goatman', 'fog_man', 'verity', 'verity_demon', 'parallel_stalker', 'kuchisake', 'teketeke', 'hachishaku', 'kunekune', 'knell', 'showman', 'borrowed_voice', 'abaddon', 'doorwalker']
+KINDS = ['herobrine', 'entity_303', 'null_entity', 'steve_dweller', 'green_steve', 'giant_alex', 'white_enderman', 'cave_dweller', 'goatman', 'fog_man', 'verity', 'verity_demon', 'parallel_stalker', 'kuchisake', 'teketeke', 'hachishaku', 'kunekune', 'knell', 'showman', 'borrowed_voice', 'abaddon', 'doorwalker',
+         'pale_hound', 'smiler', 'hound', 'skin_stealer', 'partygoer', 'faceling', 'clump', 'confusing_dweller', 'howler', 'banshee', 'peeker', 'scp_096', 'scp_049', 'scp_106', 'scp_939']
 V = lambda n, p=1.0, v=1.0: {'name': 'minecraft:' + n, 'type': 'event', 'pitch': p, 'volume': v}
 F = lambda n, p=1.0, v=1.0: {'name': 'friendlyhorror:' + n, 'pitch': p, 'volume': v}
 def files(k, e): d = f'{A}/sounds/{k}'; return [F(f'{k}/{f[:-4]}') for f in sorted(os.listdir(d)) if f.startswith(e + '_')] if os.path.isdir(d) else []
@@ -65,6 +66,21 @@ MAP = {
  'borrowed_voice': dict(ambient=[F(f'borrowed_voice/voice_{i}', 1, .6) for i in (0, 1)], omen=[F(f'borrowed_voice/voice_{i}', .7) for i in (0, 1)], attack=[F(f'borrowed_voice/voice_{i}', 1.4) for i in (0, 1)], hurt=[V('block.mud.hit', .6)], death=[F('borrowed_voice/voice_0', .5)], vanish=[V('block.mud.break', .5)]),
  'abaddon': dict(ambient=[F('abaddon/swarm_0', .9, .4)], omen=[F('abaddon/swarm_0', .6)], attack=[F('abaddon/swarm_0', 1.35)], hurt=[V('entity.iron_golem.hurt', .7)], death=[V('entity.warden.death', .7)], vanish=[F('abaddon/swarm_0', .5)]),
  'doorwalker': dict(ambient=[F('doorwalker/knock_0', 1, .7)], omen=[F('doorwalker/knock_0', .8)], attack=[F('doorwalker/knock_1')], hurt=[V('entity.zombie.attack_wooden_door', .8)], death=[V('entity.zombie.break_wooden_door', .6)], vanish=[V('block.wooden_door.close', .5)]),
+ # 実在のキャラクター。元MODの音は、作者自身の制作と確かめられた Pale Hound の分だけ同梱し、ほかはバニラの音を組み合わせる
+ 'smiler': dict(ambient=[V('ambient.cave', .5, .6)], omen=[V('entity.vex.ambient', .4)], attack=[V('entity.phantom.bite', .5), V('entity.vex.charge', .4)], hurt=[V('entity.vex.hurt', .5)], death=[V('entity.vex.death', .4)], vanish=[V('block.candle.extinguish', .5)]),
+ 'hound': dict(ambient=[V('entity.wolf.pant', .6, .7), V('entity.wolf.growl', .5, .6)], omen=[V('entity.wolf.growl', .5)], attack=[V('entity.wolf.growl', .7), V('entity.zombie.ambient', 1.5)], hurt=[V('entity.wolf.hurt', .6)], death=[V('entity.wolf.death', .5)], vanish=[V('entity.wolf.whine', .5)]),
+ 'skin_stealer': dict(ambient=[V('entity.villager.ambient', .5, .6), V('entity.villager.no', .45, .6)], omen=[V('entity.villager.ambient', .4)], attack=[V('entity.zombie_villager.ambient', .5)], hurt=[V('entity.husk.hurt', .7)], death=[V('entity.husk.death', .6)], vanish=[V('entity.slime.squish', .5)]),
+ 'partygoer': dict(ambient=[V('block.note_block.flute', .7, .5), V('entity.witch.celebrate', 1.4, .4)], omen=[V('block.note_block.flute', .5)], attack=[V('entity.witch.celebrate', 1.6)], hurt=[V('entity.slime.hurt', .6)], death=[V('entity.firework_rocket.blast', .5)], vanish=[V('entity.firework_rocket.twinkle', .6)]),
+ 'faceling': dict(ambient=[V('entity.player.breath', .8, .5)], omen=[V('block.wood.step', .6)], attack=[V('entity.player.attack.strong', .7)], hurt=[V('entity.player.hurt', .8)], death=[V('entity.player.death', .7)], vanish=[V('block.wool.step', .6)]),
+ 'clump': dict(ambient=[V('entity.slime.squish_small', .4, .6), V('block.sculk_catalyst.step', .5)], omen=[V('entity.slime.squish', .4)], attack=[V('entity.ravager.attack', .6), V('entity.slime.attack', .4)], hurt=[V('entity.slime.hurt', .4)], death=[V('entity.slime.death', .4)], vanish=[V('entity.slime.squish', .3)]),
+ 'confusing_dweller': dict(ambient=[V('entity.goat.screaming.ambient', .4, .5), V('ambient.cave', .6, .5)], omen=[V('entity.goat.screaming.prepare_ram', .4)], attack=[V('entity.goat.screaming.ram_impact', .4), V('entity.ghast.scream', .5)], hurt=[V('entity.goat.screaming.hurt', .5)], death=[V('entity.goat.screaming.death', .4)], vanish=[V('entity.illusioner.mirror_move', .5)]),
+ 'howler': dict(ambient=[V('entity.wolf.howl', .5, .4)], omen=[V('entity.wolf.howl', .4)], attack=[V('entity.ravager.roar', .5), V('entity.wolf.howl', .6)], hurt=[V('entity.warden.hurt', .7)], death=[V('entity.warden.death', .7)], vanish=[V('entity.wolf.whine', .4)]),
+ 'banshee': dict(ambient=[V('entity.ghast.ambient', .8, .5)], omen=[V('entity.ghast.ambient', .6)], attack=[V('entity.ghast.scream', .8), V('entity.ghast.scream', 1.1)], hurt=[V('entity.ghast.hurt', .8)], death=[V('entity.ghast.death', .7)], vanish=[V('particle.soul_escape', .6)]),
+ 'peeker': dict(ambient=[V('block.wood.step', .4, .5), V('block.bamboo.step', .5, .6)], omen=[V('block.wooden_door.open', .4)], attack=[V('entity.skeleton.hurt', .4)], hurt=[V('entity.skeleton.hurt', .5)], death=[V('entity.skeleton.death', .5)], vanish=[V('block.wood.step', .3)]),
+ 'scp_096': dict(ambient=[V('entity.ghast.ambient', .9, .4), V('entity.fox.screech', .4, .3)], omen=[V('entity.ghast.ambient', .7)], attack=[V('entity.ghast.scream', .55), V('entity.enderman.scream', .6)], hurt=[V('entity.ghast.hurt', .6)], death=[V('entity.ghast.death', .5)], vanish=[V('entity.ghast.ambient', .5)]),
+ 'scp_049': dict(ambient=[V('entity.player.breath', .5, .6), V('entity.pillager.ambient', .5, .4)], omen=[V('entity.evoker.ambient', .5)], attack=[V('entity.evoker.prepare_wololo', .5)], hurt=[V('entity.evoker.hurt', .6)], death=[V('entity.evoker.death', .5)], vanish=[V('item.armor.equip_leather', .4)]),
+ 'scp_106': dict(ambient=[V('entity.villager.ambient', .35, .5), V('block.honey_block.slide', .4, .6)], omen=[V('entity.witch.celebrate', .35)], attack=[V('entity.witch.celebrate', .4), V('block.lava.extinguish', .5)], hurt=[V('entity.zombie.hurt', .5)], death=[V('entity.zombie.death', .4)], vanish=[V('block.sculk.spread', .4)]),
+ 'scp_939': dict(ambient=[V('entity.villager.no', .7, .5), V('entity.pillager.ambient', .7, .5), V('entity.player.hurt', .7, .4)], omen=[V('entity.villager.hurt', .6)], attack=[V('entity.ravager.attack', .7), V('entity.ravager.roar', 1.2)], hurt=[V('entity.ravager.hurt', 1.2)], death=[V('entity.ravager.death', 1.1)], vanish=[V('entity.villager.ambient', .5)]),
 }
 def sounds():
     out = {}
@@ -142,6 +158,22 @@ NAMES.update({
  'borrowed_voice': ('The Mimicer', 'The Mimicer', '敵の声がひとつ多い。', 'There is one voice too many among your enemies.'),
  'abaddon': ('Apollyon', 'Apollyon', '底の抜けた穴から羽音が昇ってくる。王は、おまえの敵を数えている。', 'Wings rise from the bottomless pit. The king is counting your enemies.'),
  'doorwalker': ('The Knocker', 'The Knocker', 'コン、コン、コン。そこに扉は無かったはずだ。', 'Knock. Knock. Knock. There was no door there before.')})
+NAMES.update({
+ 'pale_hound': ('ペイル・ハウンド', 'The Pale Hound', '吹雪の奥で、矢の刺さった背中が起き上がった。', 'In the blizzard, something with arrows in its back stands up.'),
+ 'smiler': ('スマイラー', 'Smiler', '灯りの届かない所に、目と歯だけが浮かんでいる。敵を見て笑っている。', 'Eyes and teeth float beyond your light. They are smiling at your enemy.'),
+ 'hound': ('ハウンド', 'Hound', '目をそらすな。――そう言われたのは、敵のほうだ。', 'Do not break eye contact. That was for your enemy.'),
+ 'skin_stealer': ('スキン・スティーラー', 'Skin-Stealer', '敵の着ているものを、欲しがっている者がいる。中身ごと。', 'Something wants what your enemy is wearing. Skin included.'),
+ 'partygoer': ('パーティーゴアー', 'Partygoer =)', 'パーティーへようこそ =)  招待客は敵のほうだ =)', 'welcome to the party =)  your enemies are the guests =)'),
+ 'faceling': ('フェイスリング', 'Faceling', '顔の無い誰かが、村人の列に混ざって歩いてくる。', 'Someone without a face walks in line with the villagers.'),
+ 'clump': ('クランプ', 'Clump', '狭い隙間の奥から、たくさんの手が敵を探している。', 'Too many hands reach out of the gap, feeling for your enemy.'),
+ 'confusing_dweller': ('コンフュージング・ドゥエラー', 'The Confusing Dweller', '木々の数が合わない。一本だけ、角が生えている。', 'You miscounted the trees. One of them has horns.'),
+ 'howler': ('ハウラー', 'Howler', '遠吠えが、遠くの敵の背後から聞こえた。', 'A howl rises, right behind your distant enemies.'),
+ 'banshee': ('バンシー', 'Banshee', '泣き声がする。今夜死ぬのは、おまえではない。', 'She is weeping. The one who dies tonight is not you.'),
+ 'peeker': ('ザ・ピーカー', 'The Peeker', '崖の縁に、長い指がかかった。のぞいているのは、敵の後ろだ。', 'Long fingers curl over the ledge, right behind your enemy.'),
+ 'scp_096': ('SCP-096', 'SCP-096', '遠くから狙った敵が、見てはいけない顔を見てしまった。', 'Your enemy aimed from afar, and saw a face it should not have seen.'),
+ 'scp_049': ('SCP-049', 'SCP-049', '「悪疫の臭いだ。……案ずるな、治療は敵に施そう」', '"I sense the Pestilence. Fear not. The cure is for them."'),
+ 'scp_106': ('SCP-106', 'SCP-106', '傷んだ防具のそばの壁が、黒く腐りはじめた。老人が笑っている。', 'The wall near your ruined armor turns black. An old man is smiling.'),
+ 'scp_939': ('SCP-939', 'SCP-939', '「たすけて」――その声は、敵を呼んでいる。', '"Help me." The voice is calling your enemy.')})
 NAMES.update({'rift_' + k: v for k, v in RIFT.items()}); KINDS += ['rift_' + k for k in RIFT]
 for k in RIFT: MAP['rift_' + k] = dict(ambient=[V('ambient.cave', .7, .5)], omen=[V('entity.enderman.stare', .5, .5)], attack=[V('entity.enderman.scream', .5)], hurt=[V('entity.enderman.hurt', .5)], death=[V('entity.enderman.death', .5)], vanish=[V('entity.enderman.teleport', .4, .6)])  # 叫び声は元MODの音を鳴らす (FriendlyHorror.sound)
 ALT = {'knell': ('弔鐘の獣', 'Knell Beast'), 'showman': ('幕間の主人', 'Master of the Interlude'), 'borrowed_voice': ('借り声', 'The Borrowed Voice'), 'abaddon': ('奈落の王アバドン', 'Abaddon, King of the Pit'), 'doorwalker': ('歩く扉', 'The Walking Door'), 'verity': ('おたすけ提灯', 'Helper Lantern'), 'verity_demon': ('怒れる提灯の影', 'Lantern Shadow'), 'parallel_stalker': ('裂け目の追跡者', 'Rift Stalker')}

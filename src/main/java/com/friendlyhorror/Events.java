@@ -63,7 +63,7 @@ public final class Events {
         Level l = p.level(); CompoundTag d = p.getPersistentData(); long now = l.getGameTime();
         var type = FriendlyHorror.TYPES.get(k).get(); Vec3 at = null;
         LivingEntity c = foe != null && foe.distanceTo(p) < 24 ? foe : p;
-        for (int i = 0; i < 16 && at == null; i++) at = Moves.stand(l, i == 0 && c == foe ? Moves.behind(foe, 3) : Moves.around(c, 2.5 + i * .4, p.getRandom().nextInt(360)), type); // まず敵の背後
+        for (int i = 0; i < 16 && at == null; i++) at = Moves.stand(l, i == 0 && c == foe ? Moves.behind(foe, 3) : Moves.around(i < 8 ? c : p, 2.5 + i % 8 * .6, p.getRandom().nextInt(360)), type); // まず敵の背後。足場が無ければプレイヤーのそば
         HorrorAlly a = at == null ? null : type.create(l); if (a == null) return null;
         a.moveTo(at.x, at.y, at.z, 0, 0); a.arrive(p, foe); l.addFreshEntity(a);
         d.putLong("fh_" + k.id, now + FriendlyHorror.KIND_COOLDOWN.get() * 20L); d.putLong("fh_any", now + FriendlyHorror.ANY_COOLDOWN.get() * 20L);
@@ -125,14 +125,13 @@ public final class Events {
         int hunted = hunters.isEmpty() ? Math.max(0, d.getInt("fh_hunted") - 20) : d.getInt("fh_hunted") + 10;
         int hiding = !hunters.isEmpty() && p.isCrouching() ? d.getInt("fh_hiding") + 10 : 0;
         d.putInt("fh_hunted", hunted); d.putInt("fh_hiding", hiding);
-        if (hunters.isEmpty()) return;
-        hunters.sort((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p)));
-        Mob near = hunters.get(0); int n = hunters.size(); boolean sky = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) <= p.getEyeY(); // 木の葉の下は屋外扱い
-        Kind.Hunt hunt = new Kind.Hunt(p, hunters, near, hunted, hiding, sky);
+        Kind.Hunt hunt = look(p, hunters, hunted, hiding); if (hunt == null) return;
+        Mob near = hunt.near(); int n = hunters.size(); boolean sky = hunt.sky();
         if (borrowed && p.getRandom().nextBoolean()) rifts(hunt); // どちらが先に見つけるかは運次第
         for (Mob m : hunters) if (m instanceof Creeper c && c.getSwellDir() > 0 && c.distanceTo(p) < 8) { summon(p, Kind.KUNEKUNE, c); break; }
         if (p.isSprinting() && p.getHealth() < p.getMaxHealth() * .7f && near.distanceTo(p) < 14) summon(p, Kind.TEKETEKE, near);
         if (hiding >= 60) summon(p, Kind.STEVE_DWELLER, near);
+        if (hunt.abyss() && n >= 3) summon(p, Kind.ABADDON, near); // 地底の暗闇ではケイブ・ドゥエラーの条件も満たすので、条件の厳しい方を先に見る
         if (!sky && p.getY() < l.getSeaLevel() && l.getMaxLocalRawBrightness(p.blockPosition()) <= 7 && n >= 2) summon(p, Kind.CAVE_DWELLER, near);
         if (sky && n >= 6) summon(p, Kind.GIANT_ALEX, near);
         if (sky && n >= 4 && (!l.isDay() || l.isRaining())) summon(p, Kind.FOG_MAN, near);
@@ -140,14 +139,18 @@ public final class Events {
         if (hunt.unseen() && hunt.near(9)) summon(p, Kind.KNELL, near);
         if (hunt.types() >= 3) summon(p, Kind.SHOWMAN, near);
         if (n >= 3 && hunt.types() == 1) summon(p, Kind.BORROWED_VOICE, near);
-        if (hunt.abyss() && n >= 3) summon(p, Kind.ABADDON, near);
         if (hunt.near(16) && hunt.door()) summon(p, Kind.DOORWALKER, near);
         if (n >= 8) { List<Kind> any = new ArrayList<>(Kind.all()); any.remove(Kind.VERITY_DEMON); Collections.shuffle(any); for (Kind k : any) if (summon(p, k, near) != null) break; }
         if (borrowed) rifts(hunt);
     }
-    /** 元MODから借りた怪物たちは、条件に合うものの中から無作為に1体。 */
+    static Kind.Hunt look(Player p, List<Mob> hunters, int hunted, int hiding) {
+        if (hunters.isEmpty()) return null;
+        hunters.sort((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p)));
+        return new Kind.Hunt(p, hunters, hunters.get(0), hunted, hiding, p.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) <= p.getEyeY()); // 木の葉の下は屋外扱い
+    }
+    /** 元MODから借りた怪物と実在のキャラクターたちは、条件に合うものの中から無作為に1体。 */
     private static void rifts(Kind.Hunt h) {
-        List<Kind> l = new ArrayList<>(Kind.all()); l.removeIf(k -> k.rift == null || !k.rift.call().test(h)); Collections.shuffle(l);
+        List<Kind> l = new ArrayList<>(Kind.all()); l.removeIf(k -> k.call == null || !k.call.test(h)); Collections.shuffle(l);
         for (Kind k : l) if (summon(h.p(), k, h.near()) != null) return;
     }
 

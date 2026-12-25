@@ -175,6 +175,22 @@ public enum Kind {
     BORROWED_VOICE("borrowed_voice", 90, 7, .32, .75f, 2.2f, 2.4f, 0x8e8c88, 0xe8782a, List.of()),
     ABADDON("abaddon", 150, 12, .33, .95f, 2.6f, 3.2f, 0x34363c, 0xa8d83a, List.of()),
     DOORWALKER("doorwalker", 130, 11, .3, .95f, 2.5f, 2.9f, 0x5e2a1c, 0xc8983c, List.of()),
+    // --- 実在のホラーキャラクター(MIT / CC BY / CC BY-SA)。技は ExtraMoves、最後の式は助けに来る条件 ---
+    PALE_HOUND("pale_hound", 105, 6, .34, .8f, 1.95f, 2.9f, 0xb8b0a4, 0x1a1616, h -> h.sky() && h.cold()),
+    SMILER("smiler", 90, 5, .33, .8f, 1.95f, 2.7f, 0x1c1c1e, 0xf8f8f0, h -> h.dark() && h.torch()),
+    HOUND("hound", 80, 5, .37, 1f, 1.2f, 1.3f, 0x6a5e34, 0x14100e, h -> h.near(9) && h.stare()),
+    SKIN_STEALER("skin_stealer", 105, 7, .31, .7f, 1.95f, 2.2f, 0xa07a3c, 0xf0e8d0, h -> h.dressed()),
+    PARTYGOER("partygoer", 100, 6, .33, .7f, 2.2f, 2.5f, 0xecc42a, 0xc41e22, h -> h.count() >= 5),
+    FACELING("faceling", 85, 4, .32, .6f, 1.95f, 2f, 0xdebca4, 0x34384a, h -> h.village()),
+    CLUMP("clump", 120, 8, .31, 1.3f, 2.1f, 2.4f, 0x8a2c2c, 0xf4f0ec, h -> h.tight()),
+    CONFUSING_DWELLER("confusing_dweller", 100, 5, .34, .8f, 2.6f, 3.6f, 0x060606, 0xc01414, h -> h.night() && h.woods()),
+    HOWLER("howler", 115, 6, .33, .8f, 2.6f, 4f, 0x0a0a0c, 0xe01010, h -> h.night() && h.count() >= 3 && !h.near(12)),
+    BANSHEE("banshee", 80, 3, .33, .7f, 1.95f, 2f, 0x08080a, 0xe8c8cc, h -> h.hp(.35f) && h.count() >= 2),
+    PEEKER("peeker", 85, 5, .3, .9f, 1.95f, 2.1f, 0x222222, 0xf0f0f0, h -> h.near().getY() - h.p().getY() >= 4),
+    SCP_096("scp_096", 120, 6, .36, .7f, 2.2f, 2.5f, 0xe2dcd4, 0x5a1010, h -> h.near() instanceof net.minecraft.world.entity.monster.RangedAttackMob && !h.near(6)),
+    SCP_049("scp_049", 110, 8, .28, .7f, 1.95f, 2.4f, 0x222026, 0xcec6b4, h -> h.foes().stream().filter(m -> m.getMobType() == MobType.UNDEAD).count() >= 3),
+    SCP_106("scp_106", 115, 7, .27, .7f, 1.95f, 2.1f, 0x48403a, 0x0a090a, h -> h.worn()),
+    SCP_939("scp_939", 110, 6, .36, 1.2f, 1.6f, 1.7f, 0x961e1e, 0xff6046, h -> h.night() && h.p().isSprinting()),
 
     // --- The Parallel Stalker (twixxel) の怪物たち。素材は同梱せず、元MODがある時だけ登録して借りる ---
     R_EVIL("rift_evil", new Rift("stalker_run", "stalker_run_evil", false, 99, "stalker.js_evil", h -> h.night() && h.near(6)), 95, 5, 0.33, 3.3f, 0x080808, 0xd01818, List.of(REND, BEHIND, BLOOD, HOWL, JUMPSCARE)),
@@ -227,6 +243,8 @@ public enum Kind {
     public final List<Attack> attacks;
     /** 元MODから借りる怪物だけが持つ情報。 */
     public final Rift rift;
+    /** 助けに来る条件。条件を Events が直接見る種類は null。 */
+    public final Predicate<Hunt> call;
     /** geo/tex=元MOD内の素材名, side=横向きの板で出来ている, px=素材の高さ, voice=元MODの叫び声, call=助けに来る条件。 */
     public record Rift(String geo, String tex, boolean side, int px, String voice, Predicate<Hunt> call) {}
     /** プレイヤーが敵に狙われている状況。near は一番近い敵。 */
@@ -241,13 +259,28 @@ public enum Kind {
         boolean unseen() { return p.getViewVector(1).dot(near.position().subtract(p.position()).normalize()) < -.3; }
         /** 一番近い敵が扉のそばまで来ている。 */
         boolean door() { return BlockPos.betweenClosedStream(near.blockPosition().offset(-2, -1, -2), near.blockPosition().offset(2, 1, 2)).anyMatch(b -> p.level().getBlockState(b).getBlock() instanceof DoorBlock); }
+        boolean cold() { return p.getTicksFrozen() > 0 || p.level().getBiome(p.blockPosition()).value().coldEnoughToSnow(p.blockPosition()); }
+        boolean dark() { return p.level().getMaxLocalRawBrightness(p.blockPosition()) <= 7; }
+        /** 松明やランタンなど、光るブロックを手に持っている。 */
+        boolean torch() { return p.isHolding(i -> i.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock().defaultBlockState().getLightEmission() > 0); }
+        /** 一番近い敵と、真正面から目が合っている。 */
+        boolean stare() { return p.getViewVector(1).dot(near.getEyePosition().subtract(p.getEyePosition()).normalize()) > .96 && p.hasLineOfSight(near); }
+        /** 何かを着込んだ敵がいる。 */
+        boolean dressed() { return foes.stream().anyMatch(m -> java.util.stream.StreamSupport.stream(m.getArmorSlots().spliterator(), false).anyMatch(i -> !i.isEmpty())); }
+        boolean village() { return !p.level().getEntitiesOfClass(net.minecraft.world.entity.npc.AbstractVillager.class, p.getBoundingBox().inflate(24, 8, 24)).isEmpty(); }
+        /** 目の高さの周囲8マスのうち、半分以上が壁。 */
+        boolean tight() { BlockPos e = BlockPos.containing(p.getEyePosition()); return BlockPos.betweenClosedStream(e.offset(-1, 0, -1), e.offset(1, 0, 1)).filter(b -> p.level().getBlockState(b).isSolidRender(p.level(), b)).count() >= 4; }
+        boolean woods() { return p.level().getBiome(p.blockPosition()).is(net.minecraft.tags.BiomeTags.IS_FOREST); }
+        /** 壊れかけの防具を着ている。 */
+        boolean worn() { for (var i : p.getArmorSlots()) if (i.isDamageableItem() && i.getDamageValue() > i.getMaxDamage() * .7) return true; return false; }
         boolean abyss() { return p.level().dimension() == Level.NETHER || !sky && p.getY() < 0; } // 平坦な世界は地表も y<0 なので、空が見えるかも見る
     }
 
-    Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, null, hp, armor, speed, width, height, tall, egg1, egg2, attacks); }
-    Kind(String id, Rift rift, int hp, int armor, double speed, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, rift, hp, armor, speed, .7f, 1.95f, tall, egg1, egg2, attacks); }
-    Kind(String id, Rift rift, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) {
-        this.rift = rift; this.id = id; this.hp = hp; this.armor = armor; this.speed = speed; this.width = width; this.height = height; this.tall = tall; this.egg1 = egg1; this.egg2 = egg2; this.attacks = ExtraMoves.join(attacks, id);
+    Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, null, null, hp, armor, speed, width, height, tall, egg1, egg2, attacks); }
+    Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, Predicate<Hunt> call) { this(id, null, call, hp, armor, speed, width, height, tall, egg1, egg2, List.of()); }
+    Kind(String id, Rift rift, int hp, int armor, double speed, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, rift, rift.call(), hp, armor, speed, .7f, 1.95f, tall, egg1, egg2, attacks); }
+    Kind(String id, Rift rift, Predicate<Hunt> call, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) {
+        this.rift = rift; this.call = call; this.id = id; this.hp = hp; this.armor = armor; this.speed = speed; this.width = width; this.height = height; this.tall = tall; this.egg1 = egg1; this.egg2 = egg2; this.attacks = ExtraMoves.join(attacks, id);
     }
     private static Attack a(String id, int len, int[] hits, double min, double max, int cd, int weight, Attack.Act act) { return new Attack(id, len, hits, min, max, cd, weight, s -> true, act); }
 

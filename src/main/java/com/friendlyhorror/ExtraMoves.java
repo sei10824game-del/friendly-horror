@@ -35,8 +35,8 @@ final class ExtraMoves {
             if (i == 0) {
                 if (from != WALK) teleport(s, around(t, 1, from), t);
                 seize(s, t, hits[hits.length - 1] - hits[0] + 6, fwd, up, floor); sfx(s, snd, pitch); hit(s, t, 1, 0);
-            } else if (i < hits.length - 1) { hit(s, t, dmg, 0); fx(s, p, t.position().add(0, t.getBbHeight() * .7, 0), 14, .35); sfx(s, snd, pitch + i * .12f); }
-            else { s.release(); lookAt(t, s); scare(s, t, last, p); }
+            } else if (i < hits.length - 1) { hit(s, t, dmg, 0); fx(s, p, t.position().add(0, t.getBbHeight() * .5, 0), 8, .35); sfx(s, snd, pitch + i * .12f); }
+            else { scare(s, t, last, p); s.later(7, () -> { if (s.held() == t) s.release(); more.run(s, t, i); }); return; } // 顔を見せ終えるまでは放さない
             more.run(s, t, i);
         });
     }
@@ -189,6 +189,132 @@ final class ExtraMoves {
                 bind("pulled_inside", 56, at(10, 20, 28, 36, 48), WALK, .2, .3, false, 3, 6, ParticleTypes.SQUID_INK, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, .5f, (s, t, i) -> { blind(t, 40); if (i == 4) { fling(s, t, 1.4, .3); sfx(s, SoundEvents.WOODEN_DOOR_OPEN, .5f); } }),
                 bind("hinge_crush", 46, at(8, 16, 24, 36), 0, .8, .1, false, 4, 7, ParticleTypes.CRIT, SoundEvents.WOODEN_DOOR_CLOSE, .5f, (s, t, i) -> slow(t, 60, 3)),
                 pop("who_is_it", 50, at(6, 14, 22, 34), 10, ParticleTypes.SQUID_INK, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, .5f, (s, t, i) -> { if (i > 0 && i < 3) sfx(s, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, .5f); }));
+
+            // ==== 実在のホラーキャラクター。能力は元の作品・公式設定に合わせている(即死や無敵は除く) ====
+            // --- Pale Hound: 背に矢を残したまま、吹雪の中で飢えて待つ ---
+            case "pale_hound" -> List.of(
+                a("rake_frenzy", 28, at(6, 10, 14, 19), 0, 3.6, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.8, 60)) hit(s, e, i == 3 ? 5 : 3, i == 3 ? .6 : 0); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .6f + i * .1f); }),
+                a("arrow_quill", 36, at(12, 18, 24), 3, 14, 120, 3, (s, t, i) -> { Vec3 v = t.getEyePosition().subtract(s.getEyePosition()); for (int k = 1; k < 9; k++) fx(s, ParticleTypes.CRIT, s.getEyePosition().add(v.scale(k / 9.0)), 2, .05); hit(s, t, 5, .3); slow(t, 40, 1); sfx(s, SoundEvents.ARROW_SHOOT, .6f + i * .1f); }),
+                a("hunger_howl", 46, at(14, 28), 0, 13, 220, 2, (s, t, i) -> { sfx(s, SoundEvents.WOLF_HOWL, .5f); wave(s, 4 + i * 5, ParticleTypes.SNOWFLAKE); for (LivingEntity e : foes(s, s.position(), 13)) { e.setTicksFrozen(Math.min(300, e.getTicksFrozen() + 120)); slow(e, 80, 1); if (i == 0) terror(s, e, 60); else hit(s, e, 5, 0); } }),
+                a("blizzard_dash", 36, at(6, 12, 18, 24), 3, 16, 130, 3, (s, t, i) -> { push(s, dir(s, t).scale(1.2)); fx(s, ParticleTypes.SNOWFLAKE, s.position().add(0, 1, 0), 40, 1.1); for (LivingEntity e : foes(s, s.position(), 2.2)) if (s.firstHit(e)) { hit(s, e, 9, .8); e.setTicksFrozen(Math.min(300, e.getTicksFrozen() + 160)); } sfx(s, SoundEvents.PHANTOM_FLAP, .6f); }),
+                bind("cold_den", 52, at(10, 18, 26, 34, 44), WALK, .6, 0, true, 3, 7, ParticleTypes.SNOWFLAKE, SoundEvents.WOLF_GROWL, .5f, (s, t, i) -> { if (i > 0) { s.heal(1); t.setTicksFrozen(Math.min(300, t.getTicksFrozen() + 50)); } }),
+                PIN_DOWN, BACK_HUG, CIRCLING, TWITCH_STEP);
+            // --- Smiler (Backrooms Entity 3): 暗がりに浮かぶ目と歯。光に寄ってくる ---
+            case "smiler" -> List.of(
+                a("hooked_fingers", 26, at(6, 11, 17), 0, 3.6, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.8, 60)) hit(s, e, i == 2 ? 6 : 4, i == 2 ? .5 : 0); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .5f + i * .1f); }),
+                a("wide_grin", 38, at(10, 26), 0, 13, 180, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 13, 50)) if (i == 0) { terror(s, e, 70); slow(e, 30, 5); } else { hit(s, e, 7, 0); fx(s, ParticleTypes.END_ROD, e.getEyePosition(), 6, .2); } sfx(s, SoundEvents.NOTE_BLOCK_BIT.value(), .5f); }),
+                a("lights_off", 42, at(10, 18, 26, 34), 0, 14, 170, 3, (s, t, i) -> { fx(s, ParticleTypes.SQUID_INK, t.position().add(0, 1, 0), 40, 1); if (i == 0) for (LivingEntity e : foes(s, t.position(), 6)) blind(e, 70); else { teleport(s, around(t, 1.2, i * 120), t); hit(s, t, i == 3 ? 6 : 3, 0); sfx(s, SoundEvents.PHANTOM_BITE, .6f); } }),
+                a("teeth_rush", 32, at(8, 12, 16, 22), 3, 14, 120, 3, (s, t, i) -> { if (i < 3) push(s, dir(s, t).scale(1.1)); for (LivingEntity e : foes(s, ahead(s, .8), 2)) if (i == 3 || s.firstHit(e)) hit(s, e, i == 3 ? 6 : 5, .4); sfx(s, SoundEvents.EVOKER_FANGS_ATTACK, .6f); }),
+                bind("do_not_blink", 54, at(10, 22, 34, 46), 0, 1, .1, false, 2, 10, ParticleTypes.END_ROD, SoundEvents.WARDEN_HEARTBEAT, .6f, (s, t, i) -> slow(t, 20, 9)),
+                HEAD_VICE, TWITCH_STEP, SWALLOW, COUNTDOWN);
+            // --- Hound (Backrooms Entity 8): 四つ足の人型。目を合わせるとひるむ、を敵に返す ---
+            case "hound" -> List.of(
+                a("mauling", 28, at(7, 12, 18), 0, 3.4, 24, 4, (s, t, i) -> { hit(s, t, i == 2 ? 6 : 4, .1); push(s, dir(s, t).scale(.3)); sfx(s, SoundEvents.WOLF_GROWL, .6f + i * .1f); }),
+                a("stare_down", 42, at(10, 30), 1, 12, 190, 3, (s, t, i) -> { if (i == 0) { lookAt(t, s); slow(t, 40, 9); terror(s, t, 60); sfx(s, SoundEvents.WOLF_GROWL, .4f); } else { teleport(s, around(t, 1, 0), t); hit(s, t, 10, .6); sfx(s, SoundEvents.PHANTOM_BITE, .5f); } }),
+                a("scrabble", 34, at(8, 12, 16, 20, 24), 3, 15, 110, 3, (s, t, i) -> { push(s, dir(s, t).scale(1.1)); dust(s, 14); for (LivingEntity e : foes(s, s.position(), 2)) if (s.firstHit(e)) { hit(s, e, 9, .6); toss(e, .35); } }),
+                a("hair_whip", 26, at(8, 15), 0, 4, 60, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 4.2, 80)) { hit(s, e, 5, .3); blind(e, 50); } sfx(s, SoundEvents.PHANTOM_FLAP, .8f + i * .2f); }),
+                bind("drag_by_ankle", 54, at(8, 16, 24, 32, 44), WALK, .9, 0, true, 3, 7, ParticleTypes.CRIT, SoundEvents.WOLF_GROWL, .5f, (s, t, i) -> { if (i > 0 && i < 4) { push(s, facing(s).scale(-.7)); dust(s, 14); } }),
+                PIN_DOWN, CIRCLING, TWITCH_STEP, WALL_SLAM);
+            // --- Skin-Stealer (Backrooms Entity 10): 皮をかぶり、声をまね、素手で引き裂く ---
+            case "skin_stealer" -> List.of(
+                a("tear_apart", 28, at(7, 13, 20), 0, 3.4, 24, 4, (s, t, i) -> { hit(s, t, i == 2 ? 7 : 4, 0); fx(s, ParticleTypes.DAMAGE_INDICATOR, t.position().add(0, 1, 0), 6, .3); sfx(s, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, 1.4f); }),
+                a("someone_you_know", 44, at(12, 30), 3, 14, 220, 2, (s, t, i) -> { if (t instanceof Mob m) m.playAmbientSound(); for (LivingEntity e : foes(s, s.position(), 12)) if (i == 0) { madness(s, e, 100); if (e instanceof Mob m) m.getNavigation().moveTo(s, .9); } else { hit(s, e, 6, 0); terror(s, e, 50); } }),
+                a("peel", 36, at(10, 18, 27), 0, 3.4, 90, 3, (s, t, i) -> { strip(t); hit(s, t, i == 2 ? 6 : 3, 0); s.heal(2); weak(t, 80); sfx(s, SoundEvents.SLIME_ATTACK, .5f + i * .1f); }),
+                a("clear_blood", 34, at(12, 20), 0, 7, 120, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 7, 45)) { hit(s, e, 4, .2); slow(e, 80, 2); } fx(s, ParticleTypes.SPLASH, ahead(s, 2.5).add(0, 1, 0), 70, 1.2); sfx(s, SoundEvents.GENERIC_SPLASH, .6f); }),
+                bind("try_it_on", 54, at(10, 20, 32, 46), 180, .3, 0, false, 3, 8, ParticleTypes.DAMAGE_INDICATOR, SoundEvents.SLIME_ATTACK, .4f, (s, t, i) -> { if (i > 0) s.heal(2); if (i == 2 && t instanceof Mob m) m.playAmbientSound(); }),
+                THROAT, BACK_HUG, PIN_DOWN, CIRCLING);
+            // --- Partygoer (Backrooms Entity 67): 風船で誘い、吸盤の手で捕まえ、胸の中の爪で仕上げる =) ---
+            case "partygoer" -> List.of(
+                a("sucker_slap", 26, at(7, 12, 18), 0, 4, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4.2, 60)) hit(s, e, i == 2 ? 5 : 4, 0); s.heal(1); sfx(s, SoundEvents.SLIME_ATTACK, .8f + i * .2f); }),
+                a("balloon_gift", 44, at(10, 22, 34), 2, 14, 180, 3, (s, t, i) -> { if (i == 0) { lift(s, t, 20); sfx(s, SoundEvents.NOTE_BLOCK_FLUTE.value(), .8f); } else if (i == 1) hit(s, t, 3, 0); else { t.removeEffect(MobEffects.LEVITATION); hit(s, t, 9, 0); fx(s, ParticleTypes.FIREWORK, t.getEyePosition(), 30, .3); sfx(s, SoundEvents.FIREWORK_ROCKET_BLAST, 1.2f); } }),
+                a("chest_claws", 38, at(12, 17, 22, 28), 0, 3.6, 70, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 3.8, 35)) hit(s, e, i == 3 ? 6 : 4, i == 3 ? .7 : 0); fx(s, ParticleTypes.CRIT, ahead(s, 1.4).add(0, 1.4, 0), 14, .3); sfx(s, SoundEvents.SPIDER_HURT, .6f); }),
+                a("join_the_fun", 46, at(14, 30), 0, 11, 280, 2, (s, t, i) -> { voice(s); for (LivingEntity e : foes(s, s.position(), 10)) { if (i == 0) madness(s, e, 140); else hit(s, e, 5, 0); fx(s, ParticleTypes.NOTE, e.getEyePosition(), 6, .5); } }),
+                bind("party_hug", 54, at(8, 16, 24, 32, 46), WALK, .6, .1, false, 3, 7, ParticleTypes.FIREWORK, SoundEvents.SLIME_ATTACK, .6f, (s, t, i) -> { s.heal(1); if (i == 4) sfx(s, SoundEvents.NOTE_BLOCK_CHIME.value(), .5f); }),
+                PUPPET, HEAD_VICE, COUNTDOWN, WALL_SLAM);
+            // --- Faceling (Backrooms Entity 9): 人の暮らしをまねる、顔の無い人。仲間を傷つけられると群れで怒る ---
+            case "faceling" -> List.of(
+                a("clock_out", 26, at(7, 13, 19), 0, 3.3, 24, 4, (s, t, i) -> { hit(s, t, i == 2 ? 6 : 3, i == 2 ? .6 : 0); sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .8f + i * .1f); }),
+                a("whose_face", 44, at(12, 30), 0, 11, 190, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 11, 50)) if (i == 0) { terror(s, e, 70); slow(e, 30, 4); } else { hit(s, e, 6, 0); blind(e, 80); } sfx(s, SoundEvents.ENDERMAN_STARE, .5f); }),
+                a("daily_routine", 44, at(8, 16, 24, 34), 2, 14, 140, 3, (s, t, i) -> { teleport(s, i == 3 ? behind(t, .9) : around(t, 1.4, 90 * i), t); hit(s, t, i == 3 ? 7 : 2, 0); lookAt(t, s); sfx(s, SoundEvents.WOODEN_BUTTON_CLICK_ON, .5f + i * .2f); }),
+                a("all_of_us", 48, at(10, 18, 26, 36), 0, 9, 220, 3, (s, t, i) -> { for (int k = 0; k < 6; k++) fx(s, ParticleTypes.POOF, around(t, 2, k * 60 + i * 15).add(0, .9, 0), 6, .15); for (LivingEntity e : foes(s, t.position(), 4)) { hit(s, e, i == 3 ? 6 : 2, i == 3 ? .8 : 0); slow(e, 24, 2); } if (i == 0 && s.ward() != null) effect(s.ward(), MobEffects.DAMAGE_RESISTANCE, 100, 0); sfx(s, SoundEvents.STONE_STEP, .5f); }),
+                bind("no_face_left", 52, at(10, 20, 30, 44), 0, .8, .1, false, 3, 8, ParticleTypes.POOF, SoundEvents.WOOL_PLACE, .4f, (s, t, i) -> blind(t, 60)),
+                BACK_HUG, HEAD_VICE, TWITCH_STEP, CIRCLING);
+            // --- Clump (Backrooms Entity 5): 手足の塊。一番長い腕でつかみ、中心の口へ運ぶ ---
+            case "clump" -> List.of(
+                a("limb_storm", 36, at(6, 10, 14, 18, 22, 28), 0, 3.8, 40, 4, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 4)) hit(s, e, i == 5 ? 5 : 2, i == 5 ? .7 : 0); sfx(s, SoundEvents.PLAYER_ATTACK_WEAK, .5f + i * .08f); }),
+                a("longest_limb", 34, at(10, 19), 3, 13, 90, 3, (s, t, i) -> { if (i == 0) { hit(s, t, 4, 0); pull(s, t, .25); sfx(s, SoundEvents.FROG_TONGUE, .4f); } else { for (LivingEntity e : foes(s, ahead(s, 1), 2.4)) hit(s, e, 8, 0); s.heal(2); sfx(s, SoundEvents.PHANTOM_BITE, .5f); } }),
+                a("roll_over", 38, at(8, 12, 16, 20, 25), 3, 14, 120, 3, (s, t, i) -> { push(s, dir(s, t).scale(1.05)); dust(s, 20); for (LivingEntity e : foes(s, s.position(), 2.4)) if (s.firstHit(e)) { hit(s, e, 10, 1); toss(e, .45); } sfx(s, SoundEvents.SLIME_SQUISH, .4f); }),
+                a("hand_forest", 46, at(12, 20, 28, 36), 1, 12, 170, 3, (s, t, i) -> { if (i == 0) s.mark = t.position(); for (int k = 0; k < 8; k++) fx(s, ParticleTypes.CRIMSON_SPORE, s.mark.add(Math.cos(k * .8) * 2.4, .4 + (k % 3) * .5, Math.sin(k * .8) * 2.4), 6, .15); for (LivingEntity e : foes(s, s.mark, 3.6)) { slow(e, 20, 6); hit(s, e, i == 3 ? 6 : 2, 0); if (i == 3) toss(e, .6); } sfx(s, SoundEvents.ROOTED_DIRT_BREAK, .5f); }),
+                bind("teeth_at_center", 54, at(10, 18, 26, 34, 46), WALK, .3, .4, false, 3, 7, ParticleTypes.DAMAGE_INDICATOR, SoundEvents.GENERIC_EAT, .4f, (s, t, i) -> { s.heal(1); if (i == 4) fling(s, t, 1.2, .4); }),
+                SWALLOW, MANY_HANDS, PIN_DOWN, WALL_SLAM);
+            // --- The Confusing Dweller: 角のある影。暗闇を連れて歩き、亡霊を残す ---
+            case "confusing_dweller" -> List.of(
+                a("horn_rake", 28, at(8, 14, 20), 0, 4, 26, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4.2, 50)) { hit(s, e, i == 2 ? 6 : 4, i == 2 ? .4 : 0); if (i == 2) toss(e, .45); } sfx(s, SoundEvents.GOAT_RAM_IMPACT, .5f + i * .1f); }),
+                a("wrong_way", 42, at(8, 16, 24, 34), 1, 13, 160, 3, (s, t, i) -> { effect(t, MobEffects.CONFUSION, 120, 0); float y = t.getYRot() + 130; t.setYRot(y); t.yHeadRot = y; slow(t, 16, 5); if (i == 3) teleport(s, behind(t, 1.1), t); hit(s, t, i == 3 ? 8 : 2, 0); sfx(s, SoundEvents.ILLUSIONER_MIRROR_MOVE, .5f + i * .1f); }),
+                a("left_ghosts", 44, at(10, 17, 24, 34), 0, 12, 180, 3, (s, t, i) -> { for (int k = 0; k < 3; k++) fx(s, ParticleTypes.SOUL, around(t, 1.6, k * 120 + i * 40).add(0, 1.2, 0), 10, .25); hit(s, t, i == 3 ? 7 : 3, 0); terror(s, t, 40); sfx(s, SoundEvents.SOUL_ESCAPE, .5f + i * .1f); }),
+                a("darkness_near", 40, at(14, 28), 0, 11, 200, 3, (s, t, i) -> { wave(s, 4 + i * 4, ParticleTypes.SQUID_INK); for (LivingEntity e : foes(s, s.position(), 11)) { effect(e, MobEffects.DARKNESS, 120, 0); blind(e, 60); weak(e, 100); hit(s, e, i == 1 ? 6 : 2, 0); } sfx(s, SoundEvents.WARDEN_HEARTBEAT, .5f); }),
+                bind("horn_cradle", 52, at(10, 20, 30, 44), WALK, .5, 2.2, false, 3, 7, ParticleTypes.SMOKE, SoundEvents.GOAT_HORN_BREAK, .5f, (s, t, i) -> { effect(t, MobEffects.CONFUSION, 80, 0); if (i == 3) { t.setDeltaMovement(0, -1.2, 0); t.hurtMarked = true; dust(s, 20); } }),
+                CEILING, PUPPET, TWITCH_STEP, THROAT);
+            // --- Howler (Grim & Bleak): 肋骨の開いた長身。遠吠えで獲物を立ちすくませる ---
+            case "howler" -> List.of(
+                a("long_arms", 28, at(8, 14, 21), 0, 4.4, 26, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4.6, 70)) hit(s, e, i == 2 ? 7 : 4, i == 2 ? .8 : 0); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .4f + i * .1f); }),
+                a("howl_through", 48, at(12, 20, 28, 38), 0, 13, 200, 3, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.SCULK_CHARGE_POP); for (LivingEntity e : foes(s, s.position(), 13)) { hit(s, e, i == 3 ? 4 : 2, i == 3 ? 1 : 0); slow(e, 30, 3); if (i == 0) terror(s, e, 50); } sfx(s, SoundEvents.WOLF_HOWL, .4f); }),
+                a("long_strides", 36, at(7, 13, 19, 26), 4, 18, 120, 3, (s, t, i) -> { push(s, dir(s, t).scale(1.35)); dust(s, 14); for (LivingEntity e : foes(s, s.position(), 2.4)) if (s.firstHit(e)) { hit(s, e, 10, .9); toss(e, .4); } sfx(s, SoundEvents.RAVAGER_STEP, .6f); }),
+                a("three_red_eyes", 42, at(10, 20, 32), 2, 15, 170, 3, (s, t, i) -> { slow(t, 24, 6); effect(t, MobEffects.GLOWING, 80, 0); Vec3 v = t.getEyePosition().subtract(s.getEyePosition()); for (int k = 1; k < 10; k++) fx(s, new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1, .05f, .05f), 1.2f), s.getEyePosition().add(v.scale(k / 10.0)), 2, .04); hit(s, t, i == 2 ? 6 : 3, 0); sfx(s, SoundEvents.BEACON_POWER_SELECT, .5f); }),
+                bind("rib_cage", 54, at(10, 20, 32, 46), WALK, .4, .7, false, 4, 7, ParticleTypes.CRIT, SoundEvents.SKELETON_HURT, .3f, (s, t, i) -> { blind(t, 30); if (i == 3) fling(s, t, 1.1, .3); }),
+                WALL_SLAM, THROAT, SWALLOW, CIRCLING);
+            // --- Banshee (Grim & Bleak): 黒い涙の泣き女。死を告げ、触れずに通り抜ける ---
+            case "banshee" -> List.of(
+                a("shroud_lash", 26, at(7, 12, 18), 0, 3.6, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.8, 70)) hit(s, e, i == 2 ? 5 : 4, .2); sfx(s, SoundEvents.PHANTOM_FLAP, 1 + i * .2f); }),
+                a("keening", 46, at(10, 18, 26, 36), 0, 11, 180, 3, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 2.5, ParticleTypes.SCULK_SOUL); for (LivingEntity e : cone(s, 11, 60)) { hit(s, e, i == 3 ? 5 : 2, .2); weak(e, 100); } sfx(s, SoundEvents.GHAST_SCREAM, .6f + i * .15f); }),
+                a("black_tears", 42, at(10, 17, 24, 32), 1, 13, 160, 3, (s, t, i) -> { fx(s, ParticleTypes.FALLING_OBSIDIAN_TEAR, t.position().add(0, 2.6, 0), 24, .7); for (LivingEntity e : foes(s, t.position(), 2.6)) { hit(s, e, i == 3 ? 5 : 2, 0); effect(e, MobEffects.WITHER, 50, 0); } sfx(s, SoundEvents.GHAST_AMBIENT, 1.3f); }),
+                a("through_you", 36, at(8, 14, 20, 27), 2, 14, 120, 3, (s, t, i) -> { teleport(s, around(t, 1.4, i % 2 == 0 ? 180 : 0), t); fx(s, ParticleTypes.SOUL, t.position().add(0, 1, 0), 18, .4); hit(s, t, i == 3 ? 5 : 3, 0); t.setTicksFrozen(Math.min(300, t.getTicksFrozen() + 50)); sfx(s, SoundEvents.VEX_CHARGE, .6f + i * .1f); }),
+                a("death_notice", 54, at(12, 42), 2, 16, 240, 2, (s, t, i) -> { if (i == 0) { effect(t, MobEffects.GLOWING, 60, 0); terror(s, t, 60); slow(t, 40, 3); sfx(s, SoundEvents.BELL_BLOCK, .4f); } else { teleport(s, around(t, .9, 0), t); lookAt(t, s); hit(s, t, 13, 0); voice(s); fx(s, ParticleTypes.SCULK_SOUL, t.getEyePosition(), 20, .3); } }),
+                bind("veil_wrap", 52, at(10, 20, 30, 44), 180, .2, .2, false, 3, 8, ParticleTypes.SCULK_SOUL, SoundEvents.GHAST_AMBIENT, .7f, (s, t, i) -> { blind(t, 40); weak(t, 60); }),
+                MANY_HANDS, HEAD_VICE, PUPPET, COUNTDOWN);
+            // --- The Peeker: 脚が無く、長い腕だけで壁や崖の縁からのぞく。今はのぞく相手が敵 ---
+            case "peeker" -> List.of(
+                a("long_reach", 30, at(9, 15, 22), 0, 6, 28, 4, (s, t, i) -> { hit(s, t, i == 2 ? 6 : 4, 0); for (LivingEntity e : foes(s, t.position(), 1.8)) if (e != t) hit(s, e, 3, 0); fx(s, ParticleTypes.CRIT, t.position().add(0, 1, 0), 10, .3); sfx(s, SoundEvents.WOOD_HIT, .5f + i * .1f); }),
+                a("from_the_ledge", 42, at(8, 16, 30), 1, 14, 150, 3, (s, t, i) -> { if (i == 0) { teleport(s, around(t, 1.8, 180), t); slow(t, 30, 5); } else { hit(s, t, i == 2 ? 9 : 3, 0); if (i == 2) toss(t, .5); } dust(s, 16); sfx(s, SoundEvents.GRAVEL_STEP, .5f); }),
+                a("only_watching", 48, at(12, 24, 38), 2, 18, 200, 3, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 16)) { effect(e, MobEffects.GLOWING, 60, 0); slow(e, 26, 2 + i * 2); if (i == 2) { hit(s, e, 7, 0); terror(s, e, 60); } else hit(s, e, 2, 0); } sfx(s, SoundEvents.ENDERMAN_STARE, .4f); }),
+                a("arm_gate", 36, at(12, 24), 0, 5, 90, 3, (s, t, i) -> { for (LivingEntity e : foes(s, ahead(s, 1.8), 2.8)) { if (i == 0) { slow(e, 24, 7); hit(s, e, 3, 0); } else { hit(s, e, 9, 0); toss(e, .3); } } sfx(s, i == 0 ? SoundEvents.GRAVEL_STEP : SoundEvents.PLAYER_ATTACK_KNOCKBACK, .5f); }),
+                pop("behind_the_corner", 48, at(8, 32), 10, ParticleTypes.SMOKE, SoundEvents.WOODEN_DOOR_OPEN, .4f, NONE),
+                bind("finger_cage", 52, at(10, 20, 30, 44), 0, 1, .2, false, 3, 8, ParticleTypes.CRIT, SoundEvents.SKELETON_HURT, .4f, (s, t, i) -> slow(t, 30, 7)),
+                CEILING, BACK_HUG, TWITCH_STEP);
+            // --- SCP-096: 普段は顔を覆って泣いている。顔を見た者を、どこまでも追う ---
+            case "scp_096" -> List.of(
+                a("shred", 28, at(5, 9, 13, 19), 0, 4, 24, 4, (s, t, i) -> { hit(s, t, i == 3 ? 6 : 3, 0); fx(s, ParticleTypes.DAMAGE_INDICATOR, t.position().add(0, 1, 0), 5, .3); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1 + i * .1f); }),
+                a("you_saw_my_face", 60, at(12, 26, 34, 40, 48), 2, 18, 230, 3, (s, t, i) -> { if (i == 0) { slow(t, 30, 5); terror(s, t, 40); sfx(s, SoundEvents.GHAST_AMBIENT, .7f); } else if (i == 1) { voice(s); wave(s, 4, ParticleTypes.CLOUD); } else { teleport(s, around(t, 1.1, i * 120), t); hit(s, t, i == 4 ? 7 : 4, i == 4 ? .7 : 0); } }),
+                a("nothing_can_stop_it", 38, at(8, 13, 18, 23, 28), 4, 18, 140, 3, (s, t, i) -> { push(s, dir(s, t).scale(1.4)); dust(s, 16); for (LivingEntity e : foes(s, s.position(), 2.3)) if (s.firstHit(e)) { strip(e); hit(s, e, 10, 1.2); } sfx(s, SoundEvents.RAVAGER_STEP, .7f); }),
+                a("crying", 46, at(12, 24, 36), 0, 10, 210, 2, (s, t, i) -> { s.heal(3); for (LivingEntity e : foes(s, s.position(), 10)) { slow(e, 40, 3); weak(e, 100); hit(s, e, i == 2 ? 5 : 1, 0); } fx(s, ParticleTypes.FALLING_WATER, s.getEyePosition(), 12, .2); sfx(s, SoundEvents.GHAST_AMBIENT, .8f + i * .1f); }),
+                bind("four_times_wide", 56, at(8, 16, 24, 32, 46), WALK, .9, .5, false, 3, 9, ParticleTypes.DAMAGE_INDICATOR, SoundEvents.GHAST_SCREAM, .5f, NONE),
+                THROAT, PIN_DOWN, HEAD_VICE, CIRCLING);
+            // --- SCP-049: ペスト医師。「悪疫」を見つけ、治療と称して切り、死者を働かせる ---
+            case "scp_049" -> List.of(
+                a("cold_touch", 30, at(9, 18), 0, 3.4, 30, 4, (s, t, i) -> { hit(s, t, i == 1 ? 8 : 3, 0); effect(t, MobEffects.WITHER, 60, 0); weak(t, 100); slow(t, 40, 2); sfx(s, SoundEvents.SOUL_ESCAPE, .5f + i * .2f); }),
+                a("diagnosis", 44, at(12, 30), 1, 14, 160, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 14, 45)) if (i == 0) { effect(e, MobEffects.GLOWING, 120, 0); slow(e, 30, 3); } else hit(s, e, e.getMobType() == MobType.UNDEAD ? 9 : 6, 0); sfx(s, SoundEvents.SPYGLASS_USE, .5f); }),
+                a("instruments", 40, at(8, 13, 18, 23, 30), 0, 3.4, 90, 3, (s, t, i) -> { slow(t, 14, 6); hit(s, t, i == 4 ? 5 : 2, 0); fx(s, ParticleTypes.CRIT, t.position().add(0, 1, 0), 8, .2); sfx(s, SoundEvents.SHEEP_SHEAR, .8f + i * .1f); }),
+                a("my_patients", 48, at(14, 32), 0, 12, 280, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 11)) { if (i == 0) madness(s, e, 160); else hit(s, e, 4, 0); fx(s, ParticleTypes.SOUL, e.position().add(0, 1, 0), 8, .3); } sfx(s, SoundEvents.ZOMBIE_VILLAGER_CURE, .6f); }),
+                a("miasma", 44, at(10, 18, 26, 35), 1, 12, 170, 3, (s, t, i) -> { if (i == 0) s.mark = t.position(); fx(s, ParticleTypes.CAMPFIRE_COSY_SMOKE, s.mark.add(0, .6, 0), 26, 1.4); for (LivingEntity e : foes(s, s.mark, 3.6)) { hit(s, e, i == 3 ? 4 : 2, 0); effect(e, MobEffects.WITHER, 40, 0); weak(e, 80); } sfx(s, SoundEvents.BREWING_STAND_BREW, .5f); }),
+                bind("operation", 58, at(10, 20, 30, 40, 50), WALK, .7, 0, true, 3, 6, ParticleTypes.CRIT, SoundEvents.SHEEP_SHEAR, .5f, (s, t, i) -> weak(t, 80)),
+                HEAD_VICE, COUNTDOWN, THROAT, MANY_HANDS);
+            // --- SCP-106: 腐った老人。壁も床も通り抜け、触れたものを錆びさせ、自分の次元へ引きずり込む ---
+            case "scp_106" -> List.of(
+                a("corrosion", 30, at(8, 14, 21), 0, 3.4, 26, 4, (s, t, i) -> { strip(t); hit(s, t, i == 2 ? 6 : 3, 0); effect(t, MobEffects.WITHER, 60, 0); fx(s, ParticleTypes.SQUID_INK, t.position().add(0, 1, 0), 14, .3); sfx(s, SoundEvents.LAVA_EXTINGUISH, .5f + i * .1f); }),
+                a("black_pool", 46, at(12, 20, 28, 37), 1, 13, 170, 3, (s, t, i) -> { if (i == 0) s.mark = t.position(); fx(s, ParticleTypes.SQUID_INK, s.mark.add(0, .1, 0), 50, 1.4); for (LivingEntity e : foes(s, s.mark, 3)) { slow(e, 24, 6); hit(s, e, i == 3 ? 6 : 2, 0); } sfx(s, SoundEvents.HONEY_BLOCK_SLIDE, .4f); }),
+                a("through_the_wall", 40, at(10, 26), 2, 16, 130, 3, (s, t, i) -> { fx(s, ParticleTypes.SQUID_INK, s.position().add(0, 1, 0), 40, .5); if (i == 0) { teleport(s, around(t, 1.2, 180), t); slow(t, 20, 3); } else { hit(s, t, 11, .2); effect(t, MobEffects.WITHER, 60, 0); } sfx(s, SoundEvents.SCULK_BLOCK_SPREAD, .4f); }),
+                a("old_smile", 46, at(12, 32), 0, 12, 190, 2, (s, t, i) -> { for (LivingEntity e : cone(s, 12, 50)) if (i == 0) { terror(s, e, 80); slow(e, 40, 3); } else { hit(s, e, 6, 0); strip(e); } sfx(s, SoundEvents.VILLAGER_AMBIENT, .4f); }),
+                bind("pocket_dimension", 60, at(10, 20, 32, 40, 52), 180, .3, 0, true, 2, 8, ParticleTypes.SQUID_INK, SoundEvents.PORTAL_TRIGGER, .5f, (s, t, i) -> { effect(t, MobEffects.DARKNESS, 80, 0); blind(t, 40); if (i == 4) toss(t, .6); }),
+                BACK_HUG, MANY_HANDS, CEILING, SWALLOW);
+            // --- SCP-939: 目の無い群れの捕食者。犠牲者の声で呼び、記憶を奪う息を吐く ---
+            case "scp_939" -> List.of(
+                a("lit_fangs", 28, at(7, 13, 20), 0, 3.8, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4, 40)) hit(s, e, i == 2 ? 7 : 4, 0); sfx(s, SoundEvents.PHANTOM_BITE, .4f + i * .1f); }),
+                a("with_many_voices", 46, at(12, 28), 3, 16, 210, 2, (s, t, i) -> { if (t instanceof Mob m) m.playAmbientSound(); for (LivingEntity e : foes(s, s.position(), 14)) if (i == 0) { if (e instanceof Mob m) m.getNavigation().moveTo(s, 1); effect(e, MobEffects.DARKNESS, 60, 0); } else if (e.distanceTo(s) < 6) hit(s, e, 9, .4); else madness(s, e, 100); }),
+                a("forgetful_breath", 44, at(12, 20, 28, 36), 0, 8, 160, 3, (s, t, i) -> { fx(s, ParticleTypes.CLOUD, ahead(s, 1.6 + i * 1.4).add(0, .8, 0), 26, .8); for (LivingEntity e : cone(s, 8, 45)) { hit(s, e, i == 3 ? 4 : 2, 0); effect(e, MobEffects.CONFUSION, 120, 0); weak(e, 100); if (e instanceof Mob m && light(e)) m.setTarget(null); } sfx(s, SoundEvents.FIRE_EXTINGUISH, .4f); }),
+                a("the_pack", 42, at(8, 15, 22, 31), 2, 15, 150, 3, (s, t, i) -> { teleport(s, around(t, 1.8, 60 + i * 120), t); push(s, dir(s, t).scale(.5)); hit(s, t, i == 3 ? 6 : 3, .1); fx(s, ParticleTypes.CRIT, t.position().add(0, .8, 0), 10, .3); sfx(s, SoundEvents.RAVAGER_ATTACK, 1.2f + i * .1f); }),
+                a("low_pounce", 34, at(9, 19), 3, 11, 100, 3, (s, t, i) -> { if (i == 0) leap(s, t, .42); else { for (LivingEntity e : foes(s, s.position(), 2.8)) { hit(s, e, 10, .3); slow(e, 40, 3); } dust(s, 24); sfx(s, SoundEvents.RAVAGER_ATTACK, .8f); } }),
+                bind("carried_off", 54, at(8, 16, 24, 32, 44), WALK, 1.5, .4, false, 3, 8, ParticleTypes.DAMAGE_INDICATOR, SoundEvents.PHANTOM_BITE, .4f, (s, t, i) -> { if (i > 0 && i < 4) push(s, facing(s).scale(i % 2 == 0 ? .4 : -.4)); if (i == 4) fling(s, t, 1.2, .4); }),
+                PIN_DOWN, CIRCLING, SWALLOW, TWITCH_STEP);
 
             // --- 借りる怪物: 持ち味に合う4つを足す ---
             case "rift_evil" -> List.of(PIN_DOWN, THROAT, TWITCH_STEP, MANY_HANDS);

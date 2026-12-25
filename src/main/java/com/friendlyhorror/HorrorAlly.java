@@ -61,6 +61,8 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Boolean> APPEARING = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.BOOLEAN);
     /** 物陰から覗く向き。0=覗いていない, 1=左, 2=右。 */
     private static final EntityDataAccessor<Integer> PEEK = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
+    /** 迫っている顔の型と相手(相手の番号*16+型)。-1=なし。 */
+    private static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle"), WALK = RawAnimation.begin().thenLoop("walk"), RUN = RawAnimation.begin().thenLoop("run"),
             CRAWL = RawAnimation.begin().thenLoop("crawl"), APPEAR = RawAnimation.begin().thenPlayAndHold("appear"), PEEK_L = RawAnimation.begin().thenLoop("peek_l"), PEEK_R = RawAnimation.begin().thenLoop("peek_r");
     private static final int APPEAR_TICKS = 24, VANISH_TICKS = 20, OMEN_TICKS = 28, SCARE_TICKS = 30, DOOM_HIT = 32, DOOM_TICKS = 44;
@@ -129,6 +131,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     }
 
     @Override protected void customServerAiStep() {
+        faceStep();
         if (appear > 0) { navigation.stop(); if (--appear == 0) entityData.set(APPEARING, false); return; }
         if (leave > 0) { navigation.stop(); if (--leave == 0) { Moves.fx(this, ParticleTypes.LARGE_SMOKE, position().add(0, 1, 0), 30, .5); discard(); } return; }
         if (doomed != null) { doomStep(); return; }
@@ -182,6 +185,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
             Moves.sfx(this, SoundEvents.WARDEN_SONIC_BOOM, 1.5f); super.hurt(damageSources().magic(), Math.min(getMaxHealth() * .3f, getHealth() - 1));
         }
         if (doom == 0) { triggerAnim("act", "annihilate"); playSound(FriendlyHorror.sound(kind, "omen"), 1.4f, 1); }
+        if (doom == DOOM_HIT - 8 && doomed instanceof LivingEntity t) startFace(t);
         if (doom == DOOM_HIT && !doomed.isRemoved()) Moves.annihilate(this, doomed);
         if (doom >= DOOM_TICKS) { doomed = null; doom = 0; rest = 4; }
     }
@@ -301,10 +305,10 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
             victim = n;
         }
         if (held == null && !isPassenger()) { getLookControl().setLookAt(victim, 40, 40); if (attackTick < current.hits()[current.hits().length - 1]) Moves.face(this, victim); }
-        for (int i = 0; i < current.hits().length; i++) if (current.hits()[i] == attackTick) { swing(InteractionHand.MAIN_HAND); current.act().run(this, victim, i); }
+        for (int i = 0; i < current.hits().length; i++) if (current.hits()[i] == attackTick) { swing(InteractionHand.MAIN_HAND); current.act().run(this, victim, i); if (current != null && i == current.hits().length - 1 && faceLeft == 0 && Face.has(current.id()) && victim.isAlive()) Moves.jumpscare(this, victim); }
         if (attackTick >= current.len()) end();
     }
-    private void end() { release(); stopRiding(); current = null; victim = null; rest = 4 + random.nextInt(8); }
+    private void end() { release(); stopRiding(); current = null; victim = null; rest = Math.max(4, faceLeft) + random.nextInt(8); }
 
     void hold(LivingEntity e, double forward, double up) { release(); held = e; holdForward = forward; holdUp = up; }
     /** つかんだ相手を仰向けに押し倒す。放すと起き上がる。 */
@@ -373,7 +377,19 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     @Override protected boolean shouldDropLoot() { return false; }
     @Override public boolean canBeLeashed(Player p) { return false; }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(APPEARING, false); entityData.define(PEEK, 0); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(APPEARING, false); entityData.define(PEEK, 0); entityData.define(FACE, -1); }
+    // --- ジャンプスケアの顔。faceAt と headAt は描画側だけが使う ---
+    int faceAt; org.joml.Vector3f headAt; private int faceLeft; private final java.util.Map<Runnable, Integer> later = new java.util.LinkedHashMap<>();
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (FACE.equals(k)) faceAt = tickCount; }
+    Face face() { int v = entityData.get(FACE); return v < 0 ? null : Face.values()[v & 15]; }
+    Entity faced() { return level().getEntity(entityData.get(FACE) >> 4); }
+    Face startFace(LivingEntity t) { Face f = Face.of(kind, current == null ? "" : current.id()); entityData.set(FACE, t.getId() << 4 | f.ordinal()); faceLeft = Face.TICKS; return f; }
+    void later(int ticks, Runnable r) { later.put(r, tickCount + ticks); }
+    private void faceStep() {
+        if (faceLeft > 0 && --faceLeft == 0) entityData.set(FACE, -1);
+        if (faceLeft > 4 && faced() instanceof LivingEntity t && isHostile(t)) Moves.lookAt(t, this); // 怯えて逃げ出す前に、目をそらせない間がある
+        for (Runnable r : java.util.List.copyOf(later.keySet())) if (tickCount >= later.get(r)) { later.remove(r); r.run(); }
+    }
     @Override public void addAdditionalSaveData(CompoundTag t) { super.addAdditionalSaveData(t); if (owner != null) t.putUUID("Ward", owner); t.putBoolean("Stay", stay); t.putBoolean("Transformed", transformed); }
     @Override public void readAdditionalSaveData(CompoundTag t) { super.readAdditionalSaveData(t); owner = t.hasUUID("Ward") ? t.getUUID("Ward") : null; stay = t.getBoolean("Stay"); transformed = t.getBoolean("Transformed"); }
 
