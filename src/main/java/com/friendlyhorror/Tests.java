@@ -240,7 +240,7 @@ public class Tests {
     public static void unusualFoesAreRecognised(GameTestHelper h) { sweep(h);
         Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8, 2, 8)), cow = h.spawnWithNoFreeWill(EntityType.COW, new Vec3(10, 2, 8)), v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(6, 2, 8));
         h.assertTrue(!HorrorAlly.isHostile(pig) && !HorrorAlly.isHostile(cow), "ただの動物を敵とみなした");
-        Foes.HORROR.put(EntityType.PIG, true); h.assertTrue(HorrorAlly.isHostile(pig), "ホラー種なのに敵とみなさない"); Foes.HORROR.remove(EntityType.PIG);
+        Foes.HORROR.put(EntityType.PIG, true); h.assertTrue(HorrorAlly.isHostile(pig), "ホラー種なのに敵とみなさない"); h.assertTrue(!Foes.untouchable(pig), "倒せるホラーまで確定キルの対象にした"); pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000); h.assertTrue(Foes.untouchable(pig), "実質不死のホラーを見逃した"); Foes.HORROR.remove(EntityType.PIG);
         v.hurt(v.damageSources().mobAttack(cow), 1); h.assertTrue(HorrorAlly.isHostile(cow), "村人を襲ったのに敵とみなさない"); h.succeed();
     }
     /** 画面を奪うジャンプスケア: カメラ指示は届かず、味方が身代わりになり、プレイヤーは死なず、犯人は消える。監視カメラなどは邪魔しない。 */

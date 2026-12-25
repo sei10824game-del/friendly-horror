@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
@@ -27,8 +26,11 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.PlayLevelSoundEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -102,16 +104,35 @@ public final class Scare {
         if (a == null) return false;
         d.putLong("fh_shield", now + 200);
         Entity by = culprit(p), stand = by;
-        CompoundTag nbt = new CompoundTag(); var look = by == null ? null : by.getEntityData().getNonDefaultValues(); if (by != null) by.saveWithoutId(nbt);
+        EntityType<?> body = by == null ? null : body(by); var look = by == null || body != by.getType() ? null : by.getEntityData().getNonDefaultValues();
         endScene(p);
-        if (by != null && by.isRemoved()) { // 演出の終了と一緒に消えたなら、同じ姿のものを味方の前に出し直す
-            stand = by.getType().create(p.level());
-            if (stand != null) { stand.load(nbt); stand.setUUID(UUID.randomUUID()); if (look != null) stand.getEntityData().assignValues(look); stand.moveTo(a.position()); p.level().addFreshEntity(stand); }
+        if (by != null && by.isRemoved()) { // 演出の終了と一緒に消えたなら、同じ姿のものを味方の前に出し直す(保存データから戻すと元MODが自分で消してしまうので、見た目だけ写す)
+            stand = body.create(p.level());
+            if (stand != null) { if (look != null) stand.getEntityData().assignValues(look); stand.moveTo(a.position()); p.level().addFreshEntity(stand); }
         }
-        if (a.distanceTo(p) > 10) Moves.teleport(a, Moves.around(p, 3, 30), p); // プレイヤーから見える所で受ける
+        Vec3 seat = stage(p, a); // プレイヤーの目の前で受ける。元MODの怪物は薄い板なので、真横から見えなくならないよう斜めに立つ
+        if (seat != null) { a.stopRiding(); a.moveTo(seat.x, seat.y, seat.z, p.getYRot() + 45, 0); a.setYHeadRot(a.getYRot()); a.setYBodyRot(a.getYRot()); }
         a.takeScare(stand);
         p.displayClientMessage(Component.translatable("scare." + FriendlyHorror.ID, a.getDisplayName()).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
         return true;
+    }
+    /** プレイヤーの視線の先で、見通しが利いて立てる場所。無ければ null (その場で受ける)。 */
+    private static Vec3 stage(ServerPlayer p, HorrorAlly a) {
+        for (double r = 4 + a.getBbHeight() * .6; r >= 2; r--) for (int deg : new int[]{0, 15, -15, 30, -30}) {
+            Vec3 at = Moves.stand(p.level(), p.position().add(Vec3.directionFromRotation(0, p.getYRot() + deg).scale(r)), a.getType());
+            if (at != null && p.level().clip(new ClipContext(p.getEyePosition(), at.add(0, 1.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS) return at;
+        }
+        return null;
+    }
+    private static final String[] BODIES = {"evil", "goatevil", "quad_red", "goat", "spotted", "ansiedad", "smiler", "unknown", "run", "screamer", "hello", "redlight", "evil", "tortura", "vida", "jester", "goat_jester", "luz", "diversion", "solocorre"};
+    /** The Parallel Stalker の画面専用の形(顔だけで、始めは大きさ0)は、同じ怪物の全身の種類に読み替える。 */
+    private static EntityType<?> body(Entity by) {
+        if (!BuiltInRegistries.ENTITY_TYPE.getKey(by.getType()).toString().equals("twixxel:jumpscare")) return by.getType();
+        try {
+            int js = ((Number) by.getClass().getMethod("getProp", String.class).invoke(by, "js")).intValue();
+            ResourceLocation id = new ResourceLocation("twixxel", "stalker_" + BODIES[js]);
+            return BuiltInRegistries.ENTITY_TYPE.containsKey(id) ? BuiltInRegistries.ENTITY_TYPE.get(id) : by.getType();
+        } catch (ReflectiveOperationException | RuntimeException x) { return by.getType(); }
     }
     /** The Parallel Stalker の演出を、死亡させずに終わらせる(持ち物の表示・無敵・位置も元に戻る)。 */
     private static void endScene(ServerPlayer p) {

@@ -42,7 +42,8 @@ public final class Foes {
     /** 普通の攻撃では倒せない相手。狙えない(生物でない・無敵・攻撃対象外)か、当てても傷つかない。 */
     static boolean untouchable(Entity e) {
         if (!(e instanceof LivingEntity l)) return horror(e);
-        return !(e instanceof EnderDragon) && l.isAlive() && HorrorAlly.isHostile(l) && !shielded(l) && (l.isInvulnerable() || !l.isAttackable() || l.getPersistentData().getInt("fh_immune") >= 4);
+        return !(e instanceof EnderDragon) && l.isAlive() && HorrorAlly.isHostile(l) && !shielded(l) && (l.isInvulnerable() || !l.isAttackable() || l.getPersistentData().getInt("fh_immune") >= 4
+                || !(l instanceof Enemy) && horror(l) && l.getMaxHealth() >= 1000); // 倒される前提で作られていないホラー(実質不死)
     }
     /** バニラのボスの、登場中だけの無敵時間。これは「傷つかない敵」に数えない。 */
     static boolean shielded(LivingEntity l) { return l instanceof WitherBoss w && w.getInvulnerableTicks() > 0 || l instanceof Warden && (l.hasPose(Pose.EMERGING) || l.hasPose(Pose.DIGGING)); }
