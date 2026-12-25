@@ -15,12 +15,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** 攻撃の部品。ダメージは必ず {@link #hit} を通るので、敵以外には当たらず一撃死も起きない。 */
+/** 攻撃の部品。普通のダメージは必ず {@link #hit} を通るので、敵以外には当たらず一撃死も起きない。例外は {@link #annihilate} だけ。 */
 public final class Moves {
     private Moves() {}
     /** 1発で削れるのは最大体力のこの割合まで。 */
@@ -30,8 +31,13 @@ public final class Moves {
         if (!HorrorAlly.isHostile(t) || !t.isAlive()) return;
         float d = Math.min((float) (dmg * FriendlyHorror.DAMAGE.get()), Math.max(2, t.getMaxHealth() * MAX_HIT_RATIO));
         if (s.ward() != null) t.setLastHurtByPlayer(s.ward()); // 経験値とレアドロップを守った相手に渡す
-        t.invulnerableTime = 0;
-        if (d > 0 && t.hurt(s.damageSources().mobAttack(s), d) && kb > 0) t.knockback(kb, s.getX() - t.getX(), s.getZ() - t.getZ());
+        t.invulnerableTime = 0; float before = t.getHealth() + t.getAbsorptionAmount();
+        boolean ok = d > 0 && (t instanceof EnderDragon g ? g.hurt(g.head, s.damageSources().explosion(s, s), d) : t.hurt(s.damageSources().mobAttack(s), d)); // ドラゴンは爆発扱いでないとモブの攻撃を受け付けない
+        if (d > 0 && t.isAlive()) { // 何度当てても減らない敵は「傷つかない敵」とみなす → HorrorAlly の確定キル
+            if (t.getHealth() + t.getAbsorptionAmount() < before) t.getPersistentData().remove("fh_immune");
+            else if (!Foes.shielded(t)) t.getPersistentData().putInt("fh_immune", t.getPersistentData().getInt("fh_immune") + 1);
+        }
+        if (ok && kb > 0) t.knockback(kb, s.getX() - t.getX(), s.getZ() - t.getZ());
     }
     static List<LivingEntity> foes(HorrorAlly s, Vec3 c, double r) {
         return s.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(c.add(0, 1, 0), r * 2, r * 2 + 1, r * 2),
@@ -70,6 +76,32 @@ public final class Moves {
     /** 敵に付いている強化を消す。 */
     static void strip(LivingEntity e) { for (MobEffectInstance m : List.copyOf(e.getActiveEffects())) if (m.getEffect().isBeneficial()) e.removeEffect(m.getEffect()); }
 
+    /** 顔を突き付ける瞬間。即死ではないが、相手は震え上がり、見ていた敵もすくむ。 */
+    static void scare(HorrorAlly s, LivingEntity t, double dmg, ParticleOptions p) {
+        voice(s); hit(s, t, dmg, .9); terror(s, t, 80); fx(s, p, t.getEyePosition(), 40, .5);
+        for (LivingEntity e : foes(s, t.position(), 6)) if (e != t) terror(s, e, 50);
+    }
+    /** ジャンプスケアの入り: 鼻先に現れ、目をそらせなくする。deg=0 が相手の正面。 */
+    static void ambush(HorrorAlly s, LivingEntity t, int ticks, double deg) { pinned(t, ticks); teleport(s, around(t, .9, deg), t); lookAt(t, s); }
+    static void lookAt(LivingEntity t, HorrorAlly s) {
+        if (!light(t) || !(t instanceof net.minecraft.world.entity.Mob m)) return; // ボス級は振り向かない
+        float y = yaw(t, s); t.setYRot(y); t.yHeadRot = y; t.yBodyRot = y; m.getLookControl().setLookAt(s, 180, 180);
+    }
+    /** ジャンプスケアの間、相手を立ちすくませる。 */
+    static void pinned(LivingEntity t, int ticks) { slow(t, ticks, light(t) ? 9 : 2); weak(t, ticks); }
+    /** 確定キル。無敵・ダメージ無効・生物でない物にも効く。必ず消えるので、狙えない敵と傷つかない敵にだけ使う。 */
+    static void annihilate(HorrorAlly s, Entity e) {
+        Vec3 at = e.position().add(0, Math.min(1.2, e.getBbHeight() / 2), 0); e.setInvulnerable(false);
+        if (e instanceof LivingEntity l && l.isAlive()) {
+            if (s.ward() != null) l.setLastHurtByPlayer(s.ward());
+            l.invulnerableTime = 0; l.hurt(s.damageSources().mobAttack(s), Float.MAX_VALUE);
+            if (!l.isDeadOrDying()) { l.setHealth(0); l.die(s.damageSources().mobAttack(s)); }
+        }
+        e.discard();
+        fx(s, ParticleTypes.SQUID_INK, at, 60, .6); fx(s, ParticleTypes.SOUL, at, 20, .5); fx(s, ParticleTypes.DAMAGE_INDICATOR, at, 12, .5);
+        s.playSound(net.minecraft.sounds.SoundEvents.WARDEN_SONIC_BOOM, .9f, .6f); voice(s);
+    }
+
     // --- 移動 ---
     static Vec3 facing(Entity e) { return Vec3.directionFromRotation(0, e.getYRot()); }
     static Vec3 dir(Entity a, Entity b) { Vec3 v = b.position().subtract(a.position()).multiply(1, 0, 1); return v.lengthSqr() < 1e-4 ? facing(a) : v.normalize(); }
@@ -97,8 +129,9 @@ public final class Moves {
         fx(s, ParticleTypes.LARGE_SMOKE, p.add(0, 1, 0), 20, .4); sfx(s, FriendlyHorror.sound(s.kind, "vanish"), 1.2f);
         return true;
     }
+    static float yaw(Entity a, Entity b) { return (float) (Mth.atan2(b.getZ() - a.getZ(), b.getX() - a.getX()) * Mth.RAD_TO_DEG) - 90; }
     static void face(HorrorAlly s, Entity t) {
-        float y = (float) (Mth.atan2(t.getZ() - s.getZ(), t.getX() - s.getX()) * Mth.RAD_TO_DEG) - 90;
+        float y = yaw(s, t);
         s.setYRot(y); s.yBodyRot = y; s.yHeadRot = y;
     }
 

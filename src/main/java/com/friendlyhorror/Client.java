@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -40,6 +41,7 @@ public final class Client {
     /** 種類ごとに使う素材一式。over=不透明の重ね貼り, glow=暗闇で光る部分。 */
     private record Look(ResourceLocation geo, ResourceLocation tex, ResourceLocation over, ResourceLocation glow, float scale, boolean original) {
         static Look of(Kind k, ResourceManager rm) {
+            if (k.rift != null) return new Look(new ResourceLocation("twixxel", "geo/" + k.rift.geo() + ".geo.json"), new ResourceLocation("twixxel", "textures/entity/" + k.rift.tex() + ".png"), null, null, k.tall * 16 / k.rift.px(), true);
             if (k.donor() != null && ModList.get().isLoaded(k.donor())) {
                 Look l = switch (k) {
                     case VERITY -> new Look(FriendlyHorror.rl("geo/lantern.geo.json"), new ResourceLocation("verity", "textures/entity/happy.png"), null, null, 1, true);
@@ -68,7 +70,7 @@ public final class Client {
         @Override public ResourceLocation getAnimationResource(HorrorAlly a) { return anim; }
         /** モーションの首の動きに、視線を足す。Z向き骨格(ケイブ・ドゥエラー等)はモーション側だけに任せる。 */
         @Override public void setCustomAnimations(HorrorAlly a, long id, AnimationState<HorrorAlly> s) {
-            if (kind == Kind.CAVE_DWELLER || kind == Kind.GOATMAN || kind == Kind.FOG_MAN) return;
+            if (kind.rift != null || kind == Kind.CAVE_DWELLER || kind == Kind.GOATMAN || kind == Kind.FOG_MAN) return;
             float yaw = Mth.clamp(Mth.wrapDegrees(Mth.lerp(s.getPartialTick(), a.yHeadRotO, a.yHeadRot) - Mth.lerp(s.getPartialTick(), a.yBodyRotO, a.yBodyRot)), -60, 60), pitch = Mth.clamp(a.getXRot(), -40, 40);
             getBone(kind == Kind.VERITY_DEMON ? "Head" : "head").ifPresent(h -> { h.setRotY(h.getRotY() - yaw * Mth.DEG_TO_RAD); h.setRotX(h.getRotX() - pitch * Mth.DEG_TO_RAD); });
         }
@@ -86,9 +88,14 @@ public final class Client {
             if (k == Kind.VERITY_DEMON && l.original) try (var in = c.getResourceManager().openAsReader(MESH)) { loadMesh(GsonHelper.parse(in), mesh); }
             catch (Exception e) { throw new IllegalStateException("Verity JE の形状を読めません: " + MESH, e); }
         }
+        /** 平たい板で出来た元MODの怪物は、元MODと同じく常に見る人の方を向かせる。 */
+        @Override protected void applyRotations(HorrorAlly a, PoseStack ps, float age, float yaw, float pt) {
+            boolean flat = look.original && "twixxel".equals(kind.donor()) && a.deathTime == 0;
+            super.applyRotations(a, ps, age, flat ? Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() + 180 + (kind.rift != null && kind.rift.side() ? 90 : 0) : yaw, pt);
+        }
         @Override public Color getRenderColor(HorrorAlly a, float pt, int light) { return kind == Kind.GREEN_STEVE ? Color.ofOpaque(0x58e058) : kind == Kind.VERITY && look.original ? Color.ofOpaque(0xffe23c) : Color.WHITE; }
         @Override public void renderCubesOfBone(PoseStack ps, GeoBone b, VertexConsumer v, int light, int overlay, float r, float g, float bl, float al) {
-            if (!look.original || kind == Kind.PARALLEL_STALKER) { super.renderCubesOfBone(ps, b, v, light, overlay, r, g, bl, al); return; }
+            if (!look.original || kind.donor().equals("twixxel")) { super.renderCubesOfBone(ps, b, v, light, overlay, r, g, bl, al); return; }
             if (kind == Kind.VERITY) { if (b.getName().equals("body")) sphere(ps.last(), b, v, light, overlay, r, g, bl); return; }
             float[] m = mesh.get(b.getName()); if (m == null) return;
             var p = ps.last(); Vector3f n = new Vector3f();

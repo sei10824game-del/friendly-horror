@@ -2,17 +2,24 @@ package com.friendlyhorror;
 
 import static com.friendlyhorror.Attack.at;
 import static com.friendlyhorror.Moves.*;
+import static com.friendlyhorror.RiftMoves.*;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.ModList;
 
 /** 味方ホラーの種類。体力・速さ・全攻撃はここに集約する。 */
 public enum Kind {
@@ -23,49 +30,56 @@ public enum Kind {
         a("white_stare", 36, at(8, 28), 2, 14, 200, 2, (s, t, i) -> { for (LivingEntity e : cone(s, 14, 40)) { if (i == 0) terror(s, e, 70); else hit(s, e, 4, 0); fx(s, ParticleTypes.END_ROD, e.getEyePosition(), 6, .3); } }),
         a("levitate_slam", 34, at(6, 26), 1, 10, 160, 2, (s, t, i) -> {
             if (i == 0) lift(s, t, 20); else { t.removeEffect(MobEffects.LEVITATION); t.setDeltaMovement(0, -1.6, 0); t.hurtMarked = true; hit(s, t, 9, 0); ring(s, t.position(), 3, 3, .5); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.3f); } }),
-        a("flame_line", 28, at(12, 14, 16, 18, 20), 0, 9, 130, 2, (s, t, i) -> { Vec3 p = ahead(s, 1.6 + i * 1.7); fx(s, ParticleTypes.SOUL_FIRE_FLAME, p, 24, .5); sfx(s, SoundEvents.FIRECHARGE_USE, .8f); for (LivingEntity e : foes(s, p, 1.5)) { hit(s, e, 4, .1); e.setSecondsOnFire(4); } }))),
+        a("flame_line", 28, at(12, 14, 16, 18, 20), 0, 9, 130, 2, (s, t, i) -> { Vec3 p = ahead(s, 1.6 + i * 1.7); fx(s, ParticleTypes.SOUL_FIRE_FLAME, p, 24, .5); sfx(s, SoundEvents.FIRECHARGE_USE, .8f); for (LivingEntity e : foes(s, p, 1.5)) { hit(s, e, 4, .1); e.setSecondsOnFire(4); } }),
+        a("white_out", 32, at(6, 18), 1, 16, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 26, 0); else { scare(s, t, 9, ParticleTypes.END_ROD); blind(t, 50); } }))),
 
     ENTITY_303("entity_303", 80, 4, .34, .6f, 1.95f, 2f, 0xdededf, 0xff1e18, List.of(
         a("glitch_combo", 26, at(7, 14, 18), 0, 3, 24, 4, (s, t, i) -> { hit(s, t, i == 2 ? 6 : 3, i == 2 ? .8 : 0); fx(s, ParticleTypes.ELECTRIC_SPARK, t.position().add(0, 1, 0), 10, .4); sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .6f); }),
         a("lag_freeze", 40, at(9, 34), 2, 11, 240, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 10)) { if (i == 0) { slow(e, 26, 9); weak(e, 40); } else hit(s, e, 6, .2); fx(s, ParticleTypes.ELECTRIC_SPARK, e.position().add(0, 1, 0), 12, .5); } sfx(s, SoundEvents.NOTE_BLOCK_BIT.value(), i == 0 ? .5f : 2); }),
         a("corrupt_ground", 30, at(12, 16, 20), 0, 7, 140, 3, (s, t, i) -> { double r = 2.2 + i * 2; wave(s, r, ParticleTypes.ELECTRIC_SPARK); for (LivingEntity e : foes(s, s.position(), r + .6)) if (s.firstHit(e)) { hit(s, e, 6, .5); terror(s, e, 40); } sfx(s, SoundEvents.NOTE_BLOCK_BIT.value(), .5f + i * .3f); }),
         a("noclip_uppercut", 32, at(12, 18), 2, 16, 150, 3, (s, t, i) -> { if (i == 0) { teleport(s, around(t, 1.2, 180), t); return; } for (LivingEntity e : foes(s, ahead(s, 1), 1.9)) { hit(s, e, 7, 0); toss(e, .8); } dust(s, 30); }),
-        a("delete_key", 34, at(6, 9, 12, 20), 0, 14, 170, 3, (s, t, i) -> { if (i < 3) { sfx(s, SoundEvents.UI_BUTTON_CLICK.value(), 1.8f); fx(s, ParticleTypes.SQUID_INK, t.position().add(0, 1, 0), 4, .4); return; } strip(t); hit(s, t, 8, 0); fx(s, ParticleTypes.POOF, t.position().add(0, 1, 0), 24, .5); }))),
+        a("delete_key", 34, at(6, 9, 12, 20), 0, 14, 170, 3, (s, t, i) -> { if (i < 3) { sfx(s, SoundEvents.UI_BUTTON_CLICK.value(), 1.8f); fx(s, ParticleTypes.SQUID_INK, t.position().add(0, 1, 0), 4, .4); return; } strip(t); hit(s, t, 8, 0); fx(s, ParticleTypes.POOF, t.position().add(0, 1, 0), 24, .5); }),
+        a("crash_screen", 38, at(4, 10, 16, 26), 1, 16, 240, 2, (s, t, i) -> { if (i < 3) { ambush(s, t, 26, new int[]{120, 240, 0}[i]); sfx(s, SoundEvents.NOTE_BLOCK_BIT.value(), .5f + i * .5f); } else { strip(t); scare(s, t, 9, ParticleTypes.ELECTRIC_SPARK); } }))),
 
-    NULL_ENTITY("null_entity", 75, 5, .30, .6f, 1.95f, 2f, 0x050507, 0x2a2a30, List.of(
+    NULL_ENTITY("null_entity", 80, 6, .30, .6f, 1.95f, 2f, 0x050507, 0x2a2a30, List.of(
         a("void_touch", 24, at(11), 0, 3.8, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4, 30)) { hit(s, e, 6, .2); blind(e, 40); } fx(s, ParticleTypes.SQUID_INK, ahead(s, 1.8).add(0, 1.2, 0), 14, .4); }),
-        a("shadow_hands", 36, at(12, 18, 24), 1, 10, 150, 3, (s, t, i) -> { for (LivingEntity e : foes(s, t.position(), 3)) { slow(e, 30, 6); hit(s, e, 3, 0); fx(s, ParticleTypes.SQUID_INK, e.position().add(0, .3, 0), 14, .5); } sfx(s, SoundEvents.SCULK_BLOCK_SPREAD, .5f); }),
+        a("shadow_hands", 36, at(12, 18, 24), 1, 10, 150, 3, (s, t, i) -> { for (LivingEntity e : foes(s, t.position(), 3)) { slow(e, 30, 6); hit(s, e, 4, 0); fx(s, ParticleTypes.SQUID_INK, e.position().add(0, .3, 0), 14, .5); } sfx(s, SoundEvents.SCULK_BLOCK_SPREAD, .5f); }),
         a("blackout", 34, at(14, 24), 0, 12, 260, 2, (s, t, i) -> { if (i == 0) voice(s); for (LivingEntity e : foes(s, s.position(), 11)) { blind(e, 70); terror(s, e, 70); if (i == 1) hit(s, e, 4, 0); } fx(s, ParticleTypes.SQUID_INK, s.position().add(0, 1, 0), 60, 3); }),
         a("null_slip", 28, at(6, 16), 2, 16, 120, 3, (s, t, i) -> { if (i == 0) teleport(s, behind(t, 1.4), t); else for (LivingEntity e : foes(s, ahead(s, 1.2), 1.9)) hit(s, e, 9, .4); }),
-        a("erase", 40, at(10, 20, 30), 0, 9, 220, 2, (s, t, i) -> { strip(t); weak(t, 120); hit(s, t, i == 2 ? 6 : 2, 0); fx(s, ParticleTypes.SMOKE, t.position().add(0, 1, 0), 30, .5); sfx(s, SoundEvents.WARDEN_HEARTBEAT, 1.2f); }))),
+        a("erase", 40, at(10, 20, 30), 0, 9, 220, 2, (s, t, i) -> { strip(t); weak(t, 120); hit(s, t, i == 2 ? 6 : 2, 0); fx(s, ParticleTypes.SMOKE, t.position().add(0, 1, 0), 30, .5); sfx(s, SoundEvents.WARDEN_HEARTBEAT, 1.2f); }),
+        a("you_are_next", 42, at(10, 28), 1, 16, 250, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 34, 0); sfx(s, SoundEvents.WARDEN_HEARTBEAT, .7f); } else { scare(s, t, 10, ParticleTypes.SQUID_INK); blind(t, 60); } }))),
 
     STEVE_DWELLER("steve_dweller", 80, 3, .39, .6f, 1.95f, 2f, 0x00a8a8, 0x4a0408, List.of(
         a("jaw_bite", 22, at(9, 13), 0, 2.8, 22, 4, (s, t, i) -> { hit(s, t, 5, .1); s.heal(1); sfx(s, SoundEvents.PHANTOM_BITE, .5f); fx(s, ParticleTypes.CRIT, t.getEyePosition(), 10, .3); }),
         a("rabbit_chase", 28, at(4, 7, 10, 13, 16, 19), 3, 14, 90, 4, (s, t, i) -> { Vec3 d = dir(s, t); push(s, d.scale(.95).add(d.yRot((float) (Math.PI / 2)).scale(s.distanceTo(t) > 4 ? i % 2 == 0 ? .35 : -.35 : 0))); for (LivingEntity e : foes(s, s.position(), 2)) hit(s, e, 4, .2); }),
         a("hole_ambush", 34, at(12, 19), 2, 18, 140, 3, (s, t, i) -> { if (i == 0) { teleport(s, around(t, 1, 120), t); return; } for (LivingEntity e : foes(s, s.position(), 2.3)) { hit(s, e, 8, 0); toss(e, .55); } dust(s, 40); }),
         a("distorted_scream", 34, at(11, 17, 23), 0, 10, 220, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.SONIC_BOOM); for (LivingEntity e : foes(s, s.position(), 10)) { terror(s, e, 70); hit(s, e, 2, .3); } }),
-        a("soul_feast", 42, at(10, 18, 26, 34), 0, 2.8, 180, 2, (s, t, i) -> { if (i == 0) { grab(s, t, .9, .2); return; } hit(s, t, 4, 0); s.heal(3); fx(s, ParticleTypes.SOUL, t.position().add(0, 1, 0), 10, .4); sfx(s, SoundEvents.PHANTOM_BITE, .4f); if (i == 3) s.release(); }))),
+        a("soul_feast", 42, at(10, 18, 26, 34), 0, 2.8, 180, 2, (s, t, i) -> { if (i == 0) { grab(s, t, .9, .2); return; } hit(s, t, 4, 0); s.heal(3); fx(s, ParticleTypes.SOUL, t.position().add(0, 1, 0), 10, .4); sfx(s, SoundEvents.PHANTOM_BITE, .4f); if (i == 3) s.release(); }),
+        a("hungry_maw", 34, at(8, 20), 1, 14, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 26, 0); else { scare(s, t, 10, ParticleTypes.CRIT); s.heal(4); } }))),
 
     GREEN_STEVE("green_steve", 95, 7, .29, .6f, 1.95f, 2f, 0x3aa03a, 0x1c4a1c, List.of(
         a("heavy_punch", 20, at(9), 0, 3, 22, 4, (s, t, i) -> { hit(s, t, 7, 1.1); sfx(s, SoundEvents.PLAYER_ATTACK_KNOCKBACK, .6f); }),
         a("swell_blast", 34, at(8, 24), 0, 4, 170, 3, (s, t, i) -> { if (i == 0) { voice(s); return; } fx(s, ParticleTypes.EXPLOSION, s.position().add(0, 1, 0), 6, 1.4); sfx(s, SoundEvents.GENERIC_EXPLODE, .9f); ring(s, s.position(), 4.6, 9, 1.4); }),
         a("tnt_toss", 28, at(12, 24), 4, 14, 120, 3, (s, t, i) -> { if (i == 0) { s.mark = t.position(); fx(s, ParticleTypes.FLAME, s.mark, 12, .3); sfx(s, SoundEvents.TNT_PRIMED, 1); return; } Vec3 p = s.mark == null ? t.position() : s.mark; fx(s, ParticleTypes.EXPLOSION, p.add(0, .5, 0), 5, 1); sfx(s, SoundEvents.GENERIC_EXPLODE, 1); ring(s, p, 3.2, 8, .9); }),
         a("shoulder_rush", 28, at(9, 12, 15, 18, 21), 3, 12, 110, 3, (s, t, i) -> { push(s, dir(s, t).scale(.72)); for (LivingEntity e : foes(s, ahead(s, .8), 1.7)) if (s.firstHit(e)) hit(s, e, 7, 1.2); dust(s, 6); }),
-        a("hello_brother", 36, at(8, 23), 2, 12, 240, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 11)) { if (i == 0) slow(e, 40, 3); else { terror(s, e, 90); hit(s, e, 3, 0); } } if (i == 1) voice(s); }))),
+        a("hello_brother", 36, at(8, 23), 2, 12, 240, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 11)) { if (i == 0) slow(e, 40, 3); else { terror(s, e, 90); hit(s, e, 3, 0); } } if (i == 1) voice(s); }),
+        a("peekaboo", 38, at(8, 26), 1, 14, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 34, 180); else { scare(s, t, 8, ParticleTypes.EXPLOSION); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.3f); } }))),
 
-    GIANT_ALEX("giant_alex", 120, 8, .25, 1.1f, 2.9f, 4.9f, 0xe08a2e, 0x8c1414, List.of(
-        a("footfall", 30, at(17), 0, 4.5, 60, 4, (s, t, i) -> { Vec3 p = ahead(s, 1.6); for (LivingEntity e : foes(s, p, 3)) { hit(s, e, 9, .3); slow(e, 50, 3); } fx(s, ParticleTypes.CLOUD, p, 30, 1.4); dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .6f); }),
-        a("palm_sweep", 32, at(14, 17), 0, 5, 50, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 5.6, 80)) if (s.firstHit(e)) hit(s, e, 7, 1.7); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 3).add(0, 1, 0), 5, 1.2); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .5f); }),
+    GIANT_ALEX("giant_alex", 120, 10, .28, 1.1f, 2.9f, 4.9f, 0xe08a2e, 0x8c1414, List.of(
+        a("footfall", 30, at(17), 0, 4.5, 40, 4, (s, t, i) -> { Vec3 p = ahead(s, 1.6); for (LivingEntity e : foes(s, p, 3)) { hit(s, e, 9, .3); slow(e, 50, 3); } fx(s, ParticleTypes.CLOUD, p, 30, 1.4); dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .6f); }),
+        a("palm_sweep", 32, at(14, 17), 0, 5, 34, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 5.6, 80)) if (s.firstHit(e)) hit(s, e, 8, 1); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 3).add(0, 1, 0), 5, 1.2); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .5f); }),
         a("pluck_drop", 56, at(16, 41), 0, 4.4, 200, 2, (s, t, i) -> { if (i == 0) { grab(s, t, 1.6, 3.2); hit(s, t, 2, 0); terror(s, t, 60); } else { s.release(); t.setDeltaMovement(facing(s).scale(.3).add(0, -1.4, 0)); t.hurtMarked = true; hit(s, t, 9, 0); ring(s, t.position(), 2.5, 3, .5); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.1f); } }),
         a("fog_gaze", 40, at(16, 30), 2, 16, 240, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 15)) { if (i == 0) slow(e, 60, 3); else { terror(s, e, 90); hit(s, e, 3, 0); } } fx(s, ParticleTypes.CAMPFIRE_COSY_SMOKE, s.position().add(0, 2, 0), 40, 3.5); }),
-        a("double_slam", 36, at(20), 0, 4.6, 130, 3, (s, t, i) -> { Vec3 p = ahead(s, 2.6); fx(s, ParticleTypes.EXPLOSION, p, 4, 1); for (LivingEntity e : foes(s, p, 3.4)) { hit(s, e, 10, .4); toss(e, .5); } dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .5f); }))),
+        a("double_slam", 36, at(20), 0, 4.6, 130, 3, (s, t, i) -> { Vec3 p = ahead(s, 2.6); fx(s, ParticleTypes.EXPLOSION, p, 4, 1); for (LivingEntity e : foes(s, p, 3.4)) { hit(s, e, 10, .4); toss(e, .5); } dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .5f); }),
+        a("sky_face", 44, at(8, 26), 1, 9, 260, 2, (s, t, i) -> { if (i == 0) { pinned(t, 36); lookAt(t, s); } else { scare(s, t, 11, ParticleTypes.CLOUD); ring(s, t.position(), 3, 3, .8); dust(s, 40); } }))),
 
-    WHITE_ENDERMAN("white_enderman", 75, 3, .33, .6f, 1.95f, 3.1f, 0xf0f2f4, 0x46ff6e, List.of(
+    WHITE_ENDERMAN("white_enderman", 80, 5, .33, .6f, 1.95f, 3.1f, 0xf0f2f4, 0x46ff6e, List.of(
         a("reach_slam", 22, at(10), 0, 3.8, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4.1, 45)) hit(s, e, 7, .3); sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .8f); }),
         a("blink_barrage", 34, at(5, 8, 13, 16, 21, 24), 1, 14, 120, 3, (s, t, i) -> { if (i % 2 == 0) teleport(s, around(t, 1.6, 60 + i * 60), t); else hit(s, t, 4, .1); fx(s, ParticleTypes.HAPPY_VILLAGER, s.position().add(0, 1.4, 0), 10, .5); }),
         a("jaw_scream", 34, at(12, 18, 24), 0, 10, 220, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.HAPPY_VILLAGER); for (LivingEntity e : foes(s, s.position(), 10)) { terror(s, e, 70); hit(s, e, 2, .2); } }),
         a("block_hurl", 30, at(15, 19), 3, 12, 90, 3, (s, t, i) -> { if (i == 0) { s.mark = t.position(); sfx(s, SoundEvents.ENDER_PEARL_THROW, .5f); return; } Vec3 p = s.mark == null ? t.position() : s.mark; fx(s, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()), p.add(0, 1, 0), 40, .6); sfx(s, SoundEvents.GRAVEL_BREAK, .7f); ring(s, p, 2, 7, .7); }),
-        a("warp_drop", 30, at(8, 18), 0, 4, 160, 3, (s, t, i) -> { if (i == 0) { hit(s, t, 2, 0); fx(s, ParticleTypes.PORTAL, t.position(), 30, .5); toss(t, .95); sfx(s, SoundEvents.ENDERMAN_TELEPORT, 1.4f); } else { if (light(t)) { t.setDeltaMovement(0, -1.5, 0); t.hurtMarked = true; } hit(s, t, 8, 0); dust(s, 20); } }))),
+        a("warp_drop", 30, at(8, 18), 0, 4, 160, 3, (s, t, i) -> { if (i == 0) { hit(s, t, 2, 0); fx(s, ParticleTypes.PORTAL, t.position(), 30, .5); toss(t, .95); sfx(s, SoundEvents.ENDERMAN_TELEPORT, 1.4f); } else { if (light(t)) { t.setDeltaMovement(0, -1.5, 0); t.hurtMarked = true; } hit(s, t, 8, 0); dust(s, 20); } }),
+        a("unhinged_face", 36, at(6, 20), 1, 16, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 28, 0); else scare(s, t, 9, ParticleTypes.REVERSE_PORTAL); }))),
 
     CAVE_DWELLER("cave_dweller", 80, 4, .32, .7f, 1.95f, 2.6f, 0x6b6037, 0x1c0a0a, List.of(
         a("claw_rake", 22, at(8, 13), 0, 3, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.4, 60)) hit(s, e, 5, .2); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.6).add(0, 1.2, 0), 1, 0); }),
@@ -74,68 +88,121 @@ public enum Kind {
         a("shriek", 30, at(10, 16, 22), 0, 9, 220, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.SCULK_SOUL); for (LivingEntity e : foes(s, s.position(), 9)) { terror(s, e, 60); if (i == 2) hit(s, e, 3, .4); } }),
         a("drag_dark", 40, at(10, 16, 22, 28, 34), 0, 3.2, 170, 2, (s, t, i) -> {
             if (i == 0) { grab(s, t, -1.3, 0); hit(s, t, 3, 0); blind(t, 80); } else if (i < 4) { if (s.held() != null) push(s, facing(s).scale(.55)); hit(s, t, 2, 0); fx(s, ParticleTypes.LARGE_SMOKE, s.position(), 12, .4); }
-            else { s.release(); hit(s, t, 6, .8); } }))),
+            else { s.release(); hit(s, t, 6, .8); } }),
+        a("lights_out", 42, at(6, 26), 1, 14, 250, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 34, 0); blind(t, 20); sfx(s, SoundEvents.FIRE_EXTINGUISH, .5f); } else scare(s, t, 11, ParticleTypes.LARGE_SMOKE); }))),
 
     GOATMAN("goatman", 110, 6, .30, .8f, 1.95f, 2.6f, 0x9c8275, 0x4a1c1c, List.of(
         a("horn_charge", 30, at(10, 12, 14, 16, 18, 20, 22, 24), 4, 13, 130, 4, (s, t, i) -> { push(s, dir(s, t).scale(.62)); for (LivingEntity e : foes(s, ahead(s, 1), 1.8)) if (s.firstHit(e)) { hit(s, e, 9, 1.4); sfx(s, SoundEvents.GOAT_RAM_IMPACT, .6f); } dust(s, 6); }),
         a("antler_toss", 22, at(10), 0, 3, 80, 3, (s, t, i) -> { hit(s, t, 6, .3); if (light(t)) { t.setDeltaMovement(t.getDeltaMovement().add(0, .85, 0)); t.hurtMarked = true; } sfx(s, SoundEvents.GOAT_SCREAMING_RAM_IMPACT, .7f); }),
         a("maul", 26, at(8, 13, 19), 0, 3, 30, 4, (s, t, i) -> { if (i < 2) for (LivingEntity e : cone(s, 3.2, 60)) hit(s, e, 4, .1); else { hit(s, t, 6, .4); sfx(s, SoundEvents.PHANTOM_BITE, .4f); } }),
         a("mimic_call", 40, at(10, 20, 30), 4, 16, 240, 2, (s, t, i) -> { if (i == 0) s.playSound(FriendlyHorror.sound(s.kind, "ambient"), 1.5f, .9f); for (LivingEntity e : foes(s, s.position(), 16)) if (e instanceof Mob m) { m.setTarget(s); m.getNavigation().moveTo(s, 1.1); weak(e, 100); } wave(s, 2 + i * 2, ParticleTypes.NOTE); }),
-        a("quake_stomp", 28, at(16), 0, 4, 140, 3, (s, t, i) -> { ring(s, s.position(), 4.5, 7, .8); for (LivingEntity e : foes(s, s.position(), 4.5)) slow(e, 60, 2); dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .6f); }))),
+        a("quake_stomp", 28, at(16), 0, 4, 140, 3, (s, t, i) -> { ring(s, s.position(), 4.5, 7, .8); for (LivingEntity e : foes(s, s.position(), 4.5)) slow(e, 60, 2); dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .6f); }),
+        a("turn_around", 42, at(6, 26), 1, 14, 250, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 34, 0); sfx(s, SoundEvents.VILLAGER_AMBIENT, .5f); } else { scare(s, t, 10, ParticleTypes.SOUL); toss(t, .4); } }))),
 
     FOG_MAN("fog_man", 90, 6, .27, .7f, 1.95f, 2.9f, 0x241a02, 0xff6a6a, List.of(
         a("long_swipe", 22, at(10), 0, 4.2, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4.6, 80)) hit(s, e, 6, .5); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 2.2).add(0, 1.2, 0), 2, .4); }),
         a("fog_veil", 34, at(14, 22, 30), 0, 10, 260, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 9)) { blind(e, 80); terror(s, e, 50); if (i == 2) hit(s, e, 2, 0); } fx(s, ParticleTypes.CAMPFIRE_COSY_SMOKE, s.position().add(0, 1, 0), 40, 3.2); if (i == 0) voice(s); }),
         a("crawl_lunge", 28, at(9, 14, 18), 3, 9, 100, 3, (s, t, i) -> { if (i == 0) leap(s, t, .18); else for (LivingEntity e : foes(s, ahead(s, 1), 2.2)) { hit(s, e, i == 1 ? 4 : 6, 0); slow(e, 50, 4); } }),
         a("devour", 36, at(12, 18, 24, 30), 0, 3, 190, 2, (s, t, i) -> { if (i == 0) grab(s, t, 1.1, 1.4); hit(s, t, i == 3 ? 5 : 3, 0); s.heal(1); fx(s, ParticleTypes.DAMAGE_INDICATOR, t.getEyePosition(), 3, .3); sfx(s, SoundEvents.PHANTOM_BITE, .5f); if (i == 3) { s.release(); t.knockback(.9, s.getX() - t.getX(), s.getZ() - t.getZ()); } }),
-        a("from_behind", 30, at(9, 20), 2, 16, 150, 3, (s, t, i) -> { if (i == 0) teleport(s, behind(t, 1.6), t); else { for (LivingEntity e : foes(s, ahead(s, 1.4), 2)) hit(s, e, 9, .4); dust(s, 20); } }))),
+        a("from_behind", 30, at(9, 20), 2, 16, 150, 3, (s, t, i) -> { if (i == 0) teleport(s, behind(t, 1.6), t); else { for (LivingEntity e : foes(s, ahead(s, 1.4), 2)) hit(s, e, 9, .4); dust(s, 20); } }),
+        a("out_of_the_fog", 42, at(6, 26), 1, 16, 250, 2, (s, t, i) -> { fx(s, ParticleTypes.CLOUD, t.position().add(0, 1, 0), 70, 1.6); if (i == 0) ambush(s, t, 34, 0); else scare(s, t, 10, ParticleTypes.CLOUD); }))),
 
     VERITY("verity", 60, 2, .34, .6f, .9f, .9f, 0xffd93b, 0x141414, List.of(
         a("bounce_tackle", 18, at(5, 9), 0, 6, 26, 4, (s, t, i) -> { if (i == 0) leap(s, t, .3); else { for (LivingEntity e : foes(s, s.position(), 1.9)) hit(s, e, 5, .7); sfx(s, SoundEvents.SLIME_ATTACK, 1.4f); } }),
         a("happy_song", 40, at(10, 18, 26, 34), 0, 9, 160, 3, (s, t, i) -> { if (i == 0) voice(s); fx(s, ParticleTypes.NOTE, s.position().add(0, 1.2, 0), 8, .8); wave(s, 2 + i * 2, ParticleTypes.NOTE); for (LivingEntity e : foes(s, s.position(), 8)) { hit(s, e, 2, .1); slow(e, 40, 1); } }),
         a("know_everything", 30, at(14), 0, 24, 300, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 24)) { effect(e, MobEffects.GLOWING, 200, 0); weak(e, 160); fx(s, ParticleTypes.ENCHANT, e.getEyePosition(), 10, .5); } sfx(s, SoundEvents.NOTE_BLOCK_BELL.value(), 1.5f); }),
-        new Attack("helper_heal", 30, at(15), 0, 32, 240, 8, s -> s.ward() != null && s.ward().distanceTo(s) < 14 && s.ward().getHealth() < s.ward().getMaxHealth() * .7f, (s, t, i) -> { Player p = s.ward(); if (p == null) return; effect(p, MobEffects.REGENERATION, 100, 1); effect(p, MobEffects.DAMAGE_RESISTANCE, 100, 0); fx(s, ParticleTypes.HEART, p.getEyePosition(), 6, .5); sfx(s, SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2f); }))),
+        new Attack("helper_heal", 30, at(15), 0, 32, 240, 8, s -> s.ward() != null && s.ward().distanceTo(s) < 14 && s.ward().getHealth() < s.ward().getMaxHealth() * .7f, (s, t, i) -> { Player p = s.ward(); if (p == null) return; effect(p, MobEffects.REGENERATION, 100, 1); effect(p, MobEffects.DAMAGE_RESISTANCE, 100, 0); fx(s, ParticleTypes.HEART, p.getEyePosition(), 6, .5); sfx(s, SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2f); }),
+        a("wrong_smile", 38, at(8, 24), 0, 12, 240, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 32, 0); sfx(s, SoundEvents.NOTE_BLOCK_CHIME.value(), .5f); } else scare(s, t, 7, ParticleTypes.FLASH); }))),
 
     VERITY_DEMON("verity_demon", 90, 6, .33, .7f, 1.95f, 3.2f, 0x141414, 0xe08a1e, List.of(
         a("twin_slash", 20, at(7, 12), 0, 3.4, 22, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.6, 60)) hit(s, e, 6, .2); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.7).add(0, 1.3, 0), 1, 0); }),
         a("grab_throw", 35, at(10, 24), 0, 3.2, 120, 3, (s, t, i) -> { if (i == 0) { grab(s, t, .5, 2.2); hit(s, t, 3, 0); } else { boolean had = s.held() != null; s.release(); if (had) { t.setDeltaMovement(facing(s).scale(1.5).add(0, .35, 0)); t.hurtMarked = true; } hit(s, t, 7, 0); sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .5f); } }),
         a("window_leap", 26, at(9, 15), 4, 11, 110, 3, (s, t, i) -> { if (i == 0) leap(s, t, .55); else { ring(s, s.position(), 2.8, 7, .5); sfx(s, SoundEvents.GLASS_BREAK, .6f); dust(s, 20); } }),
-        a("feast", 36, at(12, 18, 24, 30), 0, 2.8, 170, 2, (s, t, i) -> { if (i == 0) grab(s, t, .9, 0); hit(s, t, 3, 0); s.heal(2); terror(s, t, 30); sfx(s, SoundEvents.GENERIC_EAT, .5f); fx(s, ParticleTypes.CRIT, t.position().add(0, .6, 0), 10, .3); if (i == 3) s.release(); }))),
+        a("feast", 36, at(12, 18, 24, 30), 0, 2.8, 170, 2, (s, t, i) -> { if (i == 0) grab(s, t, .9, 0); hit(s, t, 3, 0); s.heal(2); terror(s, t, 30); sfx(s, SoundEvents.GENERIC_EAT, .5f); fx(s, ParticleTypes.CRIT, t.position().add(0, .6, 0), 10, .3); if (i == 3) s.release(); }),
+        a("face_to_face", 36, at(6, 20), 0, 14, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 28, 0); else { scare(s, t, 11, ParticleTypes.SQUID_INK); slow(t, 60, 2); } }))),
 
     PARALLEL_STALKER("parallel_stalker", 85, 5, .33, .7f, 1.95f, 3f, 0x111111, 0xd8d8d8, List.of(
         a("far_grab", 32, at(10, 18, 24), 2, 9, 120, 3, (s, t, i) -> { if (i == 0) { hit(s, t, 3, 0); if (light(t)) { t.setDeltaMovement(dir(t, s).scale(Math.min(1.6, s.distanceTo(t) * .24)).add(0, .25, 0)); t.hurtMarked = true; } } else if (i == 1) grab(s, t, 1.2, .8); else { s.release(); hit(s, t, 7, .4); dust(s, 14); } }),
         a("rift_scream", 34, at(12, 18, 24), 0, 9, 220, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.REVERSE_PORTAL); for (LivingEntity e : foes(s, s.position(), 9)) { terror(s, e, 60); hit(s, e, 2, .2); } }),
         a("rift_step", 30, at(5, 8, 11, 14, 17, 20), 1, 12, 130, 3, (s, t, i) -> { if (i % 2 == 0) teleport(s, around(t, 1.7, i * 60 + 90), t); else hit(s, t, 4, .05); fx(s, ParticleTypes.REVERSE_PORTAL, s.position().add(0, 1, 0), 16, .4); }),
         a("fold_crush", 30, at(18), 0, 3.6, 90, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 4, 70)) { hit(s, e, 8, 0); slow(e, 60, 3); } fx(s, ParticleTypes.CRIT, ahead(s, 1.8).add(0, 1.2, 0), 24, .4); sfx(s, SoundEvents.ANVIL_LAND, .5f); }),
-        a("afterimage", 26, at(8, 11, 14, 17), 0, 3.2, 50, 4, (s, t, i) -> { hit(s, t, 3, i == 3 ? .7 : 0); Vec3 o = dir(s, t).yRot((float) (Math.PI / 2)).scale(i % 2 == 0 ? .9 : -.9); fx(s, ParticleTypes.PORTAL, s.position().add(o).add(0, 1, 0), 18, .3); }))),
+        a("afterimage", 26, at(8, 11, 14, 17), 0, 3.2, 50, 4, (s, t, i) -> { hit(s, t, 3, i == 3 ? .7 : 0); Vec3 o = dir(s, t).yRot((float) (Math.PI / 2)).scale(i % 2 == 0 ? .9 : -.9); fx(s, ParticleTypes.PORTAL, s.position().add(o).add(0, 1, 0), 18, .3); }),
+        a("overlap", 36, at(6, 20), 1, 16, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 28, 0); else scare(s, t, 10, ParticleTypes.REVERSE_PORTAL); }))),
 
-    KUCHISAKE("kuchisake", 70, 3, .35, .6f, 1.95f, 2.1f, 0xa0141e, 0xf0f0f0, List.of(
+    KUCHISAKE("kuchisake", 75, 4, .35, .6f, 1.95f, 2.1f, 0xa0141e, 0xf0f0f0, List.of(
         a("snip", 20, at(9, 14), 0, 3, 22, 4, (s, t, i) -> { hit(s, t, 5, .1); sfx(s, SoundEvents.SHEEP_SHEAR, .7f); }),
         a("hundred_dash", 34, at(5, 8, 13, 16, 21, 24), 3, 13, 130, 3, (s, t, i) -> { if (i % 2 == 0) push(s, dir(s, t).scale(1.15)); else { for (LivingEntity e : foes(s, s.position(), 2.4)) hit(s, e, 5, .1); fx(s, ParticleTypes.SWEEP_ATTACK, s.position().add(0, 1, 0), 2, .5); } }),
         a("am_i_pretty", 50, at(10, 34), 1, 8, 260, 2, (s, t, i) -> { if (i == 0) { s.playSound(FriendlyHorror.sound(s.kind, "omen"), 1, 1.2f); for (LivingEntity e : cone(s, 9, 60)) slow(e, 30, 6); } else { voice(s); for (LivingEntity e : cone(s, 9, 60)) { terror(s, e, 90); hit(s, e, 6, .3); } fx(s, ParticleTypes.ANGRY_VILLAGER, s.getEyePosition(), 6, .5); } }),
         a("scissor_throw", 32, at(10, 13, 16, 20, 23), 3, 9, 110, 3, (s, t, i) -> { Vec3 p = ahead(s, new double[]{2, 4.5, 6.8, 4.5, 2}[i]).add(0, 1, 0); fx(s, ParticleTypes.CRIT, p, 10, .3); for (LivingEntity e : foes(s, p.add(0, -.8, 0), 1.7)) hit(s, e, 4, 0); sfx(s, SoundEvents.TRIDENT_THROW, 1.3f); }),
-        a("slit_combo", 26, at(7, 12, 19), 0, 3.2, 60, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 3.4, 50)) hit(s, e, i == 2 ? 6 : 4, i == 2 ? .5 : 0); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.5).add(0, 1.2, 0), 1, 0); }))),
+        a("slit_combo", 26, at(7, 12, 19), 0, 3.2, 60, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 3.4, 50)) hit(s, e, i == 2 ? 6 : 4, i == 2 ? .5 : 0); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.5).add(0, 1.2, 0), 1, 0); }),
+        a("even_like_this", 40, at(8, 26), 0, 10, 250, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 34, 0); sfx(s, SoundEvents.WITCH_CELEBRATE, .7f); } else { scare(s, t, 9, ParticleTypes.CRIT); sfx(s, SoundEvents.SHEEP_SHEAR, .5f); } }))),
 
-    TEKETEKE("teketeke", 55, 2, .38, .8f, .9f, 1.2f, 0x1e2440, 0x8c1a22, List.of(
-        a("sickle_reap", 20, at(9), 0, 2.8, 24, 4, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 2.9)) { hit(s, e, 5, .1); slow(e, 60, 2); } fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.2).add(0, .4, 0), 2, .4); }),
+    TEKETEKE("teketeke", 65, 5, .38, .8f, .9f, 1.2f, 0x1e2440, 0x8c1a22, List.of(
+        a("sickle_reap", 20, at(9), 0, 2.8, 24, 4, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 2.9)) { hit(s, e, 6, .1); slow(e, 60, 2); } fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.2).add(0, .4, 0), 2, .4); }),
         a("elbow_dash", 26, at(4, 8, 12, 16, 20), 3, 12, 90, 4, (s, t, i) -> { push(s, dir(s, t).scale(.85)); for (LivingEntity e : foes(s, s.position(), 1.9)) hit(s, e, 3, .15); sfx(s, SoundEvents.WOOD_HIT, 1.4f); }),
         a("latch_stab", 44, at(8, 14, 20, 26, 32, 38), 0, 4, 200, 2, (s, t, i) -> { if (i == 0) { if (light(t) && !t.isPassenger() && t.getPassengers().isEmpty()) s.startRiding(t, true); } hit(s, t, 3, 0); fx(s, ParticleTypes.CRIT, t.getEyePosition(), 6, .3); if (i == 5) s.stopRiding(); }),
         a("spin_saw", 30, at(8, 12, 16, 20, 24), 0, 3.5, 120, 3, (s, t, i) -> { push(s, dir(s, t).scale(.35)); for (LivingEntity e : foes(s, s.position(), 2.7)) hit(s, e, 3, .25); fx(s, ParticleTypes.SWEEP_ATTACK, s.position().add(0, .5, 0), 3, .9); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4f); }),
-        a("knock", 30, at(6, 12, 18), 3, 11, 210, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.CRIT); for (LivingEntity e : foes(s, s.position(), 11)) { terror(s, e, 50); slow(e, 60, 1); } }))),
+        a("knock", 30, at(6, 12, 18), 3, 11, 210, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.CRIT); for (LivingEntity e : foes(s, s.position(), 11)) { terror(s, e, 50); slow(e, 60, 1); } }),
+        a("floor_grab", 32, at(6, 18), 0, 12, 230, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 26, 0); dust(s, 20); } else { scare(s, t, 9, ParticleTypes.CRIT); slow(t, 80, 3); } }))),
 
-    HACHISHAKU("hachishaku", 100, 3, .29, .7f, 1.95f, 2.8f, 0xf2f2ee, 0x2c283e, List.of(
-        a("popopo", 40, at(10, 20, 30), 3, 13, 200, 3, (s, t, i) -> { voice(s); for (LivingEntity e : foes(s, s.position(), 12)) if (e instanceof Mob m) { m.getNavigation().moveTo(s, .8); weak(e, 100); hit(s, e, 1, 0); fx(s, ParticleTypes.NOTE, e.getEyePosition(), 2, .3); } }),
-        a("cold_embrace", 44, at(12, 18, 24, 30, 36), 0, 3, 170, 3, (s, t, i) -> { if (i == 0) grab(s, t, .8, .5); hit(s, t, i == 4 ? 4 : 3, 0); t.setTicksFrozen(Math.min(300, t.getTicksFrozen() + 60)); fx(s, ParticleTypes.SNOWFLAKE, t.position().add(0, 1, 0), 14, .5); if (i == 4) s.release(); }),
+    HACHISHAKU("hachishaku", 100, 6, .29, .7f, 1.95f, 2.8f, 0xf2f2ee, 0x2c283e, List.of(
+        a("popopo", 40, at(10, 20, 30), 3, 13, 260, 2, (s, t, i) -> { voice(s); for (LivingEntity e : foes(s, s.position(), 12)) if (e instanceof Mob m) { m.getNavigation().moveTo(s, .8); weak(e, 100); hit(s, e, 2, 0); fx(s, ParticleTypes.NOTE, e.getEyePosition(), 2, .3); } }),
+        a("cold_embrace", 44, at(12, 18, 24, 30, 36), 0, 3, 170, 3, (s, t, i) -> { if (i == 0) grab(s, t, .8, .5); hit(s, t, 4, 0); t.setTicksFrozen(Math.min(300, t.getTicksFrozen() + 60)); fx(s, ParticleTypes.SNOWFLAKE, t.position().add(0, 1, 0), 14, .5); if (i == 4) s.release(); }),
         a("hat_boomerang", 34, at(10, 14, 18, 22, 26), 3, 9, 100, 3, (s, t, i) -> { Vec3 p = ahead(s, new double[]{2.2, 4.6, 6.8, 4.6, 2.2}[i]); fx(s, ParticleTypes.CLOUD, p.add(0, 1.4, 0), 6, .3); for (LivingEntity e : foes(s, p, 1.8)) hit(s, e, 4, .1); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f); }),
-        a("long_slap", 22, at(10), 0, 4.2, 26, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4.4, 75)) hit(s, e, 6, 1); sfx(s, SoundEvents.PLAYER_ATTACK_KNOCKBACK, .7f); }),
-        a("looming_stomp", 30, at(18), 0, 3.4, 90, 3, (s, t, i) -> { for (LivingEntity e : foes(s, ahead(s, 1.2), 2.4)) { hit(s, e, 8, 0); slow(e, 50, 4); } dust(s, 26); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.1f); }))),
+        a("long_slap", 22, at(10), 0, 4.2, 26, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4.4, 75)) hit(s, e, 8, .5); sfx(s, SoundEvents.PLAYER_ATTACK_KNOCKBACK, .7f); }),
+        a("looming_stomp", 30, at(18), 0, 3.4, 90, 3, (s, t, i) -> { for (LivingEntity e : foes(s, ahead(s, 1.2), 2.4)) { hit(s, e, 8, 0); slow(e, 50, 4); } dust(s, 26); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.1f); }),
+        a("window_visit", 42, at(8, 26), 0, 14, 250, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 34, 0); voice(s); } else { scare(s, t, 9, ParticleTypes.SNOWFLAKE); t.setTicksFrozen(Math.min(300, t.getTicksFrozen() + 120)); } }))),
 
-    KUNEKUNE("kunekune", 65, 2, .30, .6f, 1.95f, 2.3f, 0xeef0f4, 0x3c404e, List.of(
-        a("whip", 20, at(8, 13), 0, 4.8, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 5, 35)) hit(s, e, 4, .3); sfx(s, SoundEvents.FISHING_BOBBER_THROW, .6f); }),
+    KUNEKUNE("kunekune", 75, 5, .34, .6f, 1.95f, 2.3f, 0xeef0f4, 0x3c404e, List.of(
+        a("whip", 20, at(8, 13), 0, 4.8, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 5, 35)) hit(s, e, 5, .3); sfx(s, SoundEvents.FISHING_BOBBER_THROW, .6f); }),
         a("madness", 44, at(22), 2, 12, 300, 3, (s, t, i) -> { voice(s); for (LivingEntity e : foes(s, s.position(), 11)) { madness(s, e, 160); fx(s, ParticleTypes.WITCH, e.getEyePosition(), 12, .4); } }),
         a("coil_bind", 40, at(10, 18, 26, 34), 0, 3.2, 150, 3, (s, t, i) -> { if (i == 0) grab(s, t, .9, 0); hit(s, t, 3, 0); slow(t, 40, 5); weak(t, 80); if (i == 3) s.release(); }),
         a("ripple", 26, at(14), 0, 5, 120, 3, (s, t, i) -> { ring(s, s.position(), 5.5, 4, 1.2); wave(s, 3, ParticleTypes.CLOUD); wave(s, 5, ParticleTypes.CLOUD); sfx(s, SoundEvents.PUFFER_FISH_BLOW_UP, .5f); }),
-        a("backbend", 26, at(15), 0, 3.4, 70, 3, (s, t, i) -> { for (LivingEntity e : foes(s, ahead(s, 1.8), 2)) hit(s, e, 8, .3); dust(s, 14); })));
+        a("backbend", 26, at(15), 0, 3.4, 70, 3, (s, t, i) -> { for (LivingEntity e : foes(s, ahead(s, 1.8), 2)) hit(s, e, 8, .3); dust(s, 14); }),
+        a("you_understood", 44, at(10, 30), 1, 14, 280, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 36, 0); else { scare(s, t, 8, ParticleTypes.WITCH); for (LivingEntity e : foes(s, t.position(), 5)) if (e != t) madness(s, e, 100); } }))),
+
+    // --- The Parallel Stalker (twixxel) の怪物たち。素材は同梱せず、元MODがある時だけ登録して借りる ---
+    R_EVIL("rift_evil", new Rift("stalker_run", "stalker_run_evil", false, 99, "stalker.js_evil", h -> h.night() && h.near(6)), 95, 5, 0.33, 3.3f, 0x080808, 0xd01818, List.of(REND, BEHIND, BLOOD, HOWL, JUMPSCARE)),
+    R_GOAT("rift_goat", new Rift("stalker_goat", "stalker_goat", true, 109, "stalker.js_goat", h -> h.sky() && h.count() >= 3), 110, 6, 0.33, 3.3f, 0x0c0a08, 0x9a7a50, List.of(REND, RAM, DRAG, LUNGE, JUMPSCARE)),
+    R_GOAT_EVIL("rift_goat_evil", new Rift("stalker_siguiente", "stalker_goatevil_nuevo", true, 109, "stalker.js_goatevil", h -> h.hp(.5f) && h.count() >= 2), 115, 6, 0.33, 3.4f, 0x080808, 0xf4f4f4, List.of(RAM, LONG_ARM, BONE_BREAK, HOWL, JUMPSCARE)),
+    R_MAEBI("rift_maebi", new Rift("stalker_maebi_sig", "stalker_goatevil_nuevo", true, 109, "stalker.js_goatevil", h -> h.hunted() >= 200 && h.p().isCrouching()), 90, 4, 0.36, 3.0f, 0xf4f4f4, 0x080808, List.of(LUNGE, BEHIND, QUESTION, REND, JUMPSCARE)),
+    R_GOAT_JESTER("rift_goat_jester", new Rift("stalker_goat_jester", "stalker_goat_jester", true, 43, "stalker.js_goat_jester", h -> h.kills() >= 6), 85, 4, 0.35, 2.7f, 0x141210, 0xb09a60, List.of(DANCE, RAM, FRENZY, REND, JUMPSCARE)),
+    R_JESTER("rift_jester", new Rift("stalker_jester", "stalker_jester", true, 38, "stalker.js_jester", h -> h.p().level().isRaining() && h.count() >= 2), 80, 4, 0.33, 2.4f, 0x101010, 0xc8b888, List.of(DANCE, GIANT_BITE, BEHIND, HOWL, JUMPSCARE)),
+    R_QUAD("rift_quad", new Rift("stalker_quad", "stalker_quad", true, 92, "stalker.js_redlight", h -> h.count() >= 5), 100, 6, 0.34, 2.6f, 0x0a0a0a, 0xd8c8a8, List.of(LUNGE, GIANT_BITE, DRAG, HOWL, JUMPSCARE)),
+    R_QUAD_RED("rift_quad_red", new Rift("stalker_quad_red", "stalker_quad_red", true, 97, "stalker.js_quad_red", h -> h.p().isOnFire() || h.near().isOnFire()), 105, 5, 0.35, 2.8f, 0x140404, 0xe01010, List.of(LUNGE, BLOOD, FRENZY, REND, JUMPSCARE)),
+    R_RED_LIGHT("rift_red_light", new Rift("stalker_redlight", "stalker_redlight", true, 50, "stalker.js_redlight", h -> h.near(9) && h.p().getDeltaMovement().horizontalDistanceSqr() < 1e-4), 90, 5, 0.32, 2.6f, 0x0c0c0c, 0xff3020, List.of(RED_LIGHT, REND, LUNGE, HOWL, JUMPSCARE)),
+    R_SPOTTED("rift_spotted", new Rift("stalker_spotted", "stalker_spotted", true, 62, "stalker.js_spotted", h -> h.near(12) && Moves.dir(h.p(), h.near()).dot(Moves.facing(h.p())) < -.3), 95, 5, 0.34, 2.6f, 0x0c0c0c, 0xe0c8a0, List.of(BONE_BREAK, GIANT_BITE, LUNGE, REND, JUMPSCARE)),
+    R_JUST_RUN("rift_just_run", new Rift("stalker_solocorre", "stalker_solocorre", false, 71, "stalker.solocorre_grito", h -> h.p().isSprinting() && h.near(10)), 80, 4, 0.39, 2.7f, 0x101010, 0xf0dcb8, List.of(FRENZY, LUNGE, REND, HOWL, JUMPSCARE)),
+    R_SCREAMER("rift_screamer", new Rift("stalker_screamer", "stalker_screamer", true, 78, "stalker.js_screamer", h -> h.near(3)), 100, 5, 0.32, 3.0f, 0x1c1a08, 0xb89a20, List.of(HOWL, BONE_BREAK, REND, LONG_ARM, JUMPSCARE)),
+    R_HELLO("rift_hello", new Rift("stalker_hello", "stalker_hello", true, 107, "stalker.js_hello", h -> h.p().getMainHandItem().isEmpty() && h.count() >= 2), 110, 6, 0.31, 3.5f, 0x0a0a0a, 0xe8e8e8, List.of(GREET, LONG_ARM, REND, DROP, JUMPSCARE)),
+    R_SHY_GUY("rift_shy_guy", new Rift("stalker_smiler", "stalker_smiler", true, 29, "stalker.js_smiler", h -> h.near(8) && Moves.dir(h.p(), h.near()).dot(Moves.facing(h.p())) > .97), 90, 5, 0.38, 2.2f, 0x0c0c0c, 0xffffff, List.of(FRENZY, GIANT_BITE, DRAG, HOWL, JUMPSCARE)),
+    R_UNKNOWN("rift_unknown", new Rift("stalker_unknown", "stalker_unknown", true, 35, "stalker.js_unknown", h -> h.p().getY() < 0), 85, 5, 0.33, 2.2f, 0x101010, 0xa8a8a8, List.of(BLINK, BEHIND, REND, HOWL, JUMPSCARE)),
+    R_ANXIETY("rift_anxiety", new Rift("stalker_ansiedad", "stalker_ansiedad", false, 72, "stalker.js_ansiedad", h -> h.hp(.4f) && h.p().getFoodData().getFoodLevel() <= 8), 100, 5, 0.33, 3.0f, 0x600808, 0x100000, List.of(BLOOD, QUESTION, REND, HOWL, JUMPSCARE)),
+    R_OUR_FUN("rift_our_fun", new Rift("stalker_diversion", "stalker_diversion", true, 192, "stalker.diversion_voz_en", h -> h.types() >= 3), 105, 4, 0.31, 3.9f, 0xf0f0ea, 0x801010, List.of(LONG_ARM, BONE_BREAK, DANCE, DROP, JUMPSCARE)),
+    R_TORTURA("rift_tortura", new Rift("stalker_tortura", "stalker_tortura", false, 64, "stalker.js_tortura", h -> h.p().hasEffect(MobEffects.POISON) || h.p().hasEffect(MobEffects.WITHER)), 95, 6, 0.32, 2.8f, 0x0a0a0a, 0xf0f0f0, List.of(BONE_BREAK, SURGERY, REND, BEHIND, JUMPSCARE)),
+    R_LIKE_LIFE("rift_like_life", new Rift("stalker_vida", "stalker_vida", false, 56, "stalker.js_vida", h -> h.night() && h.hp(.45f)), 95, 4, 0.33, 2.9f, 0x060606, 0x3a3a3a, List.of(QUESTION, REND, SHROUD, HOWL, JUMPSCARE)),
+    R_LIGHT("rift_light", new Rift("stalker_luz", "stalker_luz", false, 32, "stalker.js_luz", h -> h.p().level().getMaxLocalRawBrightness(h.p().blockPosition()) <= 2), 80, 4, 0.32, 2.4f, 0x241c40, 0xb8e0f0, List.of(FLASH, GAZE, SHROUD, BLINK, JUMPSCARE)),
+    R_WATCHER("rift_watcher", new Rift("stalker_watcher", "stalker_watcher", false, 56, "stalker.watcher", h -> h.near().distanceTo(h.p()) > 18), 90, 5, 0.32, 3.0f, 0x0a0a0a, 0xf0c8b8, List.of(GAZE, LONG_ARM, BEHIND, REND, JUMPSCARE)),
+    R_LUSTER("rift_luster", new Rift("stalker_lc", "stalker_lc", false, 98, "stalker.lc_voz_en", h -> h.night() && h.p().level().getMaxLocalRawBrightness(h.p().blockPosition()) >= 10), 105, 6, 0.35, 2.8f, 0x181818, 0xe0c890, List.of(FLASH, REND, GIANT_BITE, LUNGE, JUMPSCARE)),
+    R_HORNS("rift_horns", new Rift("stalker_cuernos", "stalker_cuernos", false, 104, "stalker.cu_voz_en", h -> h.near() instanceof Raider), 110, 7, 0.34, 2.9f, 0x080808, 0x404040, List.of(RAM, REND, HOWL, DROP, JUMPSCARE)),
+    R_CLIMBER("rift_climber", new Rift("stalker_trepador", "stalker_trepador", false, 49, "stalker.js_goat", h -> h.near() instanceof Spider || h.p().onClimbable()), 85, 4, 0.36, 2.8f, 0x0a0a0a, 0x887058, List.of(DROP, LONG_ARM, REND, LUNGE, JUMPSCARE)),
+    R_GOAT_BAD("rift_goat_bad", new Rift("stalker_craneo", "stalker_craneo", false, 102, "stalker.js_goat", h -> h.near().getMobType() == MobType.UNDEAD && h.count() >= 4), 115, 7, 0.33, 3.0f, 0x101010, 0xe8e0d0, List.of(RAM, BONE_BREAK, REND, QUESTION, JUMPSCARE)),
+    R_REAL_2("rift_real_2", new Rift("stalker_goat_real2", "stalker_goat_ventana2", false, 105, "stalker.goat_v2_hey", h -> h.p().getY() > 110), 100, 5, 0.33, 3.1f, 0x0c0a0a, 0xa06838, List.of(GREET, DROP, REND, DRAG, JUMPSCARE)),
+    R_BOILED_CASE("rift_boiled_case", new Rift("stalker_observer", "stalker_observer", false, 115, "stalker.js_observer", h -> h.p().isInWaterOrRain() && !h.p().level().isDay()), 100, 5, 0.31, 3.2f, 0x0a0808, 0x7a2018, List.of(BOIL, GAZE, LONG_ARM, HOWL, JUMPSCARE)),
+    R_BOILED("rift_boiled", new Rift("boiled", "boiled", false, 45, "stalker.boiled_aparece", h -> h.p().level().dimensionType().ultraWarm() || h.p().isInLava()), 110, 6, 0.31, 2.9f, 0x0c0808, 0xb03020, List.of(BOIL, SHROUD, LONG_ARM, GAZE, JUMPSCARE)),
+    R_CREATOR("rift_creator", new Rift("creador", "creador", false, 30, "stalker.js_hello", h -> h.near().getMaxHealth() >= 100), 90, 5, 0.33, 2.2f, 0xffffff, 0xe0e0e0, List.of(REWRITE, BLINK, FLASH, REND, JUMPSCARE)),
+    R_DOCTOR("rift_doctor", new Rift("doctor_nowhere", "doctor_nowhere", false, 68, "stalker.doctor_espera", h -> h.p().getActiveEffects().stream().anyMatch(e -> !e.getEffect().isBeneficial())), 95, 5, 0.33, 3.0f, 0x0c0c0c, 0xc04848, List.of(SURGERY, BEHIND, LONG_ARM, SHROUD, JUMPSCARE)),
+    R_BLOOD("rift_blood", new Rift("criatura_sangre", "criatura_sangre", false, 99, "stalker.sangre_aparece", h -> h.p().hurtTime > 0 && h.hp(.6f)), 110, 6, 0.33, 3.3f, 0x080404, 0xc01010, List.of(BLOOD, REND, FRENZY, HOWL, JUMPSCARE)),
+    R_YELLOW("rift_yellow", new Rift("criatura_amarilla", "criatura_amarilla", false, 99, "stalker.amarilla_aparece", h -> !h.night() && h.count() >= 2), 100, 5, 0.33, 3.3f, 0x080808, 0xf0a010, List.of(SWARM, LONG_ARM, DROP, REND, JUMPSCARE)),
+    R_LOCUST("rift_locust", new Rift("the_locust", "the_locust", false, 102, "stalker.locust_chase", h -> h.count() >= 7), 115, 6, 0.32, 3.3f, 0x1c1612, 0x6a5444, List.of(SWARM, REND, BONE_BREAK, HOWL, JUMPSCARE)),
+    R_STAR_EYE("rift_star_eye", new Rift("estrella_ojo", "estrella_ojo_mira", false, 58, "stalker.estrella_voz_en", h -> h.night() && h.sky() && !h.p().level().isRaining()), 95, 4, 0.30, 3.2f, 0x14120e, 0xf0f060, List.of(GAZE, FLASH, SHROUD, REWRITE, JUMPSCARE)),
+    R_BLINDFOLDED("rift_blindfolded", new Rift("twixxel.vendado", "vendado/vendado", false, 46, "stalker.vendado_huesos", h -> h.p().hasEffect(MobEffects.BLINDNESS) || h.p().hasEffect(MobEffects.DARKNESS) || h.near().isInvisible()), 90, 5, 0.34, 2.8f, 0x0c0c0c, 0xe8e0d8, List.of(BLINK, BEHIND, REND, QUESTION, JUMPSCARE)),
+    R_WRAPPED("rift_wrapped", new Rift("stalker_envuelto", "stalker_envuelto_ojos", false, 43, "stalker.js_luz_respira", h -> h.p().isFreezing() || h.p().level().getBiome(h.p().blockPosition()).value().coldEnoughToSnow(h.p().blockPosition())), 95, 6, 0.30, 2.7f, 0x060606, 0x282828, List.of(SHROUD, GAZE, DROP, HOWL, JUMPSCARE)),
+    R_BOY_BATH("rift_boy_bath", new Rift("stalker_boybath2", "stalker_boybath2", false, 55, "stalker.boybath_grito", h -> h.p().isInWater()), 85, 6, 0.33, 2.7f, 0xe8e8e0, 0x303030, List.of(DRAG, BONE_BREAK, GREET, REND, JUMPSCARE)),
+    R_PEEKER("rift_peeker", new Rift("stalker_peeker", "stalker_peeker", false, 43, "stalker.peeker_scream", h -> h.hiding() >= 40), 85, 4, 0.34, 2.7f, 0x0a0a0a, 0x9a9080, List.of(BEHIND, LONG_ARM, GIANT_BITE, REND, JUMPSCARE)),
+    R_OBSERVED("rift_observed", new Rift("stalker_observado", "stalker_observado", false, 99, "stalker.js_run", h -> h.hunted() >= 240), 100, 5, 0.32, 3.3f, 0x0a0a0a, 0x883018, List.of(GAZE, REND, DRAG, BEHIND, JUMPSCARE)),
+    R_CRACK("rift_crack", new Rift("stalker_crack1", "stalker_crack1", false, 24, "stalker.js_crack1", h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.count() >= 2), 75, 8, 0.33, 2.0f, 0x181818, 0x888888, List.of(GIANT_BITE, GAZE, BLINK, HOWL, JUMPSCARE)),
+    R_GRIN("rift_grin", new Rift("stalker_crack2", "stalker_crack2", false, 24, "stalker.js_crack2", h -> !h.sky() && h.p().getY() >= h.p().level().getSeaLevel()), 75, 8, 0.34, 2.0f, 0x101010, 0xf8f8f8, List.of(GIANT_BITE, FRENZY, DANCE, BEHIND, JUMPSCARE));
 
     public final String id;
     public final int hp, armor, egg1, egg2;
@@ -143,9 +210,24 @@ public enum Kind {
     /** width/height は当たり判定、tall は見た目の高さ(天井が低いと這う)。 */
     public final float width, height, tall;
     public final List<Attack> attacks;
+    /** 元MODから借りる怪物だけが持つ情報。 */
+    public final Rift rift;
+    /** geo/tex=元MOD内の素材名, side=横向きの板で出来ている, px=素材の高さ, voice=元MODの叫び声, call=助けに来る条件。 */
+    public record Rift(String geo, String tex, boolean side, int px, String voice, Predicate<Hunt> call) {}
+    /** プレイヤーが敵に狙われている状況。near は一番近い敵。 */
+    public record Hunt(Player p, List<Mob> foes, Mob near, int hunted, int hiding, boolean sky) {
+        int count() { return foes.size(); }
+        int types() { return (int) foes.stream().map(Mob::getType).distinct().count(); }
+        int kills() { var d = p.getPersistentData(); return p.level().getGameTime() - d.getLong("fh_kill_at") < 200 ? d.getInt("fh_kills") : 0; }
+        boolean near(double d) { return near.distanceTo(p) < d; }
+        boolean hp(float ratio) { return p.getHealth() < p.getMaxHealth() * ratio; }
+        boolean night() { return !p.level().isDay(); }
+    }
 
-    Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) {
-        this.id = id; this.hp = hp; this.armor = armor; this.speed = speed; this.width = width; this.height = height; this.tall = tall; this.egg1 = egg1; this.egg2 = egg2; this.attacks = attacks;
+    Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, null, hp, armor, speed, width, height, tall, egg1, egg2, attacks); }
+    Kind(String id, Rift rift, int hp, int armor, double speed, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, rift, hp, armor, speed, .7f, 1.95f, tall, egg1, egg2, attacks); }
+    Kind(String id, Rift rift, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) {
+        this.rift = rift; this.id = id; this.hp = hp; this.armor = armor; this.speed = speed; this.width = width; this.height = height; this.tall = tall; this.egg1 = egg1; this.egg2 = egg2; this.attacks = attacks;
     }
     private static Attack a(String id, int len, int[] hits, double min, double max, int cd, int weight, Attack.Act act) { return new Attack(id, len, hits, min, max, cd, weight, s -> true, act); }
 
@@ -154,5 +236,8 @@ public enum Kind {
                 .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.KNOCKBACK_RESISTANCE, .4);
     }
     /** 素材を実行時に借りる元MOD。無ければ null。 */
-    public String donor() { return switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
+    public String donor() { return rift != null ? "twixxel" : switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
+    /** 元MODの素材だけで出来ている種類は、元MODが無ければ存在しない。 */
+    public boolean present() { return rift == null || ModList.get().isLoaded("twixxel"); }
+    static List<Kind> all() { return Arrays.stream(values()).filter(Kind::present).toList(); }
 }

@@ -44,7 +44,7 @@ public class FriendlyHorror {
     static class Effect extends MobEffect { Effect(int color) { super(MobEffectCategory.HARMFUL, color); } }
 
     static {
-        for (Kind k : Kind.values()) {
+        for (Kind k : Kind.all()) {
             TYPES.put(k, ENTITIES.register(k.id, () -> EntityType.Builder.<HorrorAlly>of((t, l) -> new HorrorAlly(t, l, k), MobCategory.MISC)
                     .sized(k.width, k.height).clientTrackingRange(10).build(k.id)));
             ITEMS.register(k.id + "_spawn_egg", () -> new ForgeSpawnEggItem(TYPES.get(k), k.egg1, k.egg2, new Item.Properties()));
@@ -58,16 +58,22 @@ public class FriendlyHorror {
 
     static final ForgeConfigSpec.IntValue MAX_ALLIES, KIND_COOLDOWN, ANY_COOLDOWN, LEAVE_AFTER;
     static final ForgeConfigSpec.DoubleValue DAMAGE;
-    static final ForgeConfigSpec.ConfigValue<List<? extends String>> DISABLED;
+    static final ForgeConfigSpec.ConfigValue<List<? extends String>> DISABLED, HORROR_IDS, HARMLESS_IDS;
+    static final ForgeConfigSpec.BooleanValue TAKE_SCARES;
     private static final ForgeConfigSpec SPEC;
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
-        MAX_ALLIES = b.comment("プレイヤー1人の周囲に同時に出る味方ホラーの上限 (同じ種類は常に1体まで)").defineInRange("maxAllies", 4, 0, 11);
+        MAX_ALLIES = b.comment("プレイヤー1人の周囲に同時に出る味方ホラーの上限 (同じ種類は常に1体まで)").defineInRange("maxAllies", 4, 0, 32);
         KIND_COOLDOWN = b.comment("同じ種類が再び助けに来るまでの秒数").defineInRange("kindCooldownSeconds", 180, 0, 86400);
         ANY_COOLDOWN = b.comment("続けて別の種類が来るまでの最短秒数").defineInRange("anyCooldownSeconds", 8, 0, 3600);
         LEAVE_AFTER = b.comment("敵がいなくなってから立ち去るまでの秒数 (名札を付けた個体は残る)").defineInRange("leaveAfterSeconds", 30, 1, 86400);
         DAMAGE = b.comment("味方ホラーの攻撃力倍率").defineInRange("damageMultiplier", 1.0, 0.0, 10.0);
         DISABLED = b.comment("自然に助けに来させない種類。例: [\"goatman\", \"herobrine\"]").defineListAllowEmpty(List.of("disabledKinds"), List::of, o -> o instanceof String);
+        TAKE_SCARES = b.comment("他MODの画面を奪うジャンプスケアを、味方ホラーが身代わりに受ける").define("takeJumpscares", true);
+        HORROR_IDS = b.comment("敵対モブとして作られていなくても敵とみなす他MODのエンティティ。IDにこの文字を含むもの (\"MODのID:\" と書けばそのMOD全部)")
+                .defineListAllowEmpty(List.of("horrorIds"), () -> List.of("twixxel:", "verity:verity_demon", "stalker", "dweller", "herobrine", "entity_303", "entity303", "horror", "creepypasta", "slender", "siren_head", "sirenhead", "jumpscare", "nightmare", "backrooms", "goatman", "from_the_fog", "scp_", "scp0", "scp1"), o -> o instanceof String);
+        HARMLESS_IDS = b.comment("上に当てはまっても敵とみなさないもの (ペットや小道具)")
+                .defineListAllowEmpty(List.of("harmlessIds"), () -> List.of("twixxel:mascota", "twixxel:verity", "twixxel:cassette", "twixxel:vhs", "twixxel:tele", "twixxel:marca_balazo", "twixxel:charco_sangre", "twixxel:armario", "twixxel:closet_puerta", "twixxel:tejado_grieta", "glass_crack", "glass_blood", "ice_crack", "_huevo", "spawn_egg", "seat", "block_entity"), o -> o instanceof String);
         SPEC = b.build();
     }
 
@@ -75,9 +81,12 @@ public class FriendlyHorror {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         for (DeferredRegister<?> r : List.of(ENTITIES, ITEMS, SOUNDS, EFFECTS, TABS)) r.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> TYPES.forEach((k, t) -> e.put(t.get(), k.attributes().build())));
+        Scare.init();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SPEC);
     }
 
     public static ResourceLocation rl(String path) { return new ResourceLocation(ID, path); }
-    public static SoundEvent sound(Kind k, String e) { return SOUND.get(k.id + "." + e).get(); }
+    public static SoundEvent sound(Kind k, String e) {
+        return k.rift != null && (e.equals("attack") || e.equals("omen")) ? SoundEvent.createVariableRangeEvent(new ResourceLocation("twixxel", e.equals("attack") ? k.rift.voice() : "stalker.js_crack1")) : SOUND.get(k.id + "." + e).get();
+    }
 }

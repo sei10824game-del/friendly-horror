@@ -78,10 +78,55 @@ NAMES = {  # key: (ja, en, 登場セリフja, en)
  'hachishaku': ('八尺様', 'Hachishaku-sama', '「ぽ、ぽぽ、ぽぽぽ……」', '"Po... popo... popopo..."'),
  'kunekune': ('くねくね', 'Kunekune', '遠くで白いものがくねっている。敵はそれを見てしまった。', 'Something white is writhing. Your enemy looked at it.'),
 }
+RIFT = {  # The Parallel Stalker から借りる怪物。原作の呼び名に合わせる
+ 'evil': ('イービル・スタルカー', 'Evil Stalker', '赤い顔が、敵の真後ろで笑っている。', 'A red face is smiling right behind your enemy.'),
+ 'goat': ('ゴート・スタルカー', 'Goat Stalker', '「次はおまえだ」――敵に向けて、山羊の声がした。', '"You are next." The goat was talking to your enemy.'),
+ 'goat_evil': ('イービル・ゴート', 'Evil Goat', '長い首が、闇の中から伸びてくる。', 'A long neck reaches out of the dark.'),
+ 'maebi': ('マエビ', 'Maebi', '白と黒の顔が、木の陰から敵をのぞいている。', 'A black and white face peeks at your enemy.'),
+ 'goat_jester': ('ゴート・ジェスター', 'Goat Jester', '鈴の音がする。踊っているのは敵のほうだ。', 'Bells are ringing. Your enemies will dance.'),
+ 'jester': ('ジェスター', 'Jester', '雨の中で、道化が笑っている。', 'A jester laughs in the rain.'),
+ 'quad': ('クアッド・スタルカー', 'Quad Stalker', '四つ足で、二つの顔が走ってくる。', 'Two faces come running on four legs.'),
+ 'quad_red': ('レッド・クアッド', 'Red Quad Stalker', '炎の色の顔が、敵へ這い寄る。', 'A face the color of fire crawls toward your enemy.'),
+ 'red_light': ('レッドライト・スタルカー', 'Red Light Stalker', '赤信号。敵は、もう動いてはいけない。', 'Red light. Your enemies must not move.'),
+ 'spotted': ('スポッテッド・スタルカー', 'Spotted Stalker', '「見つけた」――敵のことだ。', '"Spotted you." It meant your enemy.'),
+ 'just_run': ('ジャスト・ラン', 'Just Run', '「見るな。ただ走れ」おまえの敵に言っている。', '"Stop looking at me. Just run." It is telling your enemy.'),
+ 'screamer': ('絶叫する者', 'The Screaming Creature', '敵の耳元で、叫び声が上がる。', 'Something screams into the ear of your enemy.'),
+ 'hello': ('ハロー', 'HELLO', '「HELLO」長い腕が、敵に手を振っている。', '"HELLO." A long arm waves at your enemy.'),
+ 'shy_guy': ('シャイガイ', 'The Shy Guy', '敵は、その顔を見てしまった。', 'Your enemy has seen its face.'),
+ 'unknown': ('アンノウン', 'Unknown', '背広の誰かが、敵のそばに立っている。', 'Someone in a suit is standing next to your enemy.'),
+ 'anxiety': ('不安', 'Anxiety', 'おまえの不安が、赤い姿で敵の前に立った。', 'Your anxiety stands before your enemy, all in red.'),
+ 'our_fun': ('アワ・ファン', 'Our Fun', '「おまえの苦しみは、我々の楽しみ」敵への挨拶だ。', '"Your suffering is our fun." A greeting for your enemy.'),
+ 'tortura': ('トルトゥーラ', 'Tortura', '骨の鳴る音がする。まだ、敵の骨ではない。', 'You hear bones crack. Not your enemy\'s. Not yet.'),
+ 'like_life': ('「人生は好き？」', 'do you like life', '「人生は好き？」敵は答えられない。', '"Do you like life?" Your enemy has no answer.'),
+ 'light': ('ライト', 'Light', '真っ暗な中に、青白い顔が灯る。', 'A pale face lights up in the dark.'),
+ 'watcher': ('ウォッチャー', 'The Watcher', '遠くの敵を、もっと遠くから見ている者がいる。', 'Your far enemy is watched from even farther away.'),
+ 'luster': ('ラスター', 'Luster', '明かりの下で、大きな口が開く。', 'A huge mouth opens under the light.'),
+ 'horns': ('ホーンズ', 'Horns', '角のある影が、襲撃者たちを数えている。', 'A horned shadow is counting the raiders.'),
+ 'climber': ('クライマー', 'Climber', '壁を登る音がする。蜘蛛より速い。', 'Something climbs the wall, faster than a spider.'),
+ 'goat_bad': ('バッド・ゴート', 'Goat Bad', '死者の群れの前に、髑髏の山羊が立つ。', 'A skull-faced goat stands before the dead.'),
+ 'real_2': ('スタルカー・リアル2', 'Stalker Real 2', '「ねえ」窓の外から、敵を呼ぶ声。', '"Hey." It calls your enemy from outside.'),
+ 'boiled_case': ('ボイルドマン事件', 'The Boiled Man Case', '記録映像の男が、雨の夜に立っている。', 'The man from the tape stands in the rainy night.'),
+ 'boiled': ('ボイルド・ワン', 'The Boiled One', '煮えたぎるものが、敵を見つけた。', 'Something boiling has found your enemy.'),
+ 'creator': ('創造主', 'The Creator', '真っ白な者が、敵を「なかったこと」にしに来た。', 'A pure white figure came to unmake your enemy.'),
+ 'doctor': ('ドクター・ノーウェア', 'Doctor Nowhere', '往診の時間だ。患者は敵のほうだ。', 'The doctor is in. The patient is your enemy.'),
+ 'blood': ('血の怪物', 'The Creature of Blood', 'おまえの流した血を、敵が払うことになる。', 'Your enemy will pay for the blood you lost.'),
+ 'yellow': ('黄色い怪物', 'The Yellow Creature', '昼間なのに、黄色い顔が笑っている。', 'A yellow face is grinning in broad daylight.'),
+ 'locust': ('ローカスト', 'The Locust', '羽音が空を埋める。敵より数が多い。', 'Buzzing fills the sky, more than your enemies.'),
+ 'star_eye': ('星の目', 'Star With Eye', '「見てはいけなかったのに」――敵が、だ。', '"You shouldn\'t have seen me." Your enemy did.'),
+ 'blindfolded': ('目隠しの者', 'The Blindfolded', '「必ず見つける」見えない目が、敵を向いた。', '"I will find you." Its blind face turns to your enemy.'),
+ 'wrapped': ('包まれた者', 'The Wrapped One', '黒い布が、雪の中で敵を待っている。', 'A black shroud waits for your enemy in the snow.'),
+ 'boy_bath': ('ボーイ・バス', 'Boy Bath', '水の中から、骨の手が敵の足をつかむ。', 'A bony hand grabs your enemy from the water.'),
+ 'peeker': ('ピーカー', 'The Peeker', 'おまえが隠れている間、別の誰かが敵をのぞいていた。', 'While you hid, someone else was peeking at your enemy.'),
+ 'observed': ('観察者', 'The Observer', 'ずっと見ていた。おまえを追う敵のことを。', 'It has been watching the one who hunts you.'),
+ 'crack': ('ひび割れた顔', 'The Cracked Face', '岩の割れ目に、大きな目が二つ。', 'Two big eyes in a crack in the rock.'),
+ 'grin': ('大口の笑い顔', 'The Grin', '部屋の隅で、歯だけが笑っている。', 'Teeth are grinning in the corner of the room.'),
+}
+NAMES.update({'rift_' + k: v for k, v in RIFT.items()}); KINDS += ['rift_' + k for k in RIFT]
+for k in RIFT: MAP['rift_' + k] = dict(ambient=[V('ambient.cave', .7, .5)], omen=[V('entity.enderman.stare', .5, .5)], attack=[V('entity.enderman.scream', .5)], hurt=[V('entity.enderman.hurt', .5)], death=[V('entity.enderman.death', .5)], vanish=[V('entity.enderman.teleport', .4, .6)])  # 叫び声は元MODの音を鳴らす (FriendlyHorror.sound)
 ALT = {'verity': ('おたすけ提灯', 'Helper Lantern'), 'verity_demon': ('怒れる提灯の影', 'Lantern Shadow'), 'parallel_stalker': ('裂け目の追跡者', 'Rift Stalker')}
 def lang():
     for i, code in enumerate(('ja_jp', 'en_us')):
-        L = {'itemGroup.friendlyhorror': ('味方ホラー', 'Friendly Horror')[i], 'effect.friendlyhorror.terror': ('恐怖', 'Terror')[i], 'effect.friendlyhorror.madness': ('狂気', 'Madness')[i]}
+        L = {'itemGroup.friendlyhorror': ('味方ホラー', 'Friendly Horror')[i], 'effect.friendlyhorror.terror': ('恐怖', 'Terror')[i], 'effect.friendlyhorror.madness': ('狂気', 'Madness')[i], 'scare.friendlyhorror': ('%s が、おまえの代わりにジャンプスケアを受けた。', '%s took the jumpscare for you.')[i]}
         for k, n in NAMES.items():
             both = n[i] + (' / ' + ALT[k][i] if k in ALT else '')
             L[f'entity.friendlyhorror.{k}'] = n[i]; L[f'subtitles.friendlyhorror.{k}'] = both; L[f'arrive.friendlyhorror.{k}'] = n[2 + i]; L[f'item.friendlyhorror.{k}_spawn_egg'] = both + ('のスポーンエッグ', ' Spawn Egg')[i]

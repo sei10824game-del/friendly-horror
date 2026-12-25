@@ -1206,5 +1206,2711 @@
     "volume": 1.0
    }
   ]
+ },
+ "rift_evil.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_evil",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_evil.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_evil.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_evil.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_evil.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_evil.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_goat.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_goat_evil.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_evil",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat_evil.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat_evil.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_evil.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_evil.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_evil.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_evil",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_maebi.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_maebi",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_maebi.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_maebi",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_maebi.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_maebi",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_maebi.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_maebi",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_maebi.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_maebi",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_maebi.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_maebi",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_goat_jester.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_jester",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat_jester.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat_jester.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_jester.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_jester.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_jester.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_jester.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_jester",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_jester.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_jester.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_jester.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_jester.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_jester.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_jester",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_quad.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_quad.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_quad.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_quad.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_quad.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_quad.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_quad_red.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad_red",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_quad_red.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad_red",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_quad_red.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad_red",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_quad_red.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad_red",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_quad_red.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad_red",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_quad_red.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_quad_red",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_red_light.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_red_light",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_red_light.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_red_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_red_light.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_red_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_red_light.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_red_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_red_light.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_red_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_red_light.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_red_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_spotted.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_spotted",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_spotted.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_spotted",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_spotted.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_spotted",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_spotted.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_spotted",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_spotted.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_spotted",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_spotted.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_spotted",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_just_run.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_just_run",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_just_run.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_just_run",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_just_run.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_just_run",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_just_run.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_just_run",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_just_run.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_just_run",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_just_run.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_just_run",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_screamer.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_screamer",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_screamer.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_screamer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_screamer.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_screamer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_screamer.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_screamer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_screamer.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_screamer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_screamer.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_screamer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_hello.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_hello",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_hello.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_hello",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_hello.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_hello",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_hello.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_hello",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_hello.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_hello",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_hello.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_hello",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_shy_guy.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_shy_guy",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_shy_guy.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_shy_guy",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_shy_guy.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_shy_guy",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_shy_guy.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_shy_guy",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_shy_guy.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_shy_guy",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_shy_guy.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_shy_guy",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_unknown.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_unknown",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_unknown.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_unknown",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_unknown.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_unknown",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_unknown.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_unknown",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_unknown.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_unknown",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_unknown.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_unknown",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_anxiety.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_anxiety",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_anxiety.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_anxiety",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_anxiety.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_anxiety",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_anxiety.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_anxiety",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_anxiety.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_anxiety",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_anxiety.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_anxiety",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_our_fun.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_our_fun",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_our_fun.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_our_fun",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_our_fun.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_our_fun",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_our_fun.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_our_fun",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_our_fun.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_our_fun",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_our_fun.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_our_fun",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_tortura.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_tortura",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_tortura.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_tortura",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_tortura.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_tortura",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_tortura.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_tortura",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_tortura.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_tortura",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_tortura.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_tortura",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_like_life.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_like_life",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_like_life.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_like_life",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_like_life.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_like_life",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_like_life.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_like_life",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_like_life.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_like_life",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_like_life.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_like_life",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_light.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_light",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_light.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_light.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_light.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_light.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_light.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_light",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_watcher.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_watcher",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_watcher.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_watcher",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_watcher.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_watcher",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_watcher.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_watcher",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_watcher.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_watcher",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_watcher.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_watcher",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_luster.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_luster",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_luster.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_luster",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_luster.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_luster",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_luster.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_luster",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_luster.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_luster",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_luster.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_luster",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_horns.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_horns",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_horns.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_horns",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_horns.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_horns",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_horns.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_horns",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_horns.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_horns",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_horns.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_horns",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_climber.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_climber",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_climber.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_climber",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_climber.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_climber",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_climber.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_climber",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_climber.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_climber",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_climber.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_climber",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_goat_bad.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_bad",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat_bad.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_bad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_goat_bad.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_bad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_bad.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_bad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_bad.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_bad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_goat_bad.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_goat_bad",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_real_2.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_real_2",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_real_2.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_real_2",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_real_2.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_real_2",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_real_2.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_real_2",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_real_2.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_real_2",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_real_2.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_real_2",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_boiled_case.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled_case",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_boiled_case.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled_case",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_boiled_case.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled_case",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boiled_case.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled_case",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boiled_case.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled_case",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boiled_case.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled_case",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_boiled.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_boiled.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_boiled.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boiled.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boiled.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boiled.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_boiled",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_creator.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_creator",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_creator.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_creator",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_creator.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_creator",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_creator.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_creator",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_creator.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_creator",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_creator.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_creator",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_doctor.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_doctor",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_doctor.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_doctor",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_doctor.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_doctor",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_doctor.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_doctor",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_doctor.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_doctor",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_doctor.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_doctor",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_blood.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_blood",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_blood.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_blood",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_blood.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_blood",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_blood.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_blood",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_blood.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_blood",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_blood.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_blood",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_yellow.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_yellow",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_yellow.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_yellow",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_yellow.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_yellow",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_yellow.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_yellow",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_yellow.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_yellow",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_yellow.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_yellow",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_locust.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_locust",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_locust.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_locust",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_locust.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_locust",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_locust.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_locust",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_locust.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_locust",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_locust.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_locust",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_star_eye.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_star_eye",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_star_eye.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_star_eye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_star_eye.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_star_eye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_star_eye.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_star_eye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_star_eye.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_star_eye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_star_eye.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_star_eye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_blindfolded.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_blindfolded",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_blindfolded.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_blindfolded",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_blindfolded.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_blindfolded",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_blindfolded.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_blindfolded",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_blindfolded.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_blindfolded",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_blindfolded.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_blindfolded",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_wrapped.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_wrapped",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_wrapped.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_wrapped",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_wrapped.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_wrapped",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_wrapped.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_wrapped",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_wrapped.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_wrapped",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_wrapped.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_wrapped",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_boy_bath.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_boy_bath",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_boy_bath.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_boy_bath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_boy_bath.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_boy_bath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boy_bath.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_boy_bath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boy_bath.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_boy_bath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_boy_bath.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_boy_bath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_peeker.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_peeker",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_peeker.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_peeker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_peeker.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_peeker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_peeker.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_peeker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_peeker.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_peeker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_peeker.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_peeker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_observed.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_observed",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_observed.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_observed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_observed.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_observed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_observed.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_observed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_observed.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_observed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_observed.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_observed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_crack.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_crack",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_crack.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_crack",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_crack.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_crack",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_crack.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_crack",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_crack.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_crack",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_crack.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_crack",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rift_grin.ambient": {
+  "subtitle": "subtitles.friendlyhorror.rift_grin",
+  "sounds": [
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_grin.omen": {
+  "subtitle": "subtitles.friendlyhorror.rift_grin",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "rift_grin.attack": {
+  "subtitle": "subtitles.friendlyhorror.rift_grin",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_grin.hurt": {
+  "subtitle": "subtitles.friendlyhorror.rift_grin",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_grin.death": {
+  "subtitle": "subtitles.friendlyhorror.rift_grin",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "rift_grin.vanish": {
+  "subtitle": "subtitles.friendlyhorror.rift_grin",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.teleport",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
  }
 }
