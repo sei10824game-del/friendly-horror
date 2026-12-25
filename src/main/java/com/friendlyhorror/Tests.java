@@ -48,12 +48,19 @@ public class Tests {
     /** 試験場は地下にあるので、屋外の条件を試す時は頭上に縦穴を開ける。 */
     private static void openSky(GameTestHelper h, Player p) { for (int y = h.getLevel().getMaxBuildHeight() - 1; y > p.getEyeY(); y--) { BlockPos b = new BlockPos(p.getBlockX(), y, p.getBlockZ()); if (!h.getLevel().isEmptyBlock(b)) h.getLevel().setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); } }
 
+    /** 試験サーバーは全速で時間を進めるので、試験場の読み込みが終わるまで少し休む。そうしないと、読み込み前に制限時間が過ぎる。 */
+    private static void waitForChunks(net.minecraftforge.event.TickEvent.LevelTickEvent e) {
+        if (e.phase == net.minecraftforge.event.TickEvent.Phase.END && e.level instanceof net.minecraft.server.level.ServerLevel l && l.getForcedChunks().longStream().anyMatch(c -> !l.areEntitiesLoaded(c)))
+            java.util.concurrent.locks.LockSupport.parkNanos(20_000_000);
+    }
+
     /** 全種類・全攻撃: 敵に効き目があり、村人は無傷、最後まで動いて止まる。 */
     @GameTestGenerator
     public static List<TestFunction> attacks() {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Tests::waitForChunks);
         List<TestFunction> out = new ArrayList<>();
         for (Kind k : Kind.all()) for (Attack a : k.attacks)
-            out.add(new TestFunction("attacks_" + k.id, k.id + "." + a.id(), FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 160, 0, true, h -> attack(h, k, a)));
+            out.add(new TestFunction("attacks_" + k.id, k.id + "." + a.id(), FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 160, 20, true, h -> attack(h, k, a)));
         return out;
     }
     private static void attack(GameTestHelper h, Kind k, Attack a) {
@@ -75,7 +82,7 @@ public class Tests {
     @GameTestGenerator
     public static List<TestFunction> fights() {
         List<TestFunction> out = new ArrayList<>();
-        for (Kind k : Kind.all()) out.add(new TestFunction("fights_" + k.id, "fight." + k.id, FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 900, 0, true, h -> {
+        for (Kind k : Kind.all()) out.add(new TestFunction("fights_" + k.id, "fight." + k.id, FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 900, 20, true, h -> {
             HorrorAlly s = ally(h, k, 4, 4); Husk t = h.spawn(EntityType.HUSK, new Vec3(11, 2, 11)); t.setBaby(false);
             h.succeedWhen(() -> { h.assertTrue(!t.isAlive(), "まだ倒していない"); s.discard(); });
         }));
@@ -83,21 +90,21 @@ public class Tests {
     }
 
     /** 普通の敵は、味方ホラーを自分から狙う。 */
-    @GameTest(template = ARENA, timeoutTicks = 200, batch = "one01")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 200, batch = "one01")
     public static void hostilesTargetAllies(GameTestHelper h) { sweep(h);
         HorrorAlly s = ally(h, Kind.HEROBRINE, 4, 4); s.setNoAi(true); Mob z = h.spawn(EntityType.HUSK, new Vec3(10, 2, 10)), k = h.spawn(EntityType.PILLAGER, new Vec3(12, 2, 4));
         h.succeedWhen(() -> h.assertTrue(z.getTarget() == s && k.getTarget() == s, "狙っていない"));
     }
 
     /** 一撃の上限: 倍率を上げても、満タンの敵は1発では倒れない。 */
-    @GameTest(template = ARENA, batch = "one02")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one02")
     public static void noOneShot(GameTestHelper h) { sweep(h);
         HorrorAlly s = ally(h, Kind.GIANT_ALEX, 4, 4); s.setNoAi(true); Husk t = dummy(h, 8, 8, 20);
         Moves.hit(s, t, 9999, 0); h.assertTrue(t.isAlive() && t.getHealth() < 20, "体力 " + t.getHealth()); h.succeed();
     }
 
     /** 味方ホラーも普通に倒れる。味方同士とプレイヤーの誤爆では傷つかない。 */
-    @GameTest(template = ARENA, batch = "one03")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one03")
     public static void alliesAreMortal(GameTestHelper h) { sweep(h);
         HorrorAlly a = ally(h, Kind.NULL_ENTITY, 4, 4), b = ally(h, Kind.GOATMAN, 8, 4); a.setNoAi(true); b.setNoAi(true); Player p = player(h, 6, 6); Husk z = dummy(h, 10, 10, 20);
         a.hurt(a.damageSources().mobAttack(b), 10); a.hurt(a.damageSources().playerAttack(p), 10); h.assertTrue(a.getHealth() == a.getMaxHealth(), "味方の攻撃が当たった");
@@ -105,7 +112,7 @@ public class Tests {
     }
 
     /** プレイヤー・村人・なついた動物・怒っていない中立モブは敵とみなさない。 */
-    @GameTest(template = ARENA, batch = "one04")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one04")
     public static void onlyFoes(GameTestHelper h) { sweep(h);
         HorrorAlly s = ally(h, Kind.KUCHISAKE, 4, 4); s.setNoAi(true); Player p = player(h, 6, 6);
         Mob golem = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(8, 2, 8)), pig = h.spawnWithNoFreeWill(EntityType.ZOMBIFIED_PIGLIN, new Vec3(10, 2, 8)), vil = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(10, 2, 4));
@@ -114,7 +121,7 @@ public class Tests {
     }
 
     /** 恐怖: 敵は標的を失う。効き目が切れてもすぐには掛け直せない。 */
-    @GameTest(template = ARENA, timeoutTicks = 200, batch = "one05")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 200, batch = "one05")
     public static void terrorBreaksWill(GameTestHelper h) { sweep(h);
         HorrorAlly s = ally(h, Kind.NULL_ENTITY, 4, 4); s.setNoAi(true); Mob z = h.spawn(EntityType.HUSK, new Vec3(8, 2, 8)); z.setTarget(s); float hp = z.getHealth(); Moves.terror(s, z, 60);
         h.runAfterDelay(50, () -> { h.assertTrue(z.getTarget() == null, "まだ狙っている"); h.assertTrue(z.getHealth() == hp, "震えで傷ついた"); });
@@ -122,7 +129,7 @@ public class Tests {
     }
 
     /** 狂気: 敵同士が争う。 */
-    @GameTest(template = ARENA, timeoutTicks = 300, batch = "one06")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 300, batch = "one06")
     public static void madnessTurnsFoes(GameTestHelper h) { sweep(h);
         Mob a = h.spawn(EntityType.HUSK, new Vec3(5, 2, 5)), b = h.spawn(EntityType.HUSK, new Vec3(8, 2, 8)); a.addEffect(new MobEffectInstance(FriendlyHorror.MADNESS.get(), 280));
         h.succeedWhen(() -> h.assertTrue(b.getHealth() < b.getMaxHealth(), "争っていない"));
@@ -131,23 +138,23 @@ public class Tests {
     // ---------------------------------------------------------------- 出現条件
     private static void came(GameTestHelper h, Player p, Kind k) {
         List<HorrorAlly> l = h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14), a -> a.kind == k && p.getUUID().equals(a.ownerId()));
-        h.assertTrue(l.size() == 1, k.id + " が " + l.size() + "体"); l.forEach(HorrorAlly::discard);
+        h.assertTrue(l.size() == 1, k.id + " が " + l.size() + "体 登場処理=" + p.getPersistentData().contains("fh_" + k.id) + " 読込済=" + h.getLevel().areEntitiesLoaded(p.chunkPosition().toLong()) + " 体力=" + p.getHealth()); l.forEach(HorrorAlly::discard);
     }
     private static void hurtBy(Player p, Mob m, float n) { p.invulnerableTime = 0; p.hurt(p.damageSources().mobAttack(m), n); }
 
-    @GameTest(template = ARENA, batch = "one07")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one07")
     public static void herobrineComesNearDeath(GameTestHelper h) { sweep(h);
         Player p = player(h, 8, 8); Husk z = dummy(h, 8, 11, 20); hurtBy(p, z, 5); h.assertTrue(h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14)).isEmpty(), "まだ早い");
         p.setHealth(7); hurtBy(p, z, 2); came(h, p, Kind.HEROBRINE); h.succeed();
     }
-    @GameTest(template = ARENA, batch = "one08")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one08")
     public static void verityComesWhenBackstabbed(GameTestHelper h) { sweep(h); Player p = player(h, 8, 8); hurtBy(p, dummy(h, 8, 5, 20), 1); came(h, p, Kind.VERITY); h.succeed(); }
-    @GameTest(template = ARENA, batch = "one09")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one09")
     public static void goatmanAndHachishakuComeForTheWeak(GameTestHelper h) { sweep(h);
         ServerPlayer p = join(h, 3, 3); try { Husk z = dummy(h, 8, 11, 20); Mob v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(8, 2, 8)), c = h.spawnWithNoFreeWill(EntityType.COW, new Vec3(10, 2, 8)); c.setBaby(true);
         v.hurt(v.damageSources().mobAttack(z), 1); came(h, p, Kind.GOATMAN); p.getPersistentData().remove("fh_any"); c.hurt(c.damageSources().mobAttack(z), 1); came(h, p, Kind.HACHISHAKU); h.succeed(); } finally { quit(p); }
     }
-    @GameTest(template = ARENA, batch = "one10")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one10")
     public static void situationsBringDifferentKinds(GameTestHelper h) { sweep(h);
         {
         Player p = player(h, 8, 8); openSky(h, p); List<Mob> foes = new ArrayList<>(); for (int i = 0; i < 6; i++) { Husk z = dummy(h, 3 + i * 2, 12, 20); z.setTarget(p); foes.add(z); }
@@ -163,7 +170,7 @@ public class Tests {
         Events.check(p, false); h.assertTrue(h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14)).isEmpty(), "待ち時間を無視して出た"); h.succeed(); }
     }
     /** 実際のサーバープレイヤーでしか起きない条件: 連続撃破・敵がいて眠れない・夜の群れ・暗い地下。 */
-    @GameTest(template = ARENA, batch = "one11")
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one11")
     public static void serverPlayerSituations(GameTestHelper h) { sweep(h);
         { var l = h.getLevel(); var p = join(h, 8, 8); openSky(h, p);
         try {
@@ -178,7 +185,7 @@ public class Tests {
     }
 
     /** ベリティは傷つくと変身し、敵がいなくなると戻る。 */
-    @GameTest(template = ARENA, timeoutTicks = 500, batch = "one12")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 500, batch = "one12")
     public static void verityTransformsAndCalmsDown(GameTestHelper h) { sweep(h);
         HorrorAlly v = ally(h, Kind.VERITY, 5, 5); Husk z = dummy(h, 11, 11, 300); v.setHealth(20); boolean[] turned = {false};
         h.succeedWhen(() -> {
@@ -188,7 +195,7 @@ public class Tests {
         });
     }
     /** ベリティは、傷ついた守る相手を戦いの最中に自分から回復する。 */
-    @GameTest(template = ARENA, timeoutTicks = 400, batch = "heal")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 400, batch = "heal")
     public static void verityHealsWard(GameTestHelper h) {
         sweep(h); ServerPlayer p = join(h, 4, 4); p.setHealth(12); p.getFoodData().setFoodLevel(10); // 満腹による自然回復は止める
         var a = FriendlyHorror.TYPES.get(Kind.VERITY).get().create(h.getLevel()); Vec3 v = h.absoluteVec(new Vec3(6, 2, 6)); a.moveTo(v.x, v.y, v.z, 0, 0); Husk z = dummy(h, 11, 11, 400); a.arrive(p, z); h.getLevel().addFreshEntity(a);
@@ -196,7 +203,7 @@ public class Tests {
         h.succeedWhen(() -> { h.assertTrue(p.getHealth() >= 14, "体力 " + p.getHealth()); quit(p); });
     }
     /** ボスにも攻撃が通り、つかんだり投げたりはできない。 */
-    @GameTest(template = ARENA, timeoutTicks = 200, batch = "boss")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 200, batch = "boss")
     public static void bossesCanBeHurt(GameTestHelper h) {
         sweep(h); HorrorAlly s = ally(h, Kind.GOATMAN, 4, 4); s.setNoAi(true);
         for (EntityType<? extends Mob> t : List.of(EntityType.ENDER_DRAGON, EntityType.WITHER, EntityType.WARDEN)) {
@@ -207,19 +214,19 @@ public class Tests {
     }
 
     /** 戦いが終わったら立ち去る。 */
-    @GameTest(template = ARENA, timeoutTicks = 900, batch = "one13")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 900, batch = "one13")
     public static void leavesWhenDone(GameTestHelper h) { sweep(h); HorrorAlly a = ally(h, Kind.TEKETEKE, 8, 8); h.succeedWhen(() -> h.assertTrue(a.isRemoved(), "まだ居る")); }
 
     // ---------------------------------------------------------------- 他MODのホラーへの対処
     /** 無敵の敵と、当てても傷つかない敵は、引き寄せて必ず倒す。 */
-    @GameTest(template = ARENA, timeoutTicks = 500, batch = "doom1")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 500, batch = "doom1")
     public static void invulnerableFoesAreKilled(GameTestHelper h) { sweep(h);
         Husk a = dummy(h, 12, 12, 100), b = dummy(h, 12, 4, 100); a.setInvulnerable(true); b.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 9999, 4));
         HorrorAlly s = ally(h, Kind.HEROBRINE, 4, 8);
         h.succeedWhen(() -> { h.assertTrue(a.isRemoved(), "無敵の敵が残っている"); h.assertTrue(b.isRemoved() || b.isDeadOrDying(), "傷つかない敵が残っている " + b.getPersistentData().getInt("fh_immune")); s.discard(); });
     }
     /** 普通の敵やバニラのボスは、確定キルの対象にならない。 */
-    @GameTest(template = ARENA, timeoutTicks = 100, batch = "doom2")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 100, batch = "doom2")
     public static void ordinaryFoesAreNotDoomed(GameTestHelper h) { sweep(h);
         HorrorAlly s = ally(h, Kind.GOATMAN, 4, 4); s.setNoAi(true);
         for (EntityType<? extends Mob> t : List.of(EntityType.HUSK, EntityType.CREEPER, EntityType.WITHER, EntityType.WARDEN, EntityType.SHULKER, EntityType.ENDER_DRAGON)) {
@@ -229,14 +236,14 @@ public class Tests {
         h.succeed();
     }
     /** 生物でないホラーも、目の前へ引きずり出して消す。村人や普通の乗り物は無事。 */
-    @GameTest(template = ARENA, timeoutTicks = 300, batch = "doom3")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 300, batch = "doom3")
     public static void nonLivingHorrorIsErased(GameTestHelper h) { sweep(h);
         Foes.HORROR.put(EntityType.BOAT, true); var boat = h.spawn(EntityType.BOAT, new Vec3(12, 2, 12)); var cart = h.spawn(EntityType.MINECART, new Vec3(12, 2, 4)); Mob v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(8, 2, 12));
         HorrorAlly s = ally(h, Kind.NULL_ENTITY, 4, 8); double[] near = {99}; h.onEachTick(() -> { if (!boat.isRemoved()) near[0] = Math.min(near[0], boat.distanceTo(s)); });
         h.succeedWhen(() -> { h.assertTrue(boat.isRemoved(), "残っている"); Foes.HORROR.remove(EntityType.BOAT); h.assertTrue(near[0] < 3, "引き寄せていない " + near[0]); h.assertTrue(!cart.isRemoved() && v.isAlive(), "無関係の物を消した"); cart.discard(); s.discard(); });
     }
     /** 敵対モブとして作られていなくても、ホラーと分かる種類と、こちら側を傷つけたモブは敵。 */
-    @GameTest(template = ARENA, timeoutTicks = 100, batch = "doom4")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 100, batch = "doom4")
     public static void unusualFoesAreRecognised(GameTestHelper h) { sweep(h);
         Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new Vec3(8, 2, 8)), cow = h.spawnWithNoFreeWill(EntityType.COW, new Vec3(10, 2, 8)), v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(6, 2, 8));
         h.assertTrue(!HorrorAlly.isHostile(pig) && !HorrorAlly.isHostile(cow), "ただの動物を敵とみなした");
@@ -244,7 +251,7 @@ public class Tests {
         v.hurt(v.damageSources().mobAttack(cow), 1); h.assertTrue(HorrorAlly.isHostile(cow), "村人を襲ったのに敵とみなさない"); h.succeed();
     }
     /** 画面を奪うジャンプスケア: カメラ指示は届かず、味方が身代わりになり、プレイヤーは死なず、犯人は消える。監視カメラなどは邪魔しない。 */
-    @GameTest(template = ARENA, timeoutTicks = 400, batch = "scare")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 400, batch = "scare")
     public static void jumpscareIsTaken(GameTestHelper h) { sweep(h); ServerPlayer p = join(h, 4, 4); p.setHealth(20);
         var out = ((io.netty.channel.embedded.EmbeddedChannel) p.connection.connection.channel()).outboundMessages(); java.util.function.BooleanSupplier cam = () -> out.stream().anyMatch(m -> m instanceof net.minecraft.network.protocol.game.ClientboundSetCameraPacket);
         var boat = h.spawn(EntityType.BOAT, new Vec3(6, 2, 4)); HorrorAlly a = ally(h, Kind.HACHISHAKU, 11, 11); float hp = a.getHealth(); out.clear();
@@ -254,7 +261,7 @@ public class Tests {
         h.runAfterDelay(110, () -> { Foes.HORROR.remove(EntityType.BOAT); boolean gone = boat.isRemoved(); quit(p); h.assertTrue(gone, "犯人が残っている"); h.assertTrue(a.isAlive() && a.getHealth() < hp, "身代わりの傷 " + a.getHealth()); a.discard(); h.succeed(); });
     }
     /** 隠れながら付いて来る: 見つめられたら姿を消し、普段はプレイヤーの視界に入らない。 */
-    @GameTest(template = ARENA, timeoutTicks = 700, batch = "lurk")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 700, batch = "lurk")
     public static void lurksOutOfSight(GameTestHelper h) { sweep(h); ServerPlayer p = join(h, 8, 8);
         for (int[] q : new int[][]{{2, 2}, {13, 3}, {3, 13}, {13, 13}, {8, 1}, {1, 8}}) for (int y = 1; y < 5; y++) h.setBlock(new BlockPos(q[0], y + 1, q[1]), net.minecraft.world.level.block.Blocks.OAK_LOG);
         HorrorAlly a = ally(h, Kind.HEROBRINE, 11, 8); a.arrive(p, null); int[] seen = {0, 0}; Vec3[] at = {null};
@@ -263,7 +270,7 @@ public class Tests {
         h.runAfterDelay(340, () -> { double moved = a.position().distanceTo(at[0]); boolean alive = !a.isRemoved(); quit(p); a.discard(); h.assertTrue(alive, "居なくなった"); h.assertTrue(seen[0] < seen[1] / 3, "見え過ぎ " + seen[0] + "/" + seen[1]); h.assertTrue(moved > 2, "見つめられても消えない " + moved); h.succeed(); });
     }
     /** 元MODから借りる怪物は、状況に応じていろいろな種類が来る(元MODがある時だけ)。 */
-    @GameTest(template = ARENA, timeoutTicks = 100, batch = "rifts")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 100, batch = "rifts")
     public static void borrowedKindsAnswerSituations(GameTestHelper h) { sweep(h); List<Kind> all = Kind.all().stream().filter(k -> k.rift != null).toList(); if (all.isEmpty()) { h.succeed(); return; }
         var l = h.getLevel(); ServerPlayer p = join(h, 8, 8); java.util.Set<Kind> came = new java.util.HashSet<>();
         try {

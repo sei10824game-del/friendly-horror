@@ -236,6 +236,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
             Vec3 chest = q.add(0, 1.2, 0), side = q.subtract(p.position()).multiply(1, 0, 1).normalize().yRot(Mth.HALF_PI).scale(.9);
             boolean hidden = !open(eye, chest), l = open(eye, chest.add(side)), r = open(eye, chest.subtract(side));
             double s = random.nextDouble() + (hidden && (l || r) ? 4 : hidden ? 1 : 0) + (15 - level().getMaxLocalRawBrightness(BlockPos.containing(q))) / 15.;
+            if (!level().getEntitiesOfClass(HorrorAlly.class, AABB.ofSize(q, 8, 6, 8), a -> a != this).isEmpty()) s -= 3; // 同じ物陰に固まらない
             if (s > top) { top = s; best = q; lean = !hidden ? 0 : l ? 1 : r ? 2 : 0; }
         }
         return best;
