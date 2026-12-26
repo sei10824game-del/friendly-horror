@@ -35,12 +35,13 @@ public final class Moves {
         if (!HorrorAlly.isHostile(t) || !t.isAlive()) return;
         float d = Math.min((float) (dmg * FriendlyHorror.DAMAGE.get()), Math.max(2, t.getMaxHealth() * MAX_HIT_RATIO));
         if (s.ward() != null) t.setLastHurtByPlayer(s.ward()); // 経験値とレアドロップを守った相手に渡す
-        t.invulnerableTime = 0; float before = t.getHealth() + t.getAbsorptionAmount();
+        t.invulnerableTime = 0; Vec3 still = t.getDeltaMovement(); float before = t.getHealth() + t.getAbsorptionAmount();
         boolean ok = d > 0 && (t instanceof EnderDragon g ? g.hurt(g.head, s.damageSources().explosion(s, s), d) : t.hurt(s.damageSources().mobAttack(s), d)); // ドラゴンは爆発扱いでないとモブの攻撃を受け付けない
         if (d > 0 && t.isAlive()) { // 何度当てても減らない敵は「傷つかない敵」とみなす → HorrorAlly の確定キル
             if (t.getHealth() + t.getAbsorptionAmount() < before) t.getPersistentData().remove("fh_immune");
             else if (!Foes.shielded(t)) t.getPersistentData().putInt("fh_immune", t.getPersistentData().getInt("fh_immune") + 1);
         }
+        if (ok && kb <= 0) t.setDeltaMovement(still); // バニラは必ず少し押し戻す。連続技の途中で相手が離れて空振りに見えるのを防ぐ
         if (ok && kb > 0) t.knockback(kb, s.getX() - t.getX(), s.getZ() - t.getZ());
     }
     static List<LivingEntity> foes(HorrorAlly s, Vec3 c, double r) {

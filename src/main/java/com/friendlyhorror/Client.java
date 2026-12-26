@@ -194,9 +194,11 @@ public final class Client {
         }
         /** 平たい板で出来た元MODの怪物は、元MODと同じく常に見る人の方を向かせる。 */
         @Override protected void applyRotations(HorrorAlly a, PoseStack ps, float age, float yaw, float pt) {
-            boolean flat = flat() && a.deathTime == 0; Vector3f u = carried(a, pt, headless()); ps.translate(u.x, u.y, u.z);
+            boolean flat = flat(); Vector3f u = carried(a, pt, headless()); ps.translate(u.x, u.y, u.z);
             super.applyRotations(a, ps, age, flat ? Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() + 180 + (kind.rift != null && kind.rift.side() ? 90 : 0) : yaw, pt);
         }
+        @Override protected float getDeathMaxRotation(HorrorAlly a) { return 0; } // 倒れ方は種類ごとの fall で見せる
+        @Override public int getPackedOverlay(HorrorAlly a, float u, float pt) { return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(a.hurtTime > 0)); }
         @Override public Color getRenderColor(HorrorAlly a, float pt, int light) { return kind == Kind.GREEN_STEVE ? Color.ofOpaque(0x58e058) : kind == Kind.VERITY && look.original ? Color.ofOpaque(0xffe23c) : Color.WHITE; }
         @Override public void renderCubesOfBone(PoseStack ps, GeoBone b, VertexConsumer v, int light, int overlay, float r, float g, float bl, float al) {
             if (!look.original || kind.donor().equals("twixxel")) { super.renderCubesOfBone(ps, b, v, light, overlay, r, g, bl, al); return; }

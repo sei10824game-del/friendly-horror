@@ -361,5 +361,5 @@ final class ExtraMoves {
             default -> List.of();
         };
     }
-    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id)).flatMap(List::stream).toList(); }
+    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id), CounterMoves.of(id)).flatMap(List::stream).toList(); }
 }

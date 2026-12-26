@@ -1,7 +1,7 @@
 """全モーションの生成。姿勢は (前後pitch, ひねりyaw, 開きroll)。腕脚は pitch が負で前へ上がる。
    ここの打撃時刻(秒)は Kind.java の hits(tick/20) と対応させている。"""
 import json, math, os, re
-import extra, known, cruel
+import extra, known, cruel, life
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../src/main/resources/assets/friendlyhorror/animations')
 STD = {k: k for k in ('root body head jaw ra rf rh la lf lh rl rs ll ls mask sciss blade_a blade_b sickle hat skirt t1 t2 b1 tongue block').split()}
 CAVE = dict(root='base', hip='lowerbody', body='upperbody', neck='neck', head='head', jaw='jaw', ra='rightupperarm', rf='rightlowerarm', rh='righthand', la='leftupperarm', lf='leftlowerarm', lh='lefthand', rl='upperrightleg', rs='lowerrightleg', ll='upperleftleg', ls='lowerleftleg')
@@ -56,7 +56,7 @@ class Rig:
         for n, d in (('peek_l', 1), ('peek_r', -1)):
             if n not in s.an: s.add(n, 3.2, [S(0, root_pos=(-5 * d, 0, 0), root=(0, 0, 13 * d), head=(4, 0, -26 * d), body=(4, 0, 4 * d), **{'la' if d < 0 else 'ra': (-64, 0, 0), 'lf' if d < 0 else 'rf': (-40, 0, 0)}), S(1.1, root_pos=(-7 * d, 0, 0), root=(0, 0, 17 * d), head=(6, 0, -34 * d), body=(6, 0, 4 * d), **{'la' if d < 0 else 'ra': (-68, 0, 0), 'lf' if d < 0 else 'rf': (-46, 0, 0)}), S(2.7, root_pos=(-7 * d, 0, 0), root=(0, 0, 17 * d), head=(10, 0, -20 * d), body=(6, 0, 4 * d), **{'la' if d < 0 else 'ra': (-68, 0, 0), 'lf' if d < 0 else 'rf': (-46, 0, 0)})], loop=True)
     def save(s):
-        s.shared(); j = scares().get(s.name); s.add(*j) if j else None; [s.add(*e) for e in extra.EX.get(s.name, lambda: [])() + cruel.CR.get(s.name, lambda: [])()]
+        s.shared(); j = scares().get(s.name); s.add(*j) if j else None; [s.add(*e) for e in extra.EX.get(s.name, lambda: [])() + cruel.CR.get(s.name, lambda: [])()]; life.add_all(s)
         if s.name == 'white_enderman': [v['bones'].setdefault('block', {'scale': [0, 0, 0]}) for v in s.an.values()]   # 投げる時以外、ブロックは持たない
         os.makedirs(OUT, exist_ok=True); json.dump({'format_version': '1.8.0', 'animations': s.an}, open(f'{OUT}/{s.name}.animation.json', 'w'), separators=(',', ':'))
     # --- 移動 ---
@@ -379,7 +379,7 @@ def flat(r, H, n):
      'long_arm': (1.3, [F(.3, dict(ra=(0, 0, 30), ra_scl=(1, .7, 1)), T(-10)), G(.6, dict(ra=(0, 0, 84), ra_scl=(1.1, 2.0, 1), rf=(0, 0, 0)), T(8), Z(1.1), H_(-10)), F(.75, dict(ra=(0, 0, 70), ra_scl=(1, 1, 1)), T(-6)), G(.9, dict(ra=(0, 0, -20), ra_scl=(1, 1, 1)), Z(1.25), T(6))]),
      'giant_bite': (1.8, [F(.5, Z(1.1, .8), H_(18, 1.2)), F(.75, Z(1.7, 2.0), P(0, -H * .3), H_(0, 1.3, 1.5)), G(.9, Z(2.0, 1.2), P(0, -H * .25), H_(0, 1.4, .9)), F(1.0, Z(1.9, 1.6), P(0, -H * .3), H_(0, 1.4, 1.3)), G(1.1, Z(2.0, 1.2), P(0, -H * .25), H_(0, 1.4, .9)), F(1.4, Z(1.3), P(0, 0))]),
     }
-    return {**ATT, **extra.flat_more(H, A, Z, T, H_, P, leg, F, G, alt, pop)}
+    return {**ATT, **extra.flat_more(H, A, Z, T, H_, P, leg, F, G, alt, pop), **life.flat(r, H, n, A, Z, T, H_, P, F, G, alt)}
 def rifts():
     """追加種の一覧は Kind.java が正。そこに書かれた技だけを作る。"""
     src = open(f'{HERE}/../src/main/java/com/friendlyhorror/Kind.java', encoding='utf-8').read()

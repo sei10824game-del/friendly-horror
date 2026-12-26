@@ -56,10 +56,14 @@ public class Tests {
             java.util.concurrent.locks.LockSupport.parkNanos(20_000_000);
     }
 
+    /** 試験場は自然の地形の中に掘られるので、天井の砂利が崩れて村人が埋まることがある。攻撃とは無関係なので、落ちる前に消す。 */
+    private static void noCaveIn(net.minecraftforge.event.entity.EntityJoinLevelEvent e) { if (e.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity) e.setCanceled(true); }
+
     /** 全種類・全攻撃: 敵に効き目があり、村人は無傷、最後まで動いて止まる。 */
     @GameTestGenerator
     public static List<TestFunction> attacks() {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Tests::waitForChunks);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Tests::noCaveIn);
         List<TestFunction> out = new ArrayList<>();
         for (Kind k : Kind.all()) for (Attack a : k.attacks)
             out.add(new TestFunction("attacks_" + k.id, k.id + "." + a.id(), FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 160, 20, true, h -> attack(h, k, a)));
@@ -83,6 +87,22 @@ public class Tests {
             h.assertTrue(top[0] < 6 || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0]);
             s.discard(); t.discard(); v.discard(); h.succeed();
         });
+    }
+
+    /** 殴られた直後だけ反撃技が使え、たまにかわすが、かわし続けはしない。倒した後は見せつけ、倒れる時は倒れきってから消える。 */
+    @GameTest(template = ARENA, batch = "manners", timeoutTicks = 200)
+    public static void strikesBackAndDies(GameTestHelper h) { sweep(h);
+        HorrorAlly s = ally(h, Kind.HEROBRINE, 8, 8); Husk z = dummy(h, 8, 10, 60), other = dummy(h, 11, 8, 60); Attack back = s.kind.attacks.stream().filter(a -> CounterMoves.IDS.contains(a.id())).findFirst().orElseThrow();
+        h.assertTrue(!back.when().test(s), "殴られていないのに反撃できる");
+        h.runAfterDelay(30, () -> {
+            s.setNoAi(true); s.setTarget(z); int hits = 0;
+            for (int i = 0; i < 20; i++) { s.invulnerableTime = 0; float hp = s.getHealth(); s.hurt(s.damageSources().mobAttack(z), 1); if (s.getHealth() < hp) hits++; }
+            h.assertTrue(hits >= 19, "かわしすぎ 命中" + hits + "/20"); h.assertTrue(back.when().test(s), "殴られたのに反撃できない");
+            s.setNoAi(false); Moves.hit(s, z, 36, 0); Moves.hit(s, z, 36, 0); h.assertTrue(!z.isAlive(), "倒せていない");
+        });
+        boolean[] awe = {false}; h.onEachTick(() -> awe[0] |= other.hasEffect(FriendlyHorror.TERROR.get()));
+        h.runAfterDelay(110, () -> { h.assertTrue(awe[0], "倒したのを見ていた敵が怯えていない"); other.discard(); s.invulnerableTime = 0; s.setTarget(null); s.hurt(s.damageSources().magic(), 9999); h.assertTrue(s.isDeadOrDying(), "倒れない"); });
+        h.runAfterDelay(135, () -> h.assertTrue(!s.isRemoved(), "倒れきる前に消えた")); h.runAfterDelay(160, () -> { h.assertTrue(s.isRemoved(), "倒れたまま残った"); h.succeed(); });
     }
 
     /** 全種類が、人の手を借りずに自分で敵を見つけて倒す。 */

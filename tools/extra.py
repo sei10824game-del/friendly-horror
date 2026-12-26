@@ -3,10 +3,11 @@ import json, math, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 JAVA = open(f'{HERE}/../src/main/java/com/friendlyhorror/ExtraMoves.java', encoding='utf-8').read()
 CRUEL = open(f'{HERE}/../src/main/java/com/friendlyhorror/CruelMoves.java', encoding='utf-8').read()
+COUNTER = open(f'{HERE}/../src/main/java/com/friendlyhorror/CounterMoves.java', encoding='utf-8').read()
 # 技の長さと打撃時刻は Java が正。ここへ書き写さず読み取る
-HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL)}
+HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel|riposte)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL + COUNTER)}
 MORE = {}
-for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA + CRUEL): MORE.setdefault(m[1], []).extend(x.strip().lower() for x in m[2].split(','))
+for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA + CRUEL + COUNTER): MORE.setdefault(m[1], []).extend(x.strip().lower() for x in m[2].split(','))
 K = lambda k: k.replace('_pos', '.position').replace('_scl', '.scale')
 Z0 = lambda k: (1, 1, 1) if k.endswith('_scl') else (0, 0, 0)
 
