@@ -52,26 +52,41 @@ public final class ClientGore {
     // ---------------------------------------------------------------- 体を曲げる・失った部位を縮める
     @SubscribeEvent(priority = EventPriority.LOWEST) @SuppressWarnings({"unchecked", "rawtypes"})
     static void before(RenderLivingEvent.Pre<?, ?> e) {
-        LivingEntity t = e.getEntity(); Wound w = Gore.SEEN.get(t); if (w == null) return; float now = t.tickCount + e.getPartialTick();
-        if (!busy && w.warped(now)) { // 同じ描画を、曲がった頂点で描き直す
+        LivingEntity t = e.getEntity(); float now = t.tickCount + e.getPartialTick(); Wound w = cower(t, now);
+        if (w != null && !busy && w.warped(now)) { // 同じ描画を、曲がった頂点で描き直す
             e.setCanceled(true); busy = true;
             try { ((LivingEntityRenderer) e.getRenderer()).render(t, t.getYRot(), e.getPartialTick(), e.getPoseStack(), warp(w, t, e.getPartialTick(), e.getPoseStack(), e.getMultiBufferSource()), e.getPackedLight()); } finally { busy = false; }
             return;
         }
-        hurt = t.hurtTime; t.hurtTime = 0; // 被弾の赤い点滅は、傷を塗りつぶしてしまう
+        boolean bug = t instanceof net.minecraft.world.entity.monster.Spider || t instanceof net.minecraft.world.entity.monster.Silverfish || t instanceof net.minecraft.world.entity.monster.Endermite;
+        PoseStack ps = e.getPoseStack(); lifted = t.deathTime > 20 || bug && t.deathTime > 0 && !t.level().getEntitiesOfClass(HorrorAlly.class, t.getBoundingBox().inflate(16)).isEmpty(); if (lifted) ps.pushPose();
+        if (lifted && bug) ps.translate(0, t.getBbHeight() * .575 * (1 - Mth.cos(Mth.PI * Math.min(1, Mth.sqrt((t.deathTime + e.getPartialTick() - 1) * .08f)))), 0); // 裏返る虫は地面に潜ってしまうので、背中を地面に付ける
+        if (t.deathTime > 20) { // 長く残る遺体が、赤いままにならないように。倒れた向きは自分で付ける
+            lying = t.deathTime; t.deathTime = 0; float y = 180 - Mth.rotLerp(e.getPartialTick(), t.yBodyRotO, t.yBodyRot);
+            ps.mulPose(Axis.YP.rotationDegrees(y)); ps.mulPose(Axis.ZP.rotationDegrees(bug ? 180 : 90)); ps.mulPose(Axis.YP.rotationDegrees(-y));
+        }
+        if (w == null) return;
+        hurt = t.hurtTime; if (w.total > 0) t.hurtTime = 0; // 被弾の赤い点滅は、傷を塗りつぶしてしまう
         ModelPart[] p = limbs(e.getRenderer().getModel());
         for (int i = 0; i < 5; i++) if (p[i] != null && (w.parts >> i & 1) != 0) { kept[i] = new float[]{p[i].xScale, p[i].yScale, p[i].zScale}; p[i].xScale = p[i].zScale = i == 4 ? .5f : .9f; p[i].yScale = i == 4 ? .16f : .24f; }
         float turn = w.neck(now); if (turn != 0) { neck = new float[]{t.yHeadRot, t.yHeadRotO, t.getXRot(), t.xRotO}; t.yHeadRot += turn; t.yHeadRotO += turn; t.setXRot(18); t.xRotO = 18; }
     }
-    private static final float[][] kept = new float[5][]; private static float[] neck; private static int hurt;
+    private static final float[][] kept = new float[5][]; private static float[] neck; private static int hurt, lying; private static boolean lifted;
+    /** 心の折れた敵は、少しずつうずくまり、少しずつ立ち直る。 */
+    private static Wound cower(LivingEntity t, float now) {
+        Wound w = Gore.SEEN.get(t); boolean down = t.getTicksFrozen() > 900 && t.isAlive(); if (w == null && down) Gore.SEEN.put(t, w = new Wound()); if (w == null) return null;
+        float dt = Mth.clamp(now - w.cowerAt, 0, 20); w.cowerAt = now; w.cower += ((down ? 1 : 0) - w.cower) * (1 - (float) Math.exp(-dt / 5)); return w;
+    }
     @SubscribeEvent static void after(RenderLivingEvent.Post<?, ?> e) {
+        if (lying > 0) { e.getEntity().deathTime = lying; lying = 0; }
+        if (lifted) { lifted = false; e.getPoseStack().popPose(); }
         if (Gore.SEEN.get(e.getEntity()) == null) return; ModelPart[] p = limbs(e.getRenderer().getModel()); e.getEntity().hurtTime = hurt;
         for (int i = 0; i < 5; i++) if (kept[i] != null) { p[i].xScale = kept[i][0]; p[i].yScale = kept[i][1]; p[i].zScale = kept[i][2]; kept[i] = null; }
         if (neck != null) { LivingEntity t = e.getEntity(); t.yHeadRot = neck[0]; t.yHeadRotO = neck[1]; t.setXRot(neck[2]); t.xRotO = neck[3]; neck = null; }
     }
     /** GeckoLib 製のホラーMODの怪物。部位の名前がまちまちなので、体の歪みだけを写す。 */
     @SubscribeEvent static void geo(GeoRenderEvent.Entity.Pre e) {
-        if (busy || !(e.getEntity() instanceof LivingEntity t)) return; Wound w = Gore.SEEN.get(t); if (w == null || !w.warped(t.tickCount + e.getPartialTick())) return;
+        if (busy || !(e.getEntity() instanceof LivingEntity t) || t instanceof HorrorAlly) return; Wound w = cower(t, t.tickCount + e.getPartialTick()); if (w == null || !w.warped(t.tickCount + e.getPartialTick())) return;
         e.setCanceled(true); busy = true; int h = t.hurtTime; t.hurtTime = 0;
         try { redraw(e.getRenderer(), t, e, warp(w, t, e.getPartialTick(), e.getPoseStack(), e.getBufferSource())); } finally { busy = false; t.hurtTime = h; }
     }
@@ -116,7 +131,7 @@ public final class ClientGore {
     private static final class Flesh<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
         Flesh(RenderLayerParent<T, M> r) { super(r); }
         @Override public void render(PoseStack ps, MultiBufferSource b, int light, T t, float a1, float a2, float pt, float a3, float a4, float a5) {
-            Wound w = Gore.SEEN.get(t); if (w == null || t.isInvisible()) return;
+            Wound w = Gore.SEEN.get(t); if (w == null || w.total == 0 || t.isInvisible()) return;
             M m = getParentModel(); float now = t.tickCount + pt, r = (w.ink >> 16 & 255) / 255f, g = (w.ink >> 8 & 255) / 255f, u = (w.ink & 255) / 255f; int o = LivingEntityRenderer.getOverlayCoords(t, 0);
             boolean red = (w.ink >> 16 & 255) > 100 && !Gore.bony(t); float fr = red ? 1 : Math.min(1, r * 1.3f), fg = red ? 1 : Math.min(1, g * 1.3f), fu = red ? 1 : Math.min(1, u * 1.3f); ResourceLocation meat = Gore.bony(t) ? PALE : FLESH;
             float thin = w.depth(Gore.THIN, now), flay = w.depth(Gore.FLAY, now), rot = w.depth(Gore.ROT, now);

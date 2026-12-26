@@ -107,7 +107,7 @@ public final class Client {
         private final Map<HorrorAlly, LivingEntity> bodies = new WeakHashMap<>(); private boolean broken;
         @Override public void render(HorrorAlly a, float yaw, float pt, PoseStack ps, MultiBufferSource b, int light) {
             LivingEntity o = broken || kind.original() == null ? null : bodies.computeIfAbsent(a, x -> kind.original().create(a.level()) instanceof LivingEntity l ? l : null);
-            if (o == null) { super.render(a, yaw, pt, ps, b, light); return; }
+            if (o == null) { super.render(a, yaw, pt, ps, b, light); ghosts(a, pt, ps, b, light); return; }
             if (o.tickCount != a.tickCount) o.walkAnimation.update(a.walkAnimation.speed(), 1);
             o.setPos(a.position()); o.xo = a.xo; o.yo = a.yo; o.zo = a.zo; o.setDeltaMovement(a.getDeltaMovement()); o.setOnGround(a.onGround()); o.tickCount = a.tickCount;
             o.setYRot(a.getYRot()); o.yRotO = a.yRotO; o.setXRot(a.getXRot()); o.xRotO = a.xRotO; o.yBodyRot = a.yBodyRot; o.yBodyRotO = a.yBodyRotO; o.yHeadRot = a.yHeadRot; o.yHeadRotO = a.yHeadRotO;
@@ -118,6 +118,20 @@ public final class Client {
             try { Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(o).render(o, yaw, pt, q, b, light); }
             catch (RuntimeException e) { broken = true; LogUtils.getLogger().warn("{} の描画を借りられないため、独自デザインに切り替えます", kind.original(), e); }
         }
+        /** 描いている影の濃さ(0=本体)と、影の向き。 */
+        private float ghost, turn;
+        private static final float[] CLOSE = {5, 3.5f, 2.3f, 1.4f};
+        /** 心の折れた敵を、同じ姿の影が輪になって囲む。まばたきのたびに輪が縮み、最後は鼻先で消える。 */
+        private void ghosts(HorrorAlly a, float pt, PoseStack ps, MultiBufferSource b, int light) {
+            float x = a.tickCount - a.hauntAt + pt, beat = x % 25; if (x >= HorrorAlly.HAUNT_TICKS || beat < 4 || !(a.haunted() instanceof LivingEntity t)) return;
+            int n = (int) (x / 25); Vec3 c = t.getPosition(pt).subtract(a.getPosition(pt)); float r = CLOSE[n] + kind.width * .4f;
+            for (int i = 0; i < 6; i++) {
+                turn = i * 60 + n * 30; Vec3 o = c.add(Vec3.directionFromRotation(0, turn + 180).scale(r)); ghost = .62f * Math.min(1, (25 - beat) / 5);
+                ps.pushPose(); ps.translate(o.x, o.y, o.z); super.render(a, turn, pt, ps, b, light); ps.popPose();
+            }
+            ghost = 0;
+        }
+        @Override public RenderType getRenderType(HorrorAlly a, ResourceLocation tex, MultiBufferSource b, float pt) { return ghost > 0 ? RenderType.entityTranslucent(tex) : super.getRenderType(a, tex, b, pt); }
         private boolean flat() { return look.original && "twixxel".equals(kind.donor()); }
         // ---- ジャンプスケア: 頭は大きくせず、敵の鼻先まで本当に届かせる ----
         /** 頭の骨。c=頭の中心(骨の座標), r=奥行きの半分, uv=首に貼る絵(あごの下)。 */
@@ -144,7 +158,7 @@ public final class Client {
         /** 頭だけを伸ばせない体は、体ごと迫る。 */
         private boolean headless() { return flat() || skull() == null; }
         private Reach reach(HorrorAlly a, float pt) {
-            Face f = a.face(); float x = a.tickCount - a.faceAt + pt; if (f == null || x > Face.TICKS + 2 || !(a.faced() instanceof LivingEntity t)) return null;
+            Face f = ghost > 0 ? null : a.face(); float x = a.tickCount - a.faceAt + pt; if (f == null || x > Face.TICKS + 2 || !(a.faced() instanceof LivingEntity t)) return null;
             float[] m = f.at(x); Vec3 o = a.getPosition(pt), e = t.getEyePosition(pt).subtract(o); if (e.lengthSqr() > 36) return null;
             Vec3 back = new Vec3(-e.x, 0, -e.z); back = back.lengthSqr() < .04 ? Vec3.directionFromRotation(0, a.yBodyRot).scale(-1) : back.normalize(); Vec3 side = new Vec3(-back.z, 0, back.x);
             float gap = t.getBbWidth() * .42f + .1f + (skull() == null ? .25f : skull.r * look.scale); Vec3 at = e.add(back.scale(gap)).add(side.scale(m[1])).add(0, m[2], 0);
@@ -165,7 +179,7 @@ public final class Client {
                 Matrix4f m = RenderUtils.invertAndMultiplyMatrices(new Matrix4f(ps.last().pose()), new Matrix4f(entityRenderTranslations)); // 骨の親の座標 → 足元が原点の座標
                 Vector3f pivot = new Vector3f(b.getPivotX() / 16, b.getPivotY() / 16, b.getPivotZ() / 16), arm = skull.c.sub(pivot, new Vector3f()), base = pivot.add(-px / 16, py / 16, pz / 16, new Vector3f());
                 Quaternionf turn = new Quaternionf().rotationZYX(rz, ry, rx), up = m.getNormalizedRotation(new Quaternionf());
-                Vector3f now = m.transformPosition(base.add(turn.transform(arm, new Vector3f()), new Vector3f())), off = carried(a, pt, headless()); if (!re) a.headAt = now.sub(off, new Vector3f());
+                Vector3f now = m.transformPosition(base.add(turn.transform(arm, new Vector3f()), new Vector3f())), off = carried(a, pt, headless()); if (!re && ghost == 0) a.headAt = now.sub(off, new Vector3f());
                 if (k != null && !headless()) {
                     Vector3f look = k.eye.sub(k.at, new Vector3f()).normalize(), face = SIDEWAYS.contains(kind) ? new Vector3f(1, 0, 0) : new Vector3f(0, 0, -1);
                     Quaternionf w = up.mul(turn, new Quaternionf()), want = new Quaternionf().rotationTo(w.transform(face), look).mul(w).premul(new Quaternionf().rotationAxis(k.roll * Mth.DEG_TO_RAD, look));
@@ -195,11 +209,11 @@ public final class Client {
         /** 平たい板で出来た元MODの怪物は、元MODと同じく常に見る人の方を向かせる。 */
         @Override protected void applyRotations(HorrorAlly a, PoseStack ps, float age, float yaw, float pt) {
             boolean flat = flat(); Vector3f u = carried(a, pt, headless()); ps.translate(u.x, u.y, u.z);
-            super.applyRotations(a, ps, age, flat ? Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() + 180 + (kind.rift != null && kind.rift.side() ? 90 : 0) : yaw, pt);
+            super.applyRotations(a, ps, age, ghost > 0 && !flat ? turn : flat ? Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() + 180 + (kind.rift != null && kind.rift.side() ? 90 : 0) : yaw, pt);
         }
         @Override protected float getDeathMaxRotation(HorrorAlly a) { return 0; } // 倒れ方は種類ごとの fall で見せる
-        @Override public int getPackedOverlay(HorrorAlly a, float u, float pt) { return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(a.hurtTime > 0)); }
-        @Override public Color getRenderColor(HorrorAlly a, float pt, int light) { return kind == Kind.GREEN_STEVE ? Color.ofOpaque(0x58e058) : kind == Kind.VERITY && look.original ? Color.ofOpaque(0xffe23c) : Color.WHITE; }
+        @Override public int getPackedOverlay(HorrorAlly a, float u, float pt) { return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(a.hurtTime > 0 && ghost == 0)); }
+        @Override public Color getRenderColor(HorrorAlly a, float pt, int light) { return ghost > 0 ? Color.ofRGBA(.16f, .15f, .2f, ghost) : kind == Kind.GREEN_STEVE ? Color.ofOpaque(0x58e058) : kind == Kind.VERITY && look.original ? Color.ofOpaque(0xffe23c) : Color.WHITE; }
         @Override public void renderCubesOfBone(PoseStack ps, GeoBone b, VertexConsumer v, int light, int overlay, float r, float g, float bl, float al) {
             if (!look.original || kind.donor().equals("twixxel")) { super.renderCubesOfBone(ps, b, v, light, overlay, r, g, bl, al); return; }
             if (kind == Kind.VERITY) { if (b.getName().equals("body")) sphere(ps.last(), b, v, light, overlay, r, g, bl); return; }

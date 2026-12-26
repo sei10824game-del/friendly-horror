@@ -66,7 +66,7 @@ public final class Moves {
         long now = e.level().getGameTime(); var d = e.getPersistentData();
         if (!HorrorAlly.isHostile(e) || now < d.getLong("fh_brave")) return;
         d.putLong("fh_brave", now + ticks + 120);
-        e.addEffect(new MobEffectInstance(FriendlyHorror.TERROR.get(), ticks), source);
+        e.addEffect(new MobEffectInstance(FriendlyHorror.TERROR.get(), ticks), source); Dread.add(e, 12, source instanceof HorrorAlly a ? a : null);
     }
     /** 狂気: 敵同士で争わせる。 */
     static void madness(HorrorAlly s, LivingEntity e, int ticks) {
@@ -84,7 +84,8 @@ public final class Moves {
         if (!HorrorAlly.isHostile(t)) return;
         blood(s, t, g == Gore.CUT ? 8 : 22); bleed(t, g.parts > 0 || g == Gore.GUT || g == Gore.THROAT);
         if (!light(t)) { s.gore(t, Gore.CUT); return; }
-        s.gore(t, g); var d = t.getPersistentData(); int had = d.getInt("fh_gore"), now = had | g.parts; d.putInt("fh_gore", now);
+        s.gore(t, g); for (LivingEntity e : foes(s, t.position(), 8)) if (e == t || e.hasLineOfSight(t)) Dread.add(e, e == t ? 10 : 7, s); // 壊されていく仲間から、目が離せない
+        var d = t.getPersistentData(); int had = d.getInt("fh_gore"), now = had | g.parts; d.putInt("fh_gore", now);
         if ((now & 3) != (had & 3)) { effect(t, MobEffects.WEAKNESS, 600, (now & 3) == 3 ? 1 : 0); for (HumanoidArm a : HumanoidArm.values()) if ((g.parts & (a == HumanoidArm.RIGHT ? 1 : 2)) != 0) disarm(t, a); }
         if ((now & 12) != (had & 12)) effect(t, MobEffects.MOVEMENT_SLOWDOWN, 600, (now & 12) == 12 ? 4 : 2);
         switch (g) {
@@ -97,7 +98,7 @@ public final class Moves {
     }
     private static final java.util.UUID SIGHTLESS = java.util.UUID.fromString("6d0f8f0e-3f0e-4c0f-9a51-6f1d1c7b0e21");
     /** 腕ごと武器を失う。物は消さず、その場に落とす。 */
-    private static void disarm(LivingEntity t, HumanoidArm a) {
+    static void disarm(LivingEntity t, HumanoidArm a) {
         EquipmentSlot e = a == t.getMainArm() ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND; var i = t.getItemBySlot(e);
         if (!i.isEmpty()) { t.spawnAtLocation(i.copy()); t.setItemSlot(e, net.minecraft.world.item.ItemStack.EMPTY); }
     }
@@ -121,6 +122,12 @@ public final class Moves {
         if (b != null) l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b.defaultBlockState()), c.x, c.y, c.z, n, w, .25, w, .12);
     }
 
+    /** 引きずられた体の跡。 */
+    static void smear(ServerLevel l, LivingEntity t) {
+        int ink = Gore.bony(t) ? 0xb8b09a : t.getPersistentData().contains("fh_ink") ? t.getPersistentData().getInt("fh_ink") : 0x780808;
+        l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(Vec3.fromRGB24(ink).toVector3f(), 1.8f), t.getX(), t.getY() + .06, t.getZ(), 5, .25, 0, .25, 0);
+    }
+
     /** 敵に付いている強化を消す。 */
     static void strip(LivingEntity e) { for (MobEffectInstance m : List.copyOf(e.getActiveEffects())) if (m.getEffect().isBeneficial()) e.removeEffect(m.getEffect()); }
 
@@ -137,7 +144,7 @@ public final class Moves {
         if (f == Face.TURN && free) teleport(s, behind(t, 1.1), t);
         if (f == Face.PULL && free) pull(s, t, .3); else if (free && light(t) && HorrorAlly.isHostile(t)) { t.setDeltaMovement(dir(s, t).scale(.08).add(0, .22, 0)); t.hurtMarked = true; }
         if (f == Face.SNAP && free) s.later(6, () -> push(s, facing(s).scale(-.5)));
-        lookAt(t, s); return f;
+        lookAt(t, s); Dread.add(t, 25, s); return f;
     }
     /** ジャンプスケアの入り: 鼻先に現れ、目をそらせなくする。deg=0 が相手の正面。 */
     static void ambush(HorrorAlly s, LivingEntity t, int ticks, double deg) { pinned(t, ticks); teleport(s, around(t, .9, deg), t); lookAt(t, s); }

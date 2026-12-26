@@ -66,13 +66,19 @@ public final class Events {
         if (by != null && by.isAlive() && p.tickCount - p.getLastHurtByMobTimestamp() < 100 && HorrorAlly.isHostile(by)) return by;
         return p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(8), m -> m.isAlive() && m.getTarget() == p && HorrorAlly.isHostile(m)).stream().min((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p))).orElse(null);
     }
+    /** 仲間から一番離れている1体。群れは、はぐれた者から消える。 */
+    static Mob loner(List<Mob> l) {
+        Mob b = null; double far = -1;
+        for (Mob m : l) { double d = 1e6 + m.getRandom().nextDouble(); for (Mob o : l) if (o != m) d = Math.min(d, o.distanceToSqr(m)); if (d > far) { far = d; b = m; } }
+        return b;
+    }
     /** 危なくない時でも、離れた所に敵が見えていれば、1体がその敵を付け回しに来る。敵から遠く、敵の見ていない所に現れる。 */
     static HorrorAlly stalk(Player p) {
         Level l = p.level(); CompoundTag d = p.getPersistentData(); long now = l.getGameTime(); int wait = FriendlyHorror.STALK_COOLDOWN.get();
         if (wait < 0 || now < d.getLong("fh_stalk") || threat(p) != null) return null;
         List<Mob> far = l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40, 20, 40), m -> m.isAlive() && m.distanceTo(p) > 14 && HorrorAlly.isHostile(m) && p.hasLineOfSight(m));
         List<Kind> any = new ArrayList<>(Kind.all()); any.removeIf(k -> k == Kind.VERITY_DEMON || !free(p, k)); if (far.isEmpty() || any.isEmpty()) return null;
-        Mob foe = far.get(p.getRandom().nextInt(far.size())); Kind k = any.get(p.getRandom().nextInt(any.size()));
+        Mob foe = loner(far); Kind k = any.get(p.getRandom().nextInt(any.size()));
         HorrorAlly a = FriendlyHorror.TYPES.get(k).get().create(l); if (a == null || !a.lurkNear(p, foe)) return null;
         l.addFreshEntity(a); d.putLong("fh_stalk", now + wait * 20L);
         if (k != Kind.HEROBRINE) d.putLong("fh_" + k.id, now + FriendlyHorror.KIND_COOLDOWN.get() * 20L); // 瀕死の救援は、これで待たせない
@@ -199,7 +205,7 @@ public final class Events {
         if (m.hasEffect(FriendlyHorror.BLEEDING.get())) Moves.drip(m, m.getEffect(FriendlyHorror.BLEEDING.get()).getAmplifier());
         if (m.hasEffect(FriendlyHorror.TERROR.get())) {
             if (!Moves.light(m)) { if (m.tickCount % 20 == 0) Moves.slow(m, 25, 1); return; } // ボス級は怯むだけ
-            m.setTicksFrozen(m.tickCount % 40 == 0 ? 138 : 146); // 震えの見た目だけ借りる(凍結ダメージの判定tickは避ける)
+            m.setTicksFrozen(146); // 震えの見た目だけ借りる(凍結ダメージは Dread が止める)
             m.setTarget(null); m.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
             if (m instanceof Creeper c) c.setSwellDir(-1);
             if (m.getId() % 3 == 0) { m.getNavigation().stop(); m.setXRot(50); } // 3体に1体は逃げられず立ちすくむ

@@ -85,7 +85,7 @@ public class Tests {
             h.assertTrue(acted[0], "敵に何の効果も無かった"); h.assertTrue(t.isAlive(), "体力60の敵が1回の攻撃で倒れた");
             h.assertTrue(v.getHealth() == v.getMaxHealth(), "村人に当たった " + v.getHealth() + " " + v.getLastDamageSource() + " 位置" + h.relativeVec(v.position()) + " " + h.getLevel().getBlockState(BlockPos.containing(v.getEyePosition()))); h.assertTrue(s.held() == null && !s.isPassenger(), "つかんだまま");
             int need = a.hits()[a.hits().length - 1] - a.hits()[0] - 2; h.assertTrue(kept[0] >= need || !ExtraMoves.BINDS.contains(a.id()), "拘束が続いていない " + kept[0] + "/" + need + "tick"); h.assertTrue(t.getPose() == net.minecraft.world.entity.Pose.STANDING, "倒れたまま放した " + t.getPose());
-            h.assertTrue(top[0] < 6 || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0]);
+            h.assertTrue(top[0] < 6 || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0] + " " + t.getActiveEffects() + " 周り" + h.getLevel().getEntitiesOfClass(LivingEntity.class, t.getBoundingBox().inflate(14)).stream().map(e -> e.getName().getString() + h.relativeVec(e.position())).toList());
             s.discard(); t.discard(); v.discard(); h.succeed();
         });
     }
@@ -131,8 +131,8 @@ public class Tests {
         h.onEachTick(() -> {
             if (ended[0]) return;
             if (s.stalking()) { h.assertTrue(t.getTarget() != s, "付け回し中に気付かれた"); h.assertTrue(t.getHealth() == 60, "忍び寄る途中で傷つけた"); return; }
-            ended[0] = true; h.assertTrue(s.tickCount > 60, "いきなり襲った " + s.tickCount); h.assertTrue(s.distanceTo(t) < 5, "離れたまま終わった " + s.distanceTo(t));
-            h.runAfterDelay(80, () -> { h.assertTrue(t.getHealth() < 60 || !t.getActiveEffects().isEmpty(), "襲っていない"); h.succeed(); });
+            ended[0] = true; h.assertTrue(s.tickCount > 60, "いきなり襲った " + s.tickCount); h.assertTrue(s.distanceTo(t) < 5, "離れたまま終わった " + s.distanceTo(t) + " 歳" + s.tickCount + " 標的" + s.getTarget() + " 恐怖" + Dread.of(t) + " 味方" + h.getLevel().getEntitiesOfClass(HorrorAlly.class, t.getBoundingBox().inflate(40)));
+            h.runAfterDelay(80, () -> { h.assertTrue(t.getHealth() < 60 || !t.getActiveEffects().isEmpty(), "襲っていない"); sweep(h); h.succeed(); }); // 残すと、次のテストの敵まで狩りに行く
         });
     }
     /** 付け回しの途中でも、守る相手が危なくなれば、すぐにやめて駆けつける。 */
@@ -142,6 +142,60 @@ public class Tests {
         if (!ok) { quit(p); h.fail("隠れる場所が無い"); }
         Husk[] n = {null}; h.runAfterDelay(30, () -> { if (!s.stalking()) { quit(p); h.fail("危なくないのにやめた"); } n[0] = dummy(h, 4, 4, 60); n[0].setTarget(p); });
         h.runAfterDelay(45, () -> { Husk near = n[0]; boolean still = s.stalking(); LivingEntity t = s.getTarget(); quit(p); h.assertTrue(!still && t == near, "助けに来ない " + still + " " + t); h.succeed(); });
+    }
+
+    /** 仲間が殺されるのを見た敵は怯え、最後の1体はもっと怖がる。壁の向こうの敵は、それほど怖がらない。 */
+    @GameTest(template = ARENA, batch = "dread_witness", timeoutTicks = 60)
+    public static void witnessesDread(GameTestHelper h) { sweep(h);
+        HorrorAlly s = ally(h, Kind.HEROBRINE, 3, 3); s.setNoAi(true); Husk a = dummy(h, 5, 5, 10), saw = dummy(h, 8, 8, 60), wall = dummy(h, 13, 13, 60);
+        for (int x = 9; x < 16; x++) for (int y = 2; y < 6; y++) { h.setBlock(new BlockPos(x, y, 11), net.minecraft.world.level.block.Blocks.STONE); h.setBlock(new BlockPos(11, y, x), net.minecraft.world.level.block.Blocks.STONE); }
+        h.runAfterDelay(5, () -> {
+            Moves.hit(s, a, 6, 0); Moves.hit(s, a, 6, 0); h.assertTrue(!a.isAlive(), "倒せていない"); h.assertTrue(Dread.of(saw) >= 30, "見ていた敵が怖がらない " + Dread.of(saw)); h.assertTrue(Dread.of(wall) < Dread.of(saw), "見えない敵の方が怖がった");
+            float was = Dread.of(saw); wall.discard(); Husk b = dummy(h, 6, 6, 10); Moves.hit(s, b, 6, 0); Moves.hit(s, b, 6, 0); h.assertTrue(Dread.of(saw) >= was + 50, "最後の1体が、余計に怖がらない " + Dread.of(saw)); sweep(h); h.succeed();
+        });
+    }
+    /** 恐慌は種類ごとに違い、崩壊すると動けないが、必ず立ち直り、しばらくは崩れない。恐怖だけで傷つくことはない。 */
+    @GameTest(template = ARENA, batch = "dread_break", timeoutTicks = 260)
+    public static void dreadBreaksThenHeals(GameTestHelper h) { sweep(h);
+        HorrorAlly s = ally(h, Kind.SCP_096, 1, 1); s.setNoAi(true); Mob bow = h.spawn(EntityType.SKELETON, new Vec3(5, 2, 5)), ender = h.spawn(EntityType.ENDERMAN, new Vec3(8, 2, 8)); bow.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
+        var creeper = h.spawn(EntityType.CREEPER, new Vec3(3, 2, 12)); creeper.setSwellDir(1); Husk weak = dummy(h, 12, 4, 60); var big = h.spawnWithNoFreeWill(EntityType.RAVAGER, new Vec3(12, 2, 12));
+        h.runAfterDelay(2, () -> {
+            ender.getPersistentData().putLong("fh_foe", h.getLevel().getGameTime() + 400); Vec3 was = ender.position(); for (Mob m : List.of(bow, ender, creeper)) Dread.add(m, 80, s);
+            h.assertTrue(bow.getMainHandItem().isEmpty(), "弓を落とさない"); h.assertTrue(creeper.getSwellDir() < 0, "匠の導火線が消えない"); h.assertTrue(bow.hasEffect(FriendlyHorror.TERROR.get()), "逃げ出さない"); h.assertTrue(ender.position().distanceTo(was) > 3 || !h.getLevel().noCollision(ender), "エンダーマンが跳ばない " + ender.position().distanceTo(was));
+            for (int i = 0; i < 20; i++) Dread.add(big, 100, s); h.assertTrue(Dread.of(big) < Dread.SCARED && !Dread.broken(big), "巨体の心が折れた");
+            Dread.add(weak, 100, s); h.assertTrue(Dread.broken(weak), "崩れない");
+        });
+        h.runAfterDelay(60, () -> { h.assertTrue(weak.getTicksFrozen() > 900 || weak.tickCount % 40 < 3, "うずくまらない " + weak.getTicksFrozen()); h.assertTrue(s.haunted() == weak, "影に囲まれない"); });
+        h.runAfterDelay(130, () -> { h.assertTrue(!Dread.broken(weak), "立ち直らない"); h.assertTrue(weak.getHealth() == 60, "怖がっただけで傷ついた " + weak.getHealth()); Dread.add(weak, 100, s); h.assertTrue(!Dread.broken(weak), "すぐまた崩れた"); });
+        h.runAfterDelay(200, () -> { h.assertTrue(s.haunted() == null, "影が消えない"); sweep(h); h.succeed(); });
+    }
+    /** 逃げる敵の行く手に立つ。遺体はしばらく残り、引きずられ・沈み・吸い上げられて、必ず消える。 */
+    @GameTest(template = ARENA, batch = "dread_chase", timeoutTicks = 140)
+    public static void cutsOffPreyAndTakesBody(GameTestHelper h) { sweep(h);
+        HorrorAlly s = ally(h, Kind.KUCHISAKE, 2, 8); s.setNoAi(true); Husk t = dummy(h, 6, 8, 60);
+        h.runAfterDelay(4, () -> { t.setDeltaMovement(.2, 0, 0); h.assertTrue(s.cutOff(t), "先回りできない"); h.assertTrue(s.getX() > t.getX() + 2, "行く手に居ない"); t.setDeltaMovement(Vec3.ZERO); });
+        HorrorAlly[] by = {ally(h, Kind.HOUND, 2, 2), ally(h, Kind.SCP_106, 7, 2), ally(h, Kind.HEROBRINE, 12, 2)}; Husk[] v = {dummy(h, 3, 4, 8), dummy(h, 8, 4, 8), dummy(h, 13, 4, 8)}; Vec3[] at = new Vec3[3];
+        for (HorrorAlly a : by) a.setNoAi(true);
+        var slime = h.spawnWithNoFreeWill(EntityType.SLIME, new Vec3(8, 2, 13)); slime.setSize(2, true);
+        h.runAfterDelay(10, () -> { for (int i = 0; i < 9 && slime.isAlive(); i++) Moves.hit(by[1], slime, 9, 0); h.assertTrue(!slime.isAlive(), "スライムを倒せていない"); for (int i = 0; i < 3; i++) { Moves.hit(by[i], v[i], 9, 0); Moves.hit(by[i], v[i], 9, 0); h.assertTrue(!v[i].isAlive(), "倒せていない"); } });
+        h.runAfterDelay(34, () -> { h.assertTrue(slime.isRemoved(), "スライムの分裂が遅れた"); for (int i = 0; i < 3; i++) { h.assertTrue(!v[i].isRemoved(), "遺体がすぐ消えた"); at[i] = v[i].position(); } });
+        h.runAfterDelay(66, () -> { h.assertTrue(v[0].position().distanceTo(at[0]) > 1, "引きずられない"); h.assertTrue(v[1].getY() < at[1].y - .5, "沈まない"); h.assertTrue(v[2].getY() > at[2].y + .5, "吸い上げられない"); });
+        h.runAfterDelay(90, () -> { for (Husk x : v) h.assertTrue(x.isRemoved(), "遺体が残った"); sweep(h); h.succeed(); });
+    }
+    /** 普通に戦っている中でも、逃げる敵を走って追わず、行く手へ回り込む。 */
+    @GameTest(template = ARENA, batch = "dread_hunt", timeoutTicks = 900)
+    public static void walksDownFleeingFoe(GameTestHelper h) { sweep(h);
+        HorrorAlly s = ally(h, Kind.KUCHISAKE, 3, 3); Husk t = h.spawn(EntityType.HUSK, new Vec3(6, 2, 6)); while (t.getId() % 3 == 0) { t.discard(); t = h.spawn(EntityType.HUSK, new Vec3(6, 2, 6)); } // 3体に1体は、逃げずに立ちすくむ
+        Husk e = t; t.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(140); t.setHealth(140);
+        h.onEachTick(() -> { if (e.isAlive()) { e.setHealth(140); e.addEffect(new MobEffectInstance(FriendlyHorror.TERROR.get(), 40)); s.setTarget(e); } });
+        h.succeedWhen(() -> { h.assertTrue(s.nextCut > 0, "逃げる敵の先へ回り込まない"); sweep(h); });
+    }
+    /** 群れは、はぐれた者から一匹ずつ消える。1体仕留めると、次の獲物を付け回す。 */
+    @GameTest(template = ARENA, batch = "dread_one_by_one", timeoutTicks = 1200)
+    public static void picksOffOneByOne(GameTestHelper h) { sweep(h);
+        Husk a = dummy(h, 3, 3, 12), b = dummy(h, 12, 12, 12), c = dummy(h, 13, 13, 12); h.assertTrue(Events.loner(new ArrayList<>(List.of(b, a, c))) == a, "はぐれ者を選ばない"); c.discard();
+        HorrorAlly s = FriendlyHorror.TYPES.get(Kind.KUCHISAKE).get().create(h.getLevel()); h.assertTrue(s.lurkNear(null, a), "隠れる場所が無い"); h.getLevel().addFreshEntity(s);
+        h.succeedWhen(() -> { h.assertTrue(!a.isAlive() && s.stalking() && s.getTarget() == b, "次の獲物へ移らない"); sweep(h); });
     }
 
     /** 全種類が、人の手を借りずに自分で敵を見つけて倒す。 */

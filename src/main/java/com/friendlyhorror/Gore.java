@@ -63,6 +63,8 @@ enum Gore {
     }
 
     static final class Wound {
+        /** うずくまっている度合い 0..1 と、それを測った時刻。描画側が少しずつ動かす。 */
+        float cower, cowerAt;
         private final int[] n = new int[values().length]; private final float[] at = new float[n.length]; int parts, total, ink;
         void add(Gore g, float now) { n[g.ordinal()]++; at[g.ordinal()] = now; parts |= g.parts; total++; if (g == BURST) n[SWELL.ordinal()] = 0; }
         int count(Gore g) { return n[g.ordinal()]; }
@@ -76,9 +78,10 @@ enum Gore {
         /** 首がどれだけ回ったか(度)。1回で半回転。 */
         float neck(float now) { int c = count(NECK); return c == 0 ? 0 : 180 * (c - 1 + Mth.clamp((now - at[NECK.ordinal()]) / 4, 0, 1)); }
         private float stand(float now) { return Mth.clamp((now - Math.max(at[LEGS.ordinal()], Math.max(at[LEG_R.ordinal()], at[LEG_L.ordinal()]))) / 6, 0, 1); }
-        boolean warped(float now) { if ((parts & 12) != 0) return true; for (Gore g : values()) if (g.warp != null && depth(g, now) > .01f) return true; return false; }
+        boolean warped(float now) { if ((parts & 12) != 0 || cower > .01f) return true; for (Gore g : values()) if (g.warp != null && depth(g, now) > .01f) return true; return false; }
         void bend(Vector3f v, float h, float now) {
             for (Gore g : values()) if (g.warp != null && n[g.ordinal()] > 0) g.warp.bend(v, h, depth(g, now), now - at[g.ordinal()]);
+            if (cower > 0) { hinge(v, h, .62f * cower); v.y *= 1 - .3f * cower; } // 膝をつき、頭を抱えるように丸まる
             int legs = parts & 12; if (legs == 12) v.y -= h * .28f * stand(now); // 両脚が無ければ胴が地面に付き、片脚なら傾く
             else if (legs != 0) v.rotateZ((legs == 4 ? .2f : -.2f) * stand(now));
         }
