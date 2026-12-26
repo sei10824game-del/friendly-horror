@@ -37,7 +37,8 @@ public class Tests {
         Player p = h.makeMockSurvivalPlayer(); Vec3 v = h.absoluteVec(new Vec3(x, 2, z)); p.moveTo(v.x, v.y, v.z, 0, 0); return p;
     }
 
-    private static void sweep(GameTestHelper h) { List<Mob> l = new ArrayList<>(); h.getLevel().getAllEntities().forEach(e -> { if (e instanceof Mob m) l.add(m); }); l.forEach(Mob::discard); }
+    /** 前の試験の残りを片付け、周りの洞窟に敵が自然に湧いて味方を連れ出すのも止める。 */
+    private static void sweep(GameTestHelper h) { h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, h.getLevel().getServer()); List<Mob> l = new ArrayList<>(); h.getLevel().getAllEntities().forEach(e -> { if (e instanceof Mob m) l.add(m); }); l.forEach(Mob::discard); }
     /** 通信相手の無い、本物のサーバープレイヤー。使い終わったら {@link #quit}。 */
     private static ServerPlayer join(GameTestHelper h, double x, double z) {
         var l = h.getLevel(); var p = new ServerPlayer(l.getServer(), l, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "tester"));
@@ -103,6 +104,44 @@ public class Tests {
         boolean[] awe = {false}; h.onEachTick(() -> awe[0] |= other.hasEffect(FriendlyHorror.TERROR.get()));
         h.runAfterDelay(110, () -> { h.assertTrue(awe[0], "倒したのを見ていた敵が怯えていない"); other.discard(); s.invulnerableTime = 0; s.setTarget(null); s.hurt(s.damageSources().magic(), 9999); h.assertTrue(s.isDeadOrDying(), "倒れない"); });
         h.runAfterDelay(135, () -> h.assertTrue(!s.isRemoved(), "倒れきる前に消えた")); h.runAfterDelay(160, () -> { h.assertTrue(s.isRemoved(), "倒れたまま残った"); h.succeed(); });
+    }
+
+    /** 危なくない時でも、離れた敵を付け回しに来る。近くの敵に狙われている時・待ち時間の間は来ない。 */
+    @GameTest(template = ARENA, batch = "stalk", timeoutTicks = 60)
+    public static void stalkerComesForFarFoe(GameTestHelper h) { sweep(h);
+        ServerPlayer p = join(h, 2, 2); Husk far = dummy(h, 13, 13, 60);
+        try {
+            Husk near = dummy(h, 4, 4, 60); near.setTarget(p); h.assertTrue(Events.stalk(p) == null, "危ない時に、遠くの敵を付け回しに来た"); near.discard();
+            HorrorAlly a = Events.stalk(p); h.assertTrue(a != null && a.stalking() && a.getTarget() == far, "付け回しに来ない"); h.assertTrue(a.distanceTo(far) > 5, "敵に近すぎる " + a.distanceTo(far)); h.assertTrue(!a.seenBy(far), "敵の目の前に現れた");
+            h.assertTrue(Events.stalk(p) == null, "待ち時間なしで続けて来た");
+        } finally { quit(p); }
+        h.succeed();
+    }
+    /** 全種類が、敵に気付かれずに少しずつ近寄り、最後は近くから襲う。 */
+    @GameTestGenerator
+    public static List<TestFunction> stalks() {
+        List<TestFunction> out = new ArrayList<>();
+        for (Kind k : Kind.all()) out.add(new TestFunction("stalk_" + k.id, "stalk." + k.id, FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 1200, 20, true, h -> stalk(h, k)));
+        return out;
+    }
+    private static void stalk(GameTestHelper h, Kind k) { sweep(h);
+        Husk t = dummy(h, 8, 12, 60); t.setYRot(0); t.setYHeadRot(0); t.setNoAi(false); t.goalSelector.removeAllGoals(g -> true); // 自分からは歩かないが、敵を見つければ襲い、物音には振り返る
+        HorrorAlly s = FriendlyHorror.TYPES.get(k).get().create(h.getLevel()); h.assertTrue(s.lurkNear(null, t), "隠れる場所が無い"); h.getLevel().addFreshEntity(s);
+        boolean[] ended = {false};
+        h.onEachTick(() -> {
+            if (ended[0]) return;
+            if (s.stalking()) { h.assertTrue(t.getTarget() != s, "付け回し中に気付かれた"); h.assertTrue(t.getHealth() == 60, "忍び寄る途中で傷つけた"); return; }
+            ended[0] = true; h.assertTrue(s.tickCount > 60, "いきなり襲った " + s.tickCount); h.assertTrue(s.distanceTo(t) < 5, "離れたまま終わった " + s.distanceTo(t));
+            h.runAfterDelay(80, () -> { h.assertTrue(t.getHealth() < 60 || !t.getActiveEffects().isEmpty(), "襲っていない"); h.succeed(); });
+        });
+    }
+    /** 付け回しの途中でも、守る相手が危なくなれば、すぐにやめて駆けつける。 */
+    @GameTest(template = ARENA, batch = "stalk_rescue", timeoutTicks = 60)
+    public static void stalkerDropsPreyToRescue(GameTestHelper h) { sweep(h);
+        ServerPlayer p = join(h, 2, 2); Husk far = dummy(h, 13, 13, 60); HorrorAlly s = FriendlyHorror.TYPES.get(Kind.KUCHISAKE).get().create(h.getLevel()); boolean ok = s.lurkNear(p, far); h.getLevel().addFreshEntity(s);
+        if (!ok) { quit(p); h.fail("隠れる場所が無い"); }
+        Husk[] n = {null}; h.runAfterDelay(30, () -> { if (!s.stalking()) { quit(p); h.fail("危なくないのにやめた"); } n[0] = dummy(h, 4, 4, 60); n[0].setTarget(p); });
+        h.runAfterDelay(45, () -> { Husk near = n[0]; boolean still = s.stalking(); LivingEntity t = s.getTarget(); quit(p); h.assertTrue(!still && t == near, "助けに来ない " + still + " " + t); h.succeed(); });
     }
 
     /** 全種類が、人の手を借りずに自分で敵を見つけて倒す。 */

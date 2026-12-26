@@ -59,14 +59,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 /** 味方ホラー全種の共通本体。種類ごとの違いは {@link Kind} が持つ。 */
 public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Boolean> APPEARING = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.BOOLEAN);
-    /** 物陰から覗く向き。0=覗いていない, 1=左, 2=右。 */
+    /** 物陰から覗く向き。0=覗いていない, 1=左, 2=右, 3=忍び足。 */
     private static final EntityDataAccessor<Integer> PEEK = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     /** 迫っている顔の型と相手(相手の番号*16+型)。-1=なし。 */
     private static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     /** 今どの敵に、どの傷を負わせたか(敵のID << 6 | 同じ傷を続けて送るための反転 | 傷)。-1=なし */
     private static final EntityDataAccessor<Integer> GORE = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle"), WALK = RawAnimation.begin().thenLoop("walk"), RUN = RawAnimation.begin().thenLoop("run"),
-            CRAWL = RawAnimation.begin().thenLoop("crawl"), APPEAR = RawAnimation.begin().thenPlayAndHold("appear"), PEEK_L = RawAnimation.begin().thenLoop("peek_l"), PEEK_R = RawAnimation.begin().thenLoop("peek_r");
+            CRAWL = RawAnimation.begin().thenLoop("crawl"), APPEAR = RawAnimation.begin().thenPlayAndHold("appear"), PEEK_L = RawAnimation.begin().thenLoop("peek_l"), PEEK_R = RawAnimation.begin().thenLoop("peek_r"),
+            STALK = RawAnimation.begin().thenLoop("stalk"), FREEZE = RawAnimation.begin().thenLoop("freeze");
     private static final int APPEAR_TICKS = 24, VANISH_TICKS = 20, OMEN_TICKS = 28, SCARE_TICKS = 30, DOOM_HIT = 32, DOOM_TICKS = 44;
 
     public final Kind kind;
@@ -92,6 +93,9 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     /** 潜んでいる場所、覗く向き、そこに居る期限、見つめられた長さ。 */
     private Vec3 lair;
     private int lean, lairUntil, watched;
+    /** 敵を付け回す残りの段階。4=遠くから見ている … 1=すぐ後ろ, 0=付け回していない。 */
+    private int stalk, wary;
+    private boolean there;
     /** 倒した敵の方を向いて見せつける残り時間と、しぐさ・被弾・回避の次に出してよい時刻。 */
     private int gloat, nextGloat, nextFidget, nextFlinch, nextDodge;
     private Vec3 slain;
@@ -142,13 +146,15 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         if (leave > 0) { navigation.stop(); if (--leave == 0) { Moves.fx(this, ParticleTypes.LARGE_SMOKE, position().add(0, 1, 0), 30, .5); discard(); } return; }
         if (doomed != null) { doomStep(); return; }
         carry();
-        if (tickCount % 10 == 0) provoke();
+        if (tickCount % 10 == 0 && stalk == 0) provoke();
         if (current != null) { attackStep(); return; }
         if (tickCount % 10 == 0) { Entity u = findUntouchable(); if (u != null) { condemn(u, false); return; } }
         if (gloat()) return;
         LivingEntity t = getTarget();
         if (t != null && (!t.isAlive() || !isHostile(t) || t.distanceToSqr(this) > 48 * 48)) { setTarget(null); t = null; }
         if (t == null && tickCount % 5 == 0) { setTarget(findFoe()); t = getTarget(); }
+        if (t != null && stalk > 0) { idle = 0; stalk(t); return; }
+        stalk = 0;
         if (t != null) { idle = 0; peek(0); lair = null; if (!shift(t)) fight(t); } else rest();
     }
 
@@ -232,9 +238,9 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         peek(0); setSprinting(far > 5);
         if (d > 26 || tickCount % 10 == 0 && !navigation.moveTo(lair.x, lair.y, lair.z, 1.25)) slip(lair, p);
     }
-    boolean seenBy(Player p) { return p.getViewVector(1).dot(getEyePosition().subtract(p.getEyePosition()).normalize()) > .55 && p.hasLineOfSight(this); }
+    boolean seenBy(LivingEntity p) { return p.getViewVector(1).dot(getEyePosition().subtract(p.getEyePosition()).normalize()) > .55 && p.hasLineOfSight(this); }
     /** 音も無く居場所を変える。 */
-    private void slip(Vec3 to, Player p) {
+    private void slip(Vec3 to, LivingEntity p) {
         if (to == null) return;
         Moves.fx(this, ParticleTypes.SMOKE, position().add(0, 1, 0), 12, .3); navigation.stop();
         teleportTo(to.x, to.y, to.z); lair = to; Moves.face(this, p);
@@ -243,9 +249,13 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private Vec3 hide(Player p) {
         lairUntil = tickCount + 160 + random.nextInt(240); lean = 0;
         if (random.nextInt(6) == 0) { Vec3 b = Moves.stand(level(), Moves.behind(p, 3), getType()); if (b != null) { lairUntil = tickCount + 80; return b; } }
-        Vec3 eye = p.getEyePosition(), best = null; double top = -1;
+        return cover(p, 7, 9);
+    }
+    /** 相手の正面を避けた、near マス以上離れた隠れ場所。 */
+    private Vec3 cover(LivingEntity p, double near, double span) {
+        lean = 0; Vec3 eye = p.getEyePosition(), best = null; double top = -9;
         for (int i = 0; i < 28; i++) {
-            Vec3 q = Moves.stand(level(), Moves.around(p, 7 + random.nextDouble() * 9, 55 + random.nextInt(250)), getType()); if (q == null) continue;
+            Vec3 q = Moves.stand(level(), Moves.around(p, near + random.nextDouble() * span, 55 + random.nextInt(250)), getType()); if (q == null) continue;
             Vec3 chest = q.add(0, 1.2, 0), side = q.subtract(p.position()).multiply(1, 0, 1).normalize().yRot(Mth.HALF_PI).scale(.9);
             boolean hidden = !open(eye, chest), l = open(eye, chest.add(side)), r = open(eye, chest.subtract(side));
             double s = random.nextDouble() + (hidden && (l || r) ? 4 : hidden ? 1 : 0) + (15 - level().getMaxLocalRawBrightness(BlockPos.containing(q))) / 15.;
@@ -255,6 +265,51 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         return best;
     }
     private boolean open(Vec3 a, Vec3 b) { return level().clip(new ClipContext(a, b, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS; }
+    // ---------------------------------------------------------------- 付け回し (敵を遠くから見つめ、見られていない間だけ近寄る)
+    private static final double[] RING = {0, 2, 6, 10.5, 16};
+    boolean stalking() { return stalk > 0; }
+    /** 敵から遠い物陰に現れて、付け回しを始める。狭い所では、近い段階から始める。立てる場所が無ければ false。 */
+    boolean lurkNear(Player p, LivingEntity t) {
+        Vec3 at = null; for (stalk = 5; at == null && --stalk > 1; ) at = cover(t, RING[stalk], RING[stalk] / 4); // stalk は見つかった段階で止まる
+        if (at == null) { stalk = 0; return false; }
+        moveTo(at.x, at.y, at.z, 0, 0); arrive(p, t); lair = at; there = false; lairUntil = tickCount + 200; met = true; return true;
+    }
+    private void stalk(LivingEntity t) {
+        Player p = ward(); LivingEntity bad = stung() ? getLastHurtByMob() : tickCount % 5 == 0 && p != null ? Events.threat(p) : null;
+        if (bad != null) { stalk = 0; peek(0); lair = null; setTarget(bad); return; } // 守る相手が危なければ、やめて駆けつける
+        setSprinting(false); getLookControl().setLookAt(t, 90, 90);
+        if (stalk < 3 && tickCount % (stalk * 12) == 0) { t.playSound(SoundEvents.WARDEN_HEARTBEAT, .8f, 1.2f); Moves.fx(this, ParticleTypes.SPLASH, t.getEyePosition(), 4, .2); } // 近づくほど動悸が速くなる
+        int left = lairUntil - tickCount;
+        if (there && left == 26 && (stalk == 1 || random.nextFloat() < .4f)) { wary = tickCount + 26; playSound(level().getBlockState(blockPosition().below()).getSoundType(level(), blockPosition().below(), this).getStepSound(), .9f, .6f); } // 時々、気配を立てる。敵は音のした方を振り返る
+        if (tickCount < wary && t instanceof Mob m && Moves.light(t)) { m.getNavigation().stop(); m.getLookControl().setLookAt(this, 14, 40); }
+        if (seenBy(t)) { // 見られたら、足を上げたまま固まる。正体を見定められる前に消えて、もっと近くに居る
+            if (stalk == 1) { pounce(t); return; } // 振り向いたら、もう目の前に居る
+            navigation.stop(); Moves.face(this, t); peek(3); if (++watched > 16) { watched = 0; closer(t); if (stalk > 0) { slip(lair, t); there = false; } }
+            return;
+        }
+        watched = Math.max(0, watched - 1);
+        if (there) { navigation.stop(); Moves.face(this, t); peek(lean == 0 ? 3 : lean); if (left <= 0) closer(t); return; }
+        if (lair.distanceToSqr(position()) < 1.4) { there = true; lairUntil = tickCount + (stalk == 1 ? 30 : 30 + stalk * 15 + random.nextInt(50)); return; }
+        peek(3); if (left <= 0 || tickCount % 10 == 0 && !navigation.moveTo(lair.x, lair.y, lair.z, .65)) slip(lair, t);
+    }
+    /** 次の段階へ。真後ろまで来ていれば襲いかかる。 */
+    private void closer(LivingEntity t) {
+        there = false; lairUntil = tickCount + 160;
+        lair = --stalk > 1 ? cover(t, RING[stalk], RING[stalk] / 4) : stalk == 1 ? back(t) : null; if (stalk == 1) lean = 0;
+        if (lair == null) pounce(t);
+    }
+    /** 真後ろ。壁などで立てなければ、そこから左右へずらす。 */
+    private Vec3 back(LivingEntity t) {
+        Vec3 v = null; for (int i = 0; i < 9 && v == null; i++) v = Moves.stand(level(), Moves.around(t, RING[1], 180 + (i % 2 == 0 ? 20 : -20) * i), getType());
+        return v;
+    }
+    /** 付け回しの終わり。真後ろから、ジャンプスケアか拘束で始める。 */
+    private void pounce(LivingEntity t) {
+        stalk = 0; lair = null; peek(0); rest = 0; if (distanceTo(t) > 4 && back(t) != null) slip(back(t), t);
+        double d = Math.max(0, distanceTo(t) - t.getBbWidth() / 2); Moves.terror(this, t, 50);
+        List<Attack> l = kind.attacks.stream().filter(a -> (Face.has(a.id()) || ExtraMoves.BINDS.contains(a.id())) && d >= a.min() && d <= a.max() && a.when().test(this)).toList();
+        if (!l.isEmpty()) begin(l.get(random.nextInt(l.size())), t);
+    }
     public void depart() {
         if (leave > 0) return;
         release(); stopRiding(); current = null; leave = VANISH_TICKS; triggerAnim("act", "vanish"); playSound(FriendlyHorror.sound(kind, "vanish"), 1, 1);
@@ -457,7 +512,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
             low = !level().noCollision(this, new AABB(getX() - .25, getY() + getBbHeight(), getZ() - .25, getX() + .25, getY() + kind.tall - .1, getZ() + .25));
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar r) {
-        r.add(new AnimationController<>(this, "move", 4, s -> s.setAndContinue(entityData.get(APPEARING) ? APPEAR : low ? CRAWL : entityData.get(PEEK) == 1 ? PEEK_L : entityData.get(PEEK) == 2 ? PEEK_R : !s.isMoving() ? IDLE : isSprinting() ? RUN : WALK)));
+        r.add(new AnimationController<>(this, "move", 4, s -> s.setAndContinue(entityData.get(APPEARING) ? APPEAR : low ? CRAWL : entityData.get(PEEK) == 1 ? PEEK_L : entityData.get(PEEK) == 2 ? PEEK_R : entityData.get(PEEK) == 3 ? s.isMoving() ? STALK : FREEZE : !s.isMoving() ? IDLE : isSprinting() ? RUN : WALK)));
         AnimationController<HorrorAlly> act = new AnimationController<>(this, "act", 2, s -> PlayState.STOP);
         for (Attack a : kind.attacks) act.triggerableAnim(a.id(), RawAnimation.begin().thenPlay(a.id()));
         for (String n : new String[]{"omen", "startled", "annihilate", "fidget", "flinch", "flinch_b", "dodge_l", "dodge_r", "gloat"}) act.triggerableAnim(n, RawAnimation.begin().thenPlay(n));

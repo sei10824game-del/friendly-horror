@@ -50,13 +50,34 @@ public final class Events {
     // ================================================================ 出現
     /** 助けに来る。来られない理由(上限・再出現待ち・同種が既に居る・足場なし)があれば null。 */
     static HorrorAlly summon(Player p, Kind k, LivingEntity foe) {
+        return free(p, k) ? enter(p, k, foe) : null;
+    }
+    private static boolean free(Player p, Kind k) {
         Level l = p.level(); CompoundTag d = p.getPersistentData(); long now = l.getGameTime();
-        if (l.isClientSide || !p.isAlive() || p.isSpectator() || !k.present() || FriendlyHorror.DISABLED.get().contains(k.id)) return null;
-        if (now < d.getLong("fh_" + k.id) || k != Kind.HEROBRINE && now < d.getLong("fh_any")) return null; // 瀕死の救援だけは待たない
+        if (l.isClientSide || !p.isAlive() || p.isSpectator() || !k.present() || FriendlyHorror.DISABLED.get().contains(k.id)) return false;
+        if (now < d.getLong("fh_" + k.id) || k != Kind.HEROBRINE && now < d.getLong("fh_any")) return false; // 瀕死の救援だけは待たない
         List<HorrorAlly> here = l.getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(64), a -> a.isAlive());
-        if (here.stream().filter(a -> p.getUUID().equals(a.ownerId())).count() >= FriendlyHorror.MAX_ALLIES.get()) return null;
-        if (here.stream().anyMatch(a -> a.kind == k || k == Kind.VERITY && a.kind == Kind.VERITY_DEMON)) return null;
-        return enter(p, k, foe);
+        if (here.stream().filter(a -> p.getUUID().equals(a.ownerId())).count() >= FriendlyHorror.MAX_ALLIES.get()) return false;
+        return here.stream().noneMatch(a -> a.kind == k || k == Kind.VERITY && a.kind == Kind.VERITY_DEMON);
+    }
+    /** 今すぐ助けが要る時の、その相手。さっき傷つけてきた敵か、狙っている8マス以内の敵。居なければ null。 */
+    static LivingEntity threat(Player p) {
+        LivingEntity by = p.getLastHurtByMob();
+        if (by != null && by.isAlive() && p.tickCount - p.getLastHurtByMobTimestamp() < 100 && HorrorAlly.isHostile(by)) return by;
+        return p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(8), m -> m.isAlive() && m.getTarget() == p && HorrorAlly.isHostile(m)).stream().min((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p))).orElse(null);
+    }
+    /** 危なくない時でも、離れた所に敵が見えていれば、1体がその敵を付け回しに来る。敵から遠く、敵の見ていない所に現れる。 */
+    static HorrorAlly stalk(Player p) {
+        Level l = p.level(); CompoundTag d = p.getPersistentData(); long now = l.getGameTime(); int wait = FriendlyHorror.STALK_COOLDOWN.get();
+        if (wait < 0 || now < d.getLong("fh_stalk") || threat(p) != null) return null;
+        List<Mob> far = l.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40, 20, 40), m -> m.isAlive() && m.distanceTo(p) > 14 && HorrorAlly.isHostile(m) && p.hasLineOfSight(m));
+        List<Kind> any = new ArrayList<>(Kind.all()); any.removeIf(k -> k == Kind.VERITY_DEMON || !free(p, k)); if (far.isEmpty() || any.isEmpty()) return null;
+        Mob foe = far.get(p.getRandom().nextInt(far.size())); Kind k = any.get(p.getRandom().nextInt(any.size()));
+        HorrorAlly a = FriendlyHorror.TYPES.get(k).get().create(l); if (a == null || !a.lurkNear(p, foe)) return null;
+        l.addFreshEntity(a); d.putLong("fh_stalk", now + wait * 20L);
+        if (k != Kind.HEROBRINE) d.putLong("fh_" + k.id, now + FriendlyHorror.KIND_COOLDOWN.get() * 20L); // 瀕死の救援は、これで待たせない
+        p.displayClientMessage(Component.translatable("stalk." + FriendlyHorror.ID, foe.getDisplayName()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
+        return a;
     }
     /** 条件や上限を見ずに登場させる。 */
     static HorrorAlly enter(Player p, Kind k, LivingEntity foe) {
@@ -125,6 +146,7 @@ public final class Events {
         int hunted = hunters.isEmpty() ? Math.max(0, d.getInt("fh_hunted") - 20) : d.getInt("fh_hunted") + 10;
         int hiding = !hunters.isEmpty() && p.isCrouching() ? d.getInt("fh_hiding") + 10 : 0;
         d.putInt("fh_hunted", hunted); d.putInt("fh_hiding", hiding);
+        if (borrowed && p.getRandom().nextInt(40) == 0) stalk(p); // 平均20秒に1回の機会
         Kind.Hunt hunt = look(p, hunters, hunted, hiding); if (hunt == null) return;
         Mob near = hunt.near(); int n = hunters.size(); boolean sky = hunt.sky();
         if (borrowed && p.getRandom().nextBoolean()) rifts(hunt); // どちらが先に見つけるかは運次第
@@ -158,7 +180,7 @@ public final class Events {
     @SubscribeEvent
     static void join(EntityJoinLevelEvent e) {
         if (!e.getLevel().isClientSide && e.getEntity() instanceof Mob m && Foes.born(m) && m.getAttribute(Attributes.FOLLOW_RANGE) != null)
-            m.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(m, HorrorAlly.class, 10, true, false, null));
+            m.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(m, HorrorAlly.class, 10, true, false, a -> !((HorrorAlly) a).stalking()));
     }
 
     private static boolean terrified(LivingEntity e) { return e.hasEffect(FriendlyHorror.TERROR.get()) && Moves.light(e); }
@@ -166,7 +188,7 @@ public final class Events {
     @SubscribeEvent
     static void retarget(LivingChangeTargetEvent e) {
         LivingEntity m = e.getEntity(), t = e.getNewTarget(); if (t == null || m.level().isClientSide || m instanceof HorrorAlly) return;
-        if (terrified(m)) { e.setCanceled(true); return; }
+        if (terrified(m) || t instanceof HorrorAlly a && a.stalking()) { e.setCanceled(true); return; } // 付け回されていることには、襲われるまで気付かない
         if (m.hasEffect(FriendlyHorror.MADNESS.get()) && !(t instanceof Enemy)) { e.setCanceled(true); return; }
         if (m instanceof EnderMan && t instanceof Player p) summon(p, Kind.WHITE_ENDERMAN, m);
     }

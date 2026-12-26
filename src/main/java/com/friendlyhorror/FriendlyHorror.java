@@ -57,7 +57,7 @@ public class FriendlyHorror {
                 .displayItems((p, out) -> ITEMS.getEntries().forEach(i -> out.accept(i.get()))).build());
     }
 
-    static final ForgeConfigSpec.IntValue MAX_ALLIES, KIND_COOLDOWN, ANY_COOLDOWN, LEAVE_AFTER;
+    static final ForgeConfigSpec.IntValue MAX_ALLIES, KIND_COOLDOWN, ANY_COOLDOWN, STALK_COOLDOWN, LEAVE_AFTER;
     static final ForgeConfigSpec.DoubleValue DAMAGE;
     static final ForgeConfigSpec.ConfigValue<List<? extends String>> DISABLED, HORROR_IDS, HARMLESS_IDS;
     static final ForgeConfigSpec.BooleanValue TAKE_SCARES;
@@ -67,6 +67,7 @@ public class FriendlyHorror {
         MAX_ALLIES = b.comment("プレイヤー1人の周囲に同時に出る味方ホラーの上限 (同じ種類は常に1体まで)").defineInRange("maxAllies", 4, 0, 32);
         KIND_COOLDOWN = b.comment("同じ種類が再び助けに来るまでの秒数").defineInRange("kindCooldownSeconds", 180, 0, 86400);
         ANY_COOLDOWN = b.comment("続けて別の種類が来るまでの最短秒数").defineInRange("anyCooldownSeconds", 8, 0, 3600);
+        STALK_COOLDOWN = b.comment("離れた敵を付け回しに来てから、次が来るまでの最短秒数 (-1 で来なくなる)").defineInRange("stalkCooldownSeconds", 90, -1, 86400);
         LEAVE_AFTER = b.comment("敵がいなくなってから立ち去るまでの秒数 (名札を付けた個体は残る)").defineInRange("leaveAfterSeconds", 30, 1, 86400);
         DAMAGE = b.comment("味方ホラーの攻撃力倍率").defineInRange("damageMultiplier", 1.0, 0.0, 10.0);
         DISABLED = b.comment("自然に助けに来させない種類。例: [\"goatman\", \"herobrine\"]").defineListAllowEmpty(List.of("disabledKinds"), List::of, o -> o instanceof String);

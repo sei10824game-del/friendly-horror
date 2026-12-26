@@ -27,6 +27,6 @@ for blk in re.split(r'\n    (?=[A-Z_0-9]+\(")', kind.split('public final String 
         for b, c in v['bones'].items():
             f = max if re.search('head|face', b.lower()) else min
             if a != 'swell_blast' and (b.lower() in ('root', 'body') or f is max) and any(f(q['vector']) > 1.12 for q in c.get('scale', {}).values() if isinstance(q, dict) and 'vector' in q): no('大きくなっている', kid, a, b)
-    for b in ('idle', 'walk', 'run', 'appear', 'omen', 'vanish', 'startled', 'annihilate', 'peek_l', 'peek_r', 'fidget', 'gloat', 'fall', 'flinch', 'flinch_b', 'dodge_l', 'dodge_r'):
+    for b in ('idle', 'walk', 'run', 'appear', 'omen', 'vanish', 'startled', 'annihilate', 'peek_l', 'peek_r', 'stalk', 'freeze', 'fidget', 'gloat', 'fall', 'flinch', 'flinch_b', 'dodge_l', 'dodge_r'):
         if not A.get(b, {}).get('bones'): no('基本動作なし', kid, b)
 print(f'技 {n} 件 (最少 {few}/体), 不一致 {bad} 件'); sys.exit(bad > 0)

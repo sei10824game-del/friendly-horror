@@ -179,7 +179,7 @@ for k in RIFT: MAP['rift_' + k] = dict(ambient=[V('ambient.cave', .7, .5)], omen
 ALT = {'knell': ('弔鐘の獣', 'Knell Beast'), 'showman': ('幕間の主人', 'Master of the Interlude'), 'borrowed_voice': ('借り声', 'The Borrowed Voice'), 'abaddon': ('奈落の王アバドン', 'Abaddon, King of the Pit'), 'doorwalker': ('歩く扉', 'The Walking Door'), 'verity': ('おたすけ提灯', 'Helper Lantern'), 'verity_demon': ('怒れる提灯の影', 'Lantern Shadow'), 'parallel_stalker': ('裂け目の追跡者', 'Rift Stalker')}
 def lang():
     for i, code in enumerate(('ja_jp', 'en_us')):
-        L = {'itemGroup.friendlyhorror': ('味方ホラー', 'Friendly Horror')[i], 'effect.friendlyhorror.terror': ('恐怖', 'Terror')[i], 'effect.friendlyhorror.madness': ('狂気', 'Madness')[i], 'effect.friendlyhorror.bleeding': ('出血', 'Bleeding')[i], 'scare.friendlyhorror': ('%s が、おまえの代わりにジャンプスケアを受けた。', '%s took the jumpscare for you.')[i]}
+        L = {'itemGroup.friendlyhorror': ('味方ホラー', 'Friendly Horror')[i], 'stalk.friendlyhorror': ('……何かが、遠くから%sを見ている。', '...Something is watching %s from afar.')[i], 'effect.friendlyhorror.terror': ('恐怖', 'Terror')[i], 'effect.friendlyhorror.madness': ('狂気', 'Madness')[i], 'effect.friendlyhorror.bleeding': ('出血', 'Bleeding')[i], 'scare.friendlyhorror': ('%s が、おまえの代わりにジャンプスケアを受けた。', '%s took the jumpscare for you.')[i]}
         for k, n in NAMES.items():
             both = n[i] + (' / ' + ALT[k][i] if k in ALT else '')
             L[f'entity.friendlyhorror.{k}'] = n[i]; L[f'subtitles.friendlyhorror.{k}'] = both; L[f'arrive.friendlyhorror.{k}'] = n[2 + i]; L[f'item.friendlyhorror.{k}_spawn_egg'] = both + ('のスポーンエッグ', ' Spawn Egg')[i]

@@ -180,12 +180,27 @@ def common(s):
     elif s.name in ('hound', 'scp_939', 'knell'): fl = [dict(body=(-12, 0, 6), neck=(-16, 0, 0), head=(-16, 20, 14), jaw=(30, 0, 0), root_pos=(0, 0, 3)), dict(body=(8, 0, -6), neck=(10, 0, 0), head=(10, -40, -14), rl=(20, 0, 0), ll=(20, 0, 0), root_pos=(0, -1, -3))]; dg = lambda d: [B(A(-34), root=(0, 0, 18 * d), root_pos=(0, 3, 0), body=(-10, 0, 0), head=(0, -20 * d, 0)), B(A(-10, 0, 14), root_pos=(0, -2, 0), body=(4, 0, 0), jaw=(20, 0, 0))]
     else: fl = [B(A(-30, 0, 26), body=(-20, 14, 0), head=(-18, 0, 16), root_pos=(0, 0, 3), jaw=(30, 0, 0)), B(A(20, 0, 26), STEP(1, 20), body=(26, -12, 0), head=(-26, 0, -12), root_pos=(0, 0, -3), jaw=(30, 0, 0))]; dg = lambda d: [B(A(-40, 0, 40), LEG(-20, 40), root=(0, 0, 24 * d), root_pos=(0, -1, 0), body=(16, 0, 10 * d), head=(-10, 0, -30 * d)), B(A(-20, 0, 24), LEG(-34, 60), root_pos=(0, -4, 0), body=(28, 0, 0), head=(-24, 0, 0))]
     return [mv('flinch', 10, (2, fl[0], 1), (5, fl[0])), mv('flinch_b', 10, (2, fl[1], 1), (5, fl[1]))] + [mv(n, 12, (3, dg(d)[0], 1), (8, dg(d)[1])) for n, d in (('dodge_l', 1), ('dodge_r', -1))]
+def plus(v, o):
+    """元のモーションの全ての時刻へ、同じずれを足す。"""
+    if isinstance(v, list): return [round(x + y, 3) if isinstance(x, (int, float)) else f'({x})+{y}' if y else x for x, y in zip(v, o)]
+    return {k: plus(x, o) if isinstance(x, (list, dict)) else x for k, x in v.items()} if isinstance(v, dict) else v
+def first(v): return v if isinstance(v, list) else v['vector'] if 'vector' in v else first(v['post'] if 'post' in v else v[min(v, key=float)])
+def creep(s):
+    """敵を付け回す忍び足(stalk)と、見られて足を上げたまま固まる姿(freeze)。その怪物の歩き方を遅くし、身を低くして顔だけ相手へ向ける。"""
+    paced(s, 'stalk', 'walk', max(1.9, 1.7 / s.an['walk']['animation_length']))
+    pose = (dict(body=(0, 0, 14), jaw=(-4, 0, 0)) if s.name == 'verity' else dict(neck=(22, 0, 0), head=(-14, 0, 8), jaw=(6, 0, 0), body=(5, 0, 0)) if s.name in ('hound', 'scp_939', 'knell') else dict(head=(-10, 0, 16)) if s.name in ('teketeke', 'peeker', 'clump')
+            else B(A(-30, -6), FA(-46), body=(22, 0, 0), head=(-18, 0, 12), jaw=(8, 0, 0)))
+    s.add('_', 1, [(0, {K(k): v for k, v in pose.items()})], loop=True); w = s.an['stalk']['bones']
+    for b, ch in s.an.pop('_')['bones'].items():
+        for c, v in ch.items(): d = w.setdefault(b, {}); d[c] = plus(d[c], first(v)) if c in d else first(v)
+    s.an['freeze'] = {'loop': True, 'animation_length': 1.0, 'bones': {b: {c: {'0.0': {'vector': first(v)}} for c, v in ch.items()} for b, ch in w.items()}}
 def add_all(s):
+    if 'stalk' not in s.an: creep(s)
     for a in LIFE[s.name]() + common(s) if s.name in LIFE else []: s.add(*a[:3], hold=len(a) > 3 and a[4])
 
 def flat(r, H, n, A, Z, T, H_, P, F, G, alt):
     """The Parallel Stalker から借りる板状の怪物の、合間の動きと反撃。4種類ずつを順に割り当てる。"""
-    t = lambda x: x / 20; O = [T(0), P(0, 0), H_(0), Z(1)]; one = lambda q, f=0: dict(ra=(0, 0, q), rf=(0, 0, f))
+    t = lambda x: x / 20; O = [T(0), P(0, 0), H_(0), Z(1)]; one = lambda q, f=0: dict(ra=(0, 0, q), rf=(0, 0, f)); leg = lambda q: dict(rl=(0, 0, q), ll=(0, 0, q))
     r.add('fidget', 2.4, [[F(.5, H_(90), T(-5)), F(1.0, H_(180), T(-9)), F(1.7, H_(184), T(-10)), G(1.85, H_(360), T(6)), F(1.86, H_(0), T(6))],
         [G(.3, Z(.03, 1.08)), F(1.2, Z(.03, 1.08)), G(1.35, Z(1), H_(50)), F(2.0, H_(54))],
         [F(.4, one(150), H_(14), T(7))] + [F(.55 + i * .18, one(150, 34 * (-1) ** i), H_(14), T(16 - 22 * (i % 2)), P(0, H * .05 * (i % 2))) for i in range(7)] + [F(2.0, A(4), H_(-20), T(-4), P(0, 0))],
@@ -200,6 +215,8 @@ def flat(r, H, n, A, Z, T, H_, P, F, G, alt):
         [F(.3, H_(30), T(6)), G(.6, Z(.03, 1.08), T(0)), F(.9, Z(.03, 1.08), T(20)), G(1.4, Z(.03, .1), T(80))]][n % 4], hold=True)
     r.add('flinch', .5, [G(.1, T(-13), A(50, 20), H_(24), Z(.94, 1.03)), F(.25, T(-10), A(44, 20), H_(18))]); r.add('flinch_b', .5, [G(.1, T(13), A(60, -20), H_(-30), Z(1.05, .94)), F(.25, T(10), A(50, -20), H_(-20))])
     for nm, d in (('dodge_l', 1), ('dodge_r', -1)): r.add(nm, .6, [G(.12, Z(.12, 1.05), T(16 * d)), F(.3, Z(.12, 1.05), T(10 * d)), G(.45, Z(1), T(-6 * d), A(40), H_(20 * d))])
+    r.add('stalk', 2.6, [F(0, T(-7), A(24, -50), leg(-12), P(0, 0), H_(7)), F(.9, T(-4), A(16, -50), leg(4), P(0, H * .03), H_(4)), F(1.3, T(7), A(14, -40), leg(12), P(0, 0), H_(-7)), F(2.2, T(4), A(20, -46), leg(-4), P(0, H * .03), H_(-4))], loop=True)   # 体は揺れても、顔はまっすぐ相手を向いたまま
+    r.add('freeze', 1.0, [F(0, T(-7), A(24, -50), leg(-12), H_(20))], loop=True)
     att = lambda nm, *fr: (HITS[nm][0] / 20, [((G if len(f) > 2 else F)(t(f[0]), *f[1])) for f in fr])
     return {
      'thin_air': att('thin_air', (6, [Z(.02, 1.06), T(0)], 1), (12, [Z(.02, 1.06), T(20), A(120, 20)]), (16, [Z(1), T(-14), A(10, -40), H_(20)], 1), (21, [Z(1), T(14), A(140, 20), H_(-10)]), (26, [T(-18), A(0, -30), H_(-24)], 1), (30, [T(-14), A(6, -20), H_(-20)])),
