@@ -11,6 +11,8 @@ for blk in re.split(r'\n    (?=[A-Z_0-9]+\(")', kind.split('public final String 
     else:
         c = re.search(r'case "%s" -> List\.of\((.*?)\n            (?:case|//|default)' % kid, extra.JAVA, re.S)[1]
         own = re.findall(r'\ba\("(\w+)"', blk) + re.findall(r'\b(?:a|bind|pop)\("(\w+)"', c) + [x.lower() for x in re.findall(r'(?<!\.)\b([A-Z][A-Z_]{4,})\b(?=[,)])', c.rstrip().split('\n')[-1])]
+        gore = re.findall(r'cruel\("(\w+)"', re.search(r'case "%s" -> (.*?)\n            case' % kid, extra.CRUEL, re.S)[1]); own += gore
+        if not gore: no('残酷な技が無い', kid)
     A = json.load(open(f'{R}/animations/{kid}.animation.json'))['animations']; g = f'{R}/geo/{GEO.get(kid, kid)}.geo.json'
     bones = {b['name'] for b in json.load(open(g))['minecraft:geometry'][0]['bones']} if os.path.exists(g) else None
     few = min(few, len(own)); n += len(own)

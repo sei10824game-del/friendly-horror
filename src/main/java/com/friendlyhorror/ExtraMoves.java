@@ -17,11 +17,11 @@ import net.minecraft.world.phys.Vec3;
 /** 各種に上乗せする技。中心は「つかんで逃がさず、顔を突き付ける」拘束型のジャンプスケア。どれも即死ではない。 */
 final class ExtraMoves {
     private ExtraMoves() {}
-    private static int[] at(int... t) { return t; }
-    private static Attack a(String id, int len, int[] hits, double min, double max, int cd, int weight, Attack.Act act) { return new Attack(id, len, hits, min, max, cd, weight, s -> true, act); }
+    static int[] at(int... t) { return t; }
+    static Attack a(String id, int len, int[] hits, double min, double max, int cd, int weight, Attack.Act act) { return new Attack(id, len, hits, min, max, cd, weight, s -> true, act); }
     private static final Attack.Act NONE = (s, t, i) -> {};
     /** 自分の足で近づいてつかむ。それ以外の from は、相手のどの角度に現れるか(0=正面, 180=背後)。 */
-    private static final int WALK = -1;
+    static final int WALK = -1;
     /** 拘束技の名前。「本当に捕まえ、最後に必ず放す」ことを GameTest で全部確かめる。 */
     static final java.util.Set<String> BINDS = new java.util.HashSet<>();
 
@@ -361,5 +361,5 @@ final class ExtraMoves {
             default -> List.of();
         };
     }
-    static List<Attack> join(List<Attack> own, String id) { return Stream.concat(own.stream(), of(id).stream()).toList(); }
+    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id)).flatMap(List::stream).toList(); }
 }

@@ -1,5 +1,5 @@
 """sounds.json / 言語 / アイテムモデル / 効果アイコン / GameTest用の空構造物 / 合成音"""
-import json, os, gzip, struct, subprocess, wave, tempfile
+import json, os, gzip, struct, subprocess, wave, tempfile, random, math
 import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, '../src/main/resources'); A = RES + '/assets/friendlyhorror'
@@ -179,7 +179,7 @@ for k in RIFT: MAP['rift_' + k] = dict(ambient=[V('ambient.cave', .7, .5)], omen
 ALT = {'knell': ('弔鐘の獣', 'Knell Beast'), 'showman': ('幕間の主人', 'Master of the Interlude'), 'borrowed_voice': ('借り声', 'The Borrowed Voice'), 'abaddon': ('奈落の王アバドン', 'Abaddon, King of the Pit'), 'doorwalker': ('歩く扉', 'The Walking Door'), 'verity': ('おたすけ提灯', 'Helper Lantern'), 'verity_demon': ('怒れる提灯の影', 'Lantern Shadow'), 'parallel_stalker': ('裂け目の追跡者', 'Rift Stalker')}
 def lang():
     for i, code in enumerate(('ja_jp', 'en_us')):
-        L = {'itemGroup.friendlyhorror': ('味方ホラー', 'Friendly Horror')[i], 'effect.friendlyhorror.terror': ('恐怖', 'Terror')[i], 'effect.friendlyhorror.madness': ('狂気', 'Madness')[i], 'scare.friendlyhorror': ('%s が、おまえの代わりにジャンプスケアを受けた。', '%s took the jumpscare for you.')[i]}
+        L = {'itemGroup.friendlyhorror': ('味方ホラー', 'Friendly Horror')[i], 'effect.friendlyhorror.terror': ('恐怖', 'Terror')[i], 'effect.friendlyhorror.madness': ('狂気', 'Madness')[i], 'effect.friendlyhorror.bleeding': ('出血', 'Bleeding')[i], 'scare.friendlyhorror': ('%s が、おまえの代わりにジャンプスケアを受けた。', '%s took the jumpscare for you.')[i]}
         for k, n in NAMES.items():
             both = n[i] + (' / ' + ALT[k][i] if k in ALT else '')
             L[f'entity.friendlyhorror.{k}'] = n[i]; L[f'subtitles.friendlyhorror.{k}'] = both; L[f'arrive.friendlyhorror.{k}'] = n[2 + i]; L[f'item.friendlyhorror.{k}_spawn_egg'] = both + ('のスポーンエッグ', ' Spawn Egg')[i]
@@ -191,6 +191,29 @@ def misc():
     os.makedirs(A + '/textures/mob_effect', exist_ok=True)
     im = Image.new('RGBA', (18, 18)); d = ImageDraw.Draw(im); d.ellipse([1, 1, 16, 16], fill=(38, 20, 48, 255), outline=(120, 70, 140, 255)); d.ellipse([4, 5, 7, 8], fill=(240, 240, 250, 255)); d.ellipse([10, 5, 13, 8], fill=(240, 240, 250, 255)); d.ellipse([6, 10, 11, 15], fill=(4, 0, 8, 255)); im.save(A + '/textures/mob_effect/terror.png')
     im = Image.new('RGBA', (18, 18)); d = ImageDraw.Draw(im); d.ellipse([1, 1, 16, 16], fill=(230, 232, 238, 255)); [d.arc([9 - r, 9 - r, 9 + r, 9 + r], r * 40, r * 40 + 250, fill=(50, 54, 70, 255)) for r in (2, 4, 6)]; im.save(A + '/textures/mob_effect/madness.png')
+    im = Image.new('RGBA', (18, 18)); d = ImageDraw.Draw(im); d.polygon([(8, 1), (9, 1), (14, 10), (3, 10)], fill=(150, 14, 14, 255)); d.ellipse([3, 6, 14, 16], fill=(150, 14, 14, 255)); d.ellipse([5, 9, 7, 12], fill=(230, 120, 110, 255)); im.save(A + '/textures/mob_effect/bleeding.png')
+    gore()
+def gore():
+    """傷の絵。血は灰色で描いて血の色を後から掛ける。どの敵の展開図でも破綻しないよう、全面に散らす。"""
+    os.makedirs(A + '/textures/gore', exist_ok=True); R = random.Random(7)
+    for n, (spots, runs) in enumerate(((44, 18), (90, 40), (170, 80))): # 飛び散った血と、垂れた筋。傷が増えるほど濃い
+        im = Image.new('RGBA', (64, 64)); p = im.load()
+        for _ in range(spots):
+            x, y, r = R.randrange(64), R.randrange(64), R.choice((0, 1, 1, 2))
+            for a in range(-r, r + 1):
+                for b in range(-r, r + 1):
+                    if abs(a) + abs(b) <= r + (R.random() < .3): c = R.randrange(170, 256); p[(x + a) % 64, (y + b) % 64] = (c, c, c, 255)
+        for _ in range(runs):
+            x, y = R.randrange(64), R.randrange(64)
+            for b in range(R.randrange(3, 9)): c = 235 - b * 10; p[x, (y + b) % 64] = (c, c, c, 255)
+        im.save(A + f'/textures/gore/blood_{n}.png')
+    im = Image.new('RGBA', (32, 32)); p = im.load() # 筋の走る生肉。白い筋膜と、暗い割れ目
+    for x in range(32):
+        w = R.random()
+        for y in range(32): k = .75 + .25 * math.sin(y * .7 + x * 2.1) + R.uniform(-.12, .12); p[x, y] = (232, 196, 180, 255) if w > .86 and R.random() < .7 else (74, 8, 10, 255) if w < .14 else (int(min(255, 176 * k)), int(34 * k), int(34 * k), 255)
+    im.save(A + '/textures/gore/flesh.png')
+    im = Image.new('RGBA', (16, 16)); p = im.load(); [p.__setitem__((x, y), (c, c, c, 255)) for x in range(16) for y in range(16) for c in [R.randrange(226, 256)]]; im.save(A + '/textures/gore/pale.png')
+def structure():
     # 空の構造物 (GameTest用, 16x8x16, 床だけ石)
     S = lambda s: struct.pack('>H', len(s)) + s.encode()
     tag = lambda t, n, b: bytes([t]) + S(n) + b
@@ -198,4 +221,4 @@ def misc():
     blocks = b''.join(ints('pos', (x, 0, z)) + tag(3, 'state', struct.pack('>i', 0)) + b'\0' for x in range(16) for z in range(16))
     root = tag(3, 'DataVersion', struct.pack('>i', 3465)) + ints('size', (16, 8, 16)) + tag(9, 'palette', bytes([10]) + struct.pack('>i', 1) + tag(8, 'Name', S('minecraft:stone')) + b'\0') + tag(9, 'blocks', bytes([10]) + struct.pack('>i', 256) + blocks) + tag(9, 'entities', bytes([10]) + struct.pack('>i', 0))
     p = RES + '/data/friendlyhorror/structures/arena.nbt'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(gzip.compress(b'\x0a' + S('') + root + b'\0', mtime=0))
-if __name__ == '__main__': synth(); synth2(); synth3(); sounds(); lang(); misc()
+if __name__ == '__main__': synth(); synth2(); synth3(); sounds(); lang(); misc(); structure()

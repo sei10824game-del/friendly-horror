@@ -39,6 +39,7 @@ public class FriendlyHorror {
     private static final Map<String, RegistryObject<SoundEvent>> SOUND = new HashMap<>();
     public static final RegistryObject<MobEffect> TERROR = EFFECTS.register("terror", () -> new Effect(0x2a1238));
     public static final RegistryObject<MobEffect> MADNESS = EFFECTS.register("madness", () -> new Effect(0xe6e8ee));
+    public static final RegistryObject<MobEffect> BLEEDING = EFFECTS.register("bleeding", () -> new Effect(0x780808));
 
     /** 効果の中身は {@link Events} 側で処理する。 */
     static class Effect extends MobEffect { Effect(int color) { super(MobEffectCategory.HARMFUL, color); } }

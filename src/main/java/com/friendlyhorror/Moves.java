@@ -11,6 +11,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -73,6 +77,49 @@ public final class Moves {
     static boolean light(LivingEntity e) { return e.getMaxHealth() < 150 && e.getBbWidth() <= 1.6f; }
 
     static void toss(LivingEntity e, double up) { if (light(e)) { e.setDeltaMovement(e.getDeltaMovement().x, up, e.getDeltaMovement().z); e.hurtMarked = true; } }
+    // --- 残酷な攻撃の傷 ---
+    /** 傷を負わせる。失った部位は、その後の戦い方にも響く。つかめない大型は、体を壊せず出血だけになる。 */
+    static void wound(HorrorAlly s, LivingEntity t, Gore g) {
+        if (!HorrorAlly.isHostile(t)) return;
+        blood(s, t, g == Gore.CUT ? 8 : 22); bleed(t, g.parts > 0 || g == Gore.GUT || g == Gore.THROAT);
+        if (!light(t)) { s.gore(t, Gore.CUT); return; }
+        s.gore(t, g); var d = t.getPersistentData(); int had = d.getInt("fh_gore"), now = had | g.parts; d.putInt("fh_gore", now);
+        if ((now & 3) != (had & 3)) { effect(t, MobEffects.WEAKNESS, 600, (now & 3) == 3 ? 1 : 0); for (HumanoidArm a : HumanoidArm.values()) if ((g.parts & (a == HumanoidArm.RIGHT ? 1 : 2)) != 0) disarm(t, a); }
+        if ((now & 12) != (had & 12)) effect(t, MobEffects.MOVEMENT_SLOWDOWN, 600, (now & 12) == 12 ? 4 : 2);
+        switch (g) {
+            case EYES, FACE -> { blind(t, 200); var r = t.getAttribute(Attributes.FOLLOW_RANGE); if (r != null && r.getModifier(SIGHTLESS) == null) r.addTransientModifier(new AttributeModifier(SIGHTLESS, "fh_sightless", -.8, AttributeModifier.Operation.MULTIPLY_TOTAL)); }
+            case THROAT, JAW -> { if (!(t instanceof net.minecraft.world.entity.monster.Creeper)) t.setSilent(true); } // 声の出ない匠は、守る相手にとっても危ない
+            case NECK, BEND, CRUSH, WRING -> pinned(t, 50);
+            case FLAY, GUT, THIN, ROT -> weak(t, 300);
+            default -> {}
+        }
+    }
+    private static final java.util.UUID SIGHTLESS = java.util.UUID.fromString("6d0f8f0e-3f0e-4c0f-9a51-6f1d1c7b0e21");
+    /** 腕ごと武器を失う。物は消さず、その場に落とす。 */
+    private static void disarm(LivingEntity t, HumanoidArm a) {
+        EquipmentSlot e = a == t.getMainArm() ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND; var i = t.getItemBySlot(e);
+        if (!i.isEmpty()) { t.spawnAtLocation(i.copy()); t.setItemSlot(e, net.minecraft.world.item.ItemStack.EMPTY); }
+    }
+    static void bleed(LivingEntity t, boolean deep) {
+        var m = t.getEffect(FriendlyHorror.BLEEDING.get()); effect(t, FriendlyHorror.BLEEDING.get(), 140, Math.min(2, (m == null ? 0 : m.getAmplifier()) + (deep && m != null ? 1 : 0)));
+    }
+    /** 出血。1秒ごとに少しずつ減り、いずれ止まる。直後の攻撃を弾かないよう、無敵時間は元に戻す。 */
+    static void drip(net.minecraft.world.entity.Mob m, int amp) {
+        if (m.tickCount % 6 == 0) spray((ServerLevel) m.level(), m, m.getPersistentData().getInt("fh_ink"), 2 + amp);
+        if (m.tickCount % 20 != 0 || !HorrorAlly.isHostile(m)) return;
+        int was = m.invulnerableTime; m.invulnerableTime = 0; m.hurt(m.damageSources().generic(), (float) ((1 + amp * .5) * FriendlyHorror.DAMAGE.get())); m.invulnerableTime = was;
+    }
+    static void blood(HorrorAlly s, LivingEntity t, int n) {
+        t.getPersistentData().putInt("fh_ink", Gore.ink(s.kind, t)); if (s.level() instanceof ServerLevel l) spray(l, t, Gore.ink(s.kind, t), n);
+        sfx(s, Gore.bony(t) ? net.minecraft.sounds.SoundEvents.BONE_BLOCK_BREAK : net.minecraft.sounds.SoundEvents.SLIME_BLOCK_BREAK, .6f);
+    }
+    private static void spray(ServerLevel l, LivingEntity t, int ink, int n) {
+        Vec3 c = t.position().add(0, t.getBbHeight() * .55, 0); double w = t.getBbWidth() * .3;
+        l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(Vec3.fromRGB24(ink).toVector3f(), 1.1f), c.x, c.y, c.z, n, w, .3, w, .02);
+        var b = ink == 0x780808 ? net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK : Gore.bony(t) ? net.minecraft.world.level.block.Blocks.BONE_BLOCK : null;
+        if (b != null) l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b.defaultBlockState()), c.x, c.y, c.z, n, w, .25, w, .12);
+    }
+
     /** 敵に付いている強化を消す。 */
     static void strip(LivingEntity e) { for (MobEffectInstance m : List.copyOf(e.getActiveEffects())) if (m.getEffect().isBeneficial()) e.removeEffect(m.getEffect()); }
 

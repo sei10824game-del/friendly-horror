@@ -2,9 +2,11 @@
 import json, math, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 JAVA = open(f'{HERE}/../src/main/java/com/friendlyhorror/ExtraMoves.java', encoding='utf-8').read()
+CRUEL = open(f'{HERE}/../src/main/java/com/friendlyhorror/CruelMoves.java', encoding='utf-8').read()
 # 技の長さと打撃時刻は Java が正。ここへ書き写さず読み取る
-HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA)}
-MORE = {m[1]: [x.strip().lower() for x in m[2].split(',')] for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA)}
+HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL)}
+MORE = {}
+for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA + CRUEL): MORE.setdefault(m[1], []).extend(x.strip().lower() for x in m[2].split(','))
 K = lambda k: k.replace('_pos', '.position').replace('_scl', '.scale')
 Z0 = lambda k: (1, 1, 1) if k.endswith('_scl') else (0, 0, 0)
 
@@ -117,7 +119,8 @@ def flat_more(H, A, Z, T, H_, P, leg, F, G, alt, pop):
         for i, t in enumerate(h[1:-1]): q = 1 - 2 * (i % 2); f += [F((t - 3) / 20, *hold), G(t / 20, *hold, *sq(q)), F((t + 2) / 20, *hold, *sq(q * .7))]
         return L / 20, f + [F((h[-1] - 4) / 20, *hold, *loom), G(h[-1] / 20, *face)] + alt((h[-1] + 1) / 20, min(6, L - h[-1] - 3), .05, *[(lambda d: lambda q: {**d, **({'head': (0, 0, d['head'][2] + 10 * q)} if 'head' in d else {})})(d) for d in face])
     BIG = [*pop, H_(0, 1.5), T(0), A(80, -30)]; tk = lambda nm: HITS[nm][1]
-    return {
+    import cruel
+    return {**cruel.flat(mk, A, Z, T, H_, P, H),
      'pin_down': mk('pin_down', [T(0), P(0, H * .16), A(150, 10), Z(1.1), H_(0)], [T(-58), P(0, -H * .06), A(100, 30), Z(1.1), H_(24)], lambda q: [T(-58 + 9 * q), A(100 + 40 * q, 20), Z(1.2)], BIG, [H_(60, 1.15)]),
      'throat': mk('throat', [T(-8), A(40), Z(1.05), H_(0), P(0, 0)], [T(4), dict(ra=(0, 0, 108), la=(0, 0, -60), rf=(0, 0, 20), lf=(0, 0, 0)), Z(1.15), H_(10), P(0, 0)], lambda q: [dict(ra=(0, 0, 116 + 6 * q), la=(0, 0, -96), rf=(0, 0, 20), lf=(0, 0, -20)), H_(20 * q, 1.1), Z(1.2)], BIG, [H_(0, 1.25)]),
      'head_vice': mk('head_vice', [A(130, 20), Z(1), H_(0), T(0), P(0, 0)], [A(84, -96), Z(1.15), H_(0, 1.05), T(0), P(0, 0)], lambda q: [A(66, -110), H_(28 * q, 1.2), T(8 * q), Z(1.25)], BIG, [H_(80, 1.1)]),

@@ -174,6 +174,7 @@ public final class Events {
     @SubscribeEvent
     static void suffer(LivingEvent.LivingTickEvent e) {
         if (!(e.getEntity() instanceof Mob m) || m.level().isClientSide || m.getActiveEffects().isEmpty()) return;
+        if (m.hasEffect(FriendlyHorror.BLEEDING.get())) Moves.drip(m, m.getEffect(FriendlyHorror.BLEEDING.get()).getAmplifier());
         if (m.hasEffect(FriendlyHorror.TERROR.get())) {
             if (!Moves.light(m)) { if (m.tickCount % 20 == 0) Moves.slow(m, 25, 1); return; } // ボス級は怯むだけ
             m.setTicksFrozen(m.tickCount % 40 == 0 ? 138 : 146); // 震えの見た目だけ借りる(凍結ダメージの判定tickは避ける)

@@ -63,6 +63,8 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> PEEK = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     /** 迫っている顔の型と相手(相手の番号*16+型)。-1=なし。 */
     private static final EntityDataAccessor<Integer> FACE = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
+    /** 今どの敵に、どの傷を負わせたか(敵のID << 6 | 同じ傷を続けて送るための反転 | 傷)。-1=なし */
+    private static final EntityDataAccessor<Integer> GORE = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle"), WALK = RawAnimation.begin().thenLoop("walk"), RUN = RawAnimation.begin().thenLoop("run"),
             CRAWL = RawAnimation.begin().thenLoop("crawl"), APPEAR = RawAnimation.begin().thenPlayAndHold("appear"), PEEK_L = RawAnimation.begin().thenLoop("peek_l"), PEEK_R = RawAnimation.begin().thenLoop("peek_r");
     private static final int APPEAR_TICKS = 24, VANISH_TICKS = 20, OMEN_TICKS = 28, SCARE_TICKS = 30, DOOM_HIT = 32, DOOM_TICKS = 44;
@@ -377,15 +379,22 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     @Override protected boolean shouldDropLoot() { return false; }
     @Override public boolean canBeLeashed(Player p) { return false; }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(APPEARING, false); entityData.define(PEEK, 0); entityData.define(FACE, -1); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(APPEARING, false); entityData.define(PEEK, 0); entityData.define(FACE, -1); entityData.define(GORE, -1); }
     // --- ジャンプスケアの顔。faceAt と headAt は描画側だけが使う ---
     int faceAt; org.joml.Vector3f headAt; private int faceLeft; private final java.util.Map<Runnable, Integer> later = new java.util.LinkedHashMap<>();
-    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (FACE.equals(k)) faceAt = tickCount; }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (FACE.equals(k)) faceAt = tickCount;
+        if (GORE.equals(k) && level().isClientSide && entityData.get(GORE) >= 0 && level().getEntity(entityData.get(GORE) >> 6) instanceof LivingEntity t) Gore.record(this, t, Gore.values()[entityData.get(GORE) & 31]);
+    }
+    // --- 残酷な攻撃の傷。1 tick に1つずつ、見ている人へ送る ---
+    private final java.util.Queue<Integer> gore = new java.util.ArrayDeque<>(); private int flip;
+    void gore(LivingEntity t, Gore g) { gore.add(t.getId() << 6 | g.ordinal()); }
+
     Face face() { int v = entityData.get(FACE); return v < 0 ? null : Face.values()[v & 15]; }
     Entity faced() { return level().getEntity(entityData.get(FACE) >> 4); }
     Face startFace(LivingEntity t) { Face f = Face.of(kind, current == null ? "" : current.id()); entityData.set(FACE, t.getId() << 4 | f.ordinal()); faceLeft = Face.TICKS; return f; }
     void later(int ticks, Runnable r) { later.put(r, tickCount + ticks); }
     private void faceStep() {
+        if (!gore.isEmpty()) entityData.set(GORE, gore.poll() | (flip ^= 32));
         if (faceLeft > 0 && --faceLeft == 0) entityData.set(FACE, -1);
         if (faceLeft > 4 && faced() instanceof LivingEntity t && isHostile(t)) Moves.lookAt(t, this); // 怯えて逃げ出す前に、目をそらせない間がある
         for (Runnable r : java.util.List.copyOf(later.keySet())) if (tickCount >= later.get(r)) { later.remove(r); r.run(); }

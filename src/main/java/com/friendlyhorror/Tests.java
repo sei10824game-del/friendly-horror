@@ -177,6 +177,20 @@ public class Tests {
         var e = h.spawnWithNoFreeWill(EntityType.ENDERMAN, new Vec3(12, 2, 8)); e.setTarget(p); came(h, p, Kind.WHITE_ENDERMAN);
         Events.check(p, false); h.assertTrue(h.getLevel().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(14)).isEmpty(), "待ち時間を無視して出た"); h.succeed(); }
     }
+    /** 残酷な攻撃: 全種が持ち、手足を失った敵は武器を落として出血するが、それだけでは死なず、血はいずれ止まる。ボスの体は壊せない。 */
+    @GameTest(setupTicks = 20, template = ARENA, batch = "gore", timeoutTicks = 400)
+    public static void crueltyLeavesWounds(GameTestHelper h) { sweep(h);
+        for (Kind k : Kind.all()) h.assertTrue(k.attacks.stream().anyMatch(a -> CruelMoves.IDS.contains(a.id())), k.id + " に残酷な技が無い");
+        HorrorAlly s = ally(h, Kind.SCP_096, 8, 5); Husk t = dummy(h, 8, 7, 60); t.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_AXE));
+        Attack a = Kind.SCP_096.attacks.stream().filter(x -> x.id().equals("until_nothing_is_left")).findFirst().orElseThrow(); h.runAfterDelay(4, () -> s.begin(a, t));
+        Mob w = h.spawnWithNoFreeWill(EntityType.WITHER_SKELETON, new Vec3(3, 2, 12)); w.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(300); w.setHealth(300); w.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD));
+        h.runAfterDelay(8 + a.len(), () -> {
+            h.assertTrue(t.isAlive(), "1回の攻撃で倒れた"); h.assertTrue(t.getPersistentData().getInt("fh_gore") == 15, "手足が残っている " + t.getPersistentData().getInt("fh_gore")); h.assertTrue(t.getMainHandItem().isEmpty(), "腕が無いのに武器を持っている");
+            h.assertTrue(!h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, t.getBoundingBox().inflate(8), i -> i.getItem().is(net.minecraft.world.item.Items.IRON_AXE)).isEmpty(), "武器が消えた");
+            h.assertTrue(t.hasEffect(FriendlyHorror.BLEEDING.get()), "出血していない"); Moves.wound(s, w, Gore.ARM_R); h.assertTrue(w.getPersistentData().getInt("fh_gore") == 0 && !w.getMainHandItem().isEmpty(), "ボス級の体を壊した"); s.discard(); w.discard();
+            float now = t.getHealth(); h.runAfterDelay(170, () -> { h.assertTrue(t.isAlive() && t.getHealth() < now, "出血で減っていない " + now + "→" + t.getHealth()); h.assertTrue(!t.hasEffect(FriendlyHorror.BLEEDING.get()), "血が止まらない"); t.discard(); h.succeed(); });
+        });
+    }
     /** 後から足した5種の出現条件: 背後の敵・3種類の敵・同種3体・ネザー/深層・扉のそばの敵。どの種類も拘束技を1つ以上持つ。 */
     @GameTest(setupTicks = 20, template = ARENA, batch = "one14")
     public static void newcomersArrive(GameTestHelper h) { sweep(h);
