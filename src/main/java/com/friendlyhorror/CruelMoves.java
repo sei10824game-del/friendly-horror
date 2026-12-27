@@ -70,7 +70,7 @@ final class CruelMoves {
             case "green_steve" -> List.of( // 口へ火薬を詰め、内側から破裂させる
                 cruel("fuse_feeding", 56, at(10, 20, 30, 44), WALK, 1, .3, false, 3, 8, g(JAW, SWELL, BURST), ParticleTypes.SMOKE, SoundEvents.TNT_PRIMED, 1.2f, (s, t, i) -> { if (i == 3) { fx(s, ParticleTypes.EXPLOSION, t.position().add(0, 1, 0), 3, .5); sfx(s, SoundEvents.GENERIC_EXPLODE, 1); for (LivingEntity e : foes(s, t.position(), 3.5)) if (e != t) hit(s, e, 5, .6); } }));
             case "giant_alex" -> List.of( // 虫の足をむしるように、つまんで4本とも抜く
-                cruel("pluck_the_limbs", 62, at(10, 20, 30, 40, 50), WALK, 1.6, 2, false, 2, 6, g(ARM_L, ARM_R, LEG_L, LEG_R), null, SoundEvents.TURTLE_EGG_CRACK, .6f, NONE));
+                cruel("pluck_the_limbs", 62, at(10, 20, 30, 40, 50), WALK, 1.45, 3.3, false, 2, 6, g(ARM_L, ARM_R, LEG_L, LEG_R), null, SoundEvents.TURTLE_EGG_CRACK, .6f, NONE));
             case "white_enderman" -> List.of( // 腰から下だけを、よそへ飛ばす
                 cruel("half_of_you", 48, at(10, 24, 36), 0, 1, .8, false, 4, 8, g(null, LEGS), ParticleTypes.PORTAL, SoundEvents.ENDERMAN_TELEPORT, .6f, (s, t, i) -> { if (i == 2) fx(s, ParticleTypes.REVERSE_PORTAL, t.position().add(0, .4, 0), 60, .3); }));
             case "cave_dweller" -> List.of( // 腹を掘り進む

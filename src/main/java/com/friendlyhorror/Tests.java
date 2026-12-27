@@ -61,6 +61,13 @@ public class Tests {
     private static void noCaveIn(net.minecraftforge.event.entity.EntityJoinLevelEvent e) { if (e.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity) e.setCanceled(true); }
 
     /** 全種類・全攻撃: 敵に効き目があり、村人は無傷、最後まで動いて止まる。 */
+    /** 借りる怪物は元MODの骨格の寸法そのまま(1ブロック=16)、他も出典の身長から外れないこと。 */
+    @GameTest(template = ARENA, batch = "size")
+    public static void sizesMatchTheOriginals(GameTestHelper h) {
+        for (Kind k : Kind.values()) if (k.rift != null) { float own = k == Kind.R_LUSTER ? .475f : k == Kind.R_HORNS || k == Kind.R_GOAT_BAD ? .4385f : 1; h.assertTrue(Math.abs(k.tall - k.rift.px() * own / 16) < .02, k.id + " の高さが元と違う " + k.tall); }
+        h.assertTrue(Kind.GIANT_ALEX.tall == 12 && Math.abs(Kind.PARALLEL_STALKER.tall - 6.2f) < .01, "身長が出典と違う"); h.succeed();
+    }
+
     @GameTestGenerator
     public static List<TestFunction> attacks() {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Tests::waitForChunks);
@@ -79,13 +86,13 @@ public class Tests {
         h.runAfterDelay(4, () -> s.begin(a, t));
         boolean[] acted = {false};
         double[] top = {0}; h.onEachTick(() -> { if (s.held() != t) top[0] = Math.max(top[0], h.relativeVec(t.position()).y - 2); });
-        int[] kept = {0}; h.onEachTick(() -> { if (s.held() == t && t.distanceTo(s) < 4) kept[0]++; });
+        int[] kept = {0}; h.onEachTick(() -> { if (s.held() == t && t.distanceTo(s) < 4.5 * Math.max(1, k.grow())) kept[0]++; });
         h.onEachTick(() -> acted[0] |= t.getHealth() < 60 || t.hasEffect(FriendlyHorror.TERROR.get()) || t.hasEffect(FriendlyHorror.MADNESS.get()) || !t.getActiveEffects().isEmpty());
         h.runAfterDelay(4 + a.len() + 4, () -> {
             h.assertTrue(acted[0], "敵に何の効果も無かった"); h.assertTrue(t.isAlive(), "体力60の敵が1回の攻撃で倒れた");
             h.assertTrue(v.getHealth() == v.getMaxHealth(), "村人に当たった " + v.getHealth() + " " + v.getLastDamageSource() + " 位置" + h.relativeVec(v.position()) + " " + h.getLevel().getBlockState(BlockPos.containing(v.getEyePosition()))); h.assertTrue(s.held() == null && !s.isPassenger(), "つかんだまま");
             int need = a.hits()[a.hits().length - 1] - a.hits()[0] - 2; h.assertTrue(kept[0] >= need || !ExtraMoves.BINDS.contains(a.id()), "拘束が続いていない " + kept[0] + "/" + need + "tick"); h.assertTrue(t.getPose() == net.minecraft.world.entity.Pose.STANDING, "倒れたまま放した " + t.getPose());
-            h.assertTrue(top[0] < 6 || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0] + " " + t.getActiveEffects() + " 周り" + h.getLevel().getEntitiesOfClass(LivingEntity.class, t.getBoundingBox().inflate(14)).stream().map(e -> e.getName().getString() + h.relativeVec(e.position())).toList());
+            h.assertTrue(top[0] < 6 * Math.max(1, k.grow()) || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0] + " " + t.getActiveEffects() + " 周り" + h.getLevel().getEntitiesOfClass(LivingEntity.class, t.getBoundingBox().inflate(14)).stream().map(e -> e.getName().getString() + h.relativeVec(e.position())).toList());
             s.discard(); t.discard(); v.discard(); h.succeed();
         });
     }

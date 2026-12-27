@@ -57,9 +57,9 @@ public final class Client {
             if (k.rift != null) return new Look(new ResourceLocation("twixxel", "geo/" + k.rift.geo() + ".geo.json"), new ResourceLocation("twixxel", "textures/entity/" + k.rift.tex() + ".png"), null, null, k.tall * 16 / k.rift.px(), true);
             if (k.donor() != null && ModList.get().isLoaded(k.donor())) {
                 Look l = switch (k) {
-                    case VERITY -> new Look(FriendlyHorror.rl("geo/lantern.geo.json"), new ResourceLocation("verity", "textures/entity/happy.png"), null, null, 1, true);
-                    case VERITY_DEMON -> new Look(new ResourceLocation("verity", "geo/entity/verity_demon.geo.json"), new ResourceLocation("verity", "textures/entity/verity_demon.png"), null, null, 1, true);
-                    default -> new Look(new ResourceLocation("twixxel", "geo/stalker_run.geo.json"), new ResourceLocation("twixxel", "textures/entity/stalker_run.png"), null, null, .5f, true);
+                    case VERITY -> new Look(FriendlyHorror.rl("geo/lantern.geo.json"), new ResourceLocation("verity", "textures/entity/happy.png"), null, null, k.grow(), true);
+                    case VERITY_DEMON -> new Look(new ResourceLocation("verity", "geo/entity/verity_demon.geo.json"), new ResourceLocation("verity", "textures/entity/verity_demon.png"), null, null, k.grow(), true);
+                    default -> new Look(new ResourceLocation("twixxel", "geo/stalker_run.geo.json"), new ResourceLocation("twixxel", "textures/entity/stalker_run.png"), null, null, .5f * k.grow(), true);
                 };
                 if (rm.getResource(l.geo).isPresent() && rm.getResource(l.tex).isPresent() && (k != Kind.VERITY_DEMON || rm.getResource(MESH).isPresent())) return l;
             }
@@ -71,7 +71,7 @@ public final class Client {
             };
             ResourceLocation o = FriendlyHorror.rl("textures/entity/" + n + "_over.png"), g = FriendlyHorror.rl("textures/entity/" + n + "_glow.png");
             float s = switch (k) { case PARALLEL_STALKER -> .5f; case GIANT_ALEX -> 2.5f; case HEROBRINE, STEVE_DWELLER, GREEN_STEVE, ENTITY_303, NULL_ENTITY -> .9375f; default -> 1; };
-            return new Look(FriendlyHorror.rl("geo/" + n + ".geo.json"), tex, rm.getResource(o).isPresent() ? o : null, rm.getResource(g).isPresent() ? g : null, s, false);
+            return new Look(FriendlyHorror.rl("geo/" + n + ".geo.json"), tex, rm.getResource(o).isPresent() ? o : null, rm.getResource(g).isPresent() ? g : null, s * k.grow(), false);
         }
     }
 
@@ -97,7 +97,7 @@ public final class Client {
         final Kind kind; final Look look; final Map<String, float[]> mesh = new HashMap<>();
         Renderer(EntityRendererProvider.Context c, Kind k) { this(c, k, Look.of(k, c.getResourceManager())); }
         private Renderer(EntityRendererProvider.Context c, Kind k, Look l) {
-            super(c, new Model(k, l)); kind = k; look = l; shadowRadius = k.width * .7f; withScale(l.scale);
+            super(c, new Model(k, l)); kind = k; look = l; shadowRadius = Math.max(k.width * .7f, k.tall * .16f); withScale(l.scale);
             if (l.over != null) addRenderLayer(new Skin(this, l.over, false));
             if (l.glow != null) addRenderLayer(new Skin(this, l.glow, true));
             if (k == Kind.VERITY_DEMON && l.original) try (var in = c.getResourceManager().openAsReader(MESH)) { loadMesh(GsonHelper.parse(in), mesh); }
@@ -210,6 +210,7 @@ public final class Client {
         @Override protected void applyRotations(HorrorAlly a, PoseStack ps, float age, float yaw, float pt) {
             boolean flat = flat(); Vector3f u = carried(a, pt, headless()); ps.translate(u.x, u.y, u.z);
             super.applyRotations(a, ps, age, ghost > 0 && !flat ? turn : flat ? Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() + 180 + (kind.rift != null && kind.rift.side() ? 90 : 0) : yaw, pt);
+            if (flat && !(kind.rift != null && kind.rift.side())) ps.scale(-1, 1, 1); // 元MODの描画は左右が逆
         }
         @Override protected float getDeathMaxRotation(HorrorAlly a) { return 0; } // 倒れ方は種類ごとの fall で見せる
         @Override public int getPackedOverlay(HorrorAlly a, float u, float pt) { return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(a.hurtTime > 0 && ghost == 0)); }

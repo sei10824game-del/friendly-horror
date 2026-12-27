@@ -83,7 +83,7 @@ final class ExtraMoves {
                 bind("headlock", 42, at(8, 16, 24, 34), 180, .5, -.1, false, 4, 5, ParticleTypes.CRIT, SoundEvents.PLAYER_ATTACK_CRIT, .6f, (s, t, i) -> { if (i == 3) fling(s, t, 1.1, .4); }),
                 a("ground_pound", 34, at(6, 18), 0, 8, 130, 3, (s, t, i) -> { if (i == 0) leap(s, t, .7); else { ring(s, s.position(), 3.6, 9, .7); for (LivingEntity e : foes(s, s.position(), 3.6)) toss(e, .5); dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.2f); } }));
             case "giant_alex" -> List.of(
-                bind("fist_prison", 54, at(12, 22, 32, 44), WALK, 1.9, 2.4, false, 3, 7, ParticleTypes.DAMAGE_INDICATOR, SoundEvents.ARMOR_EQUIP_LEATHER, .4f, (s, t, i) -> { if (i == 3) fling(s, t, 1.4, .2); }),
+                bind("fist_prison", 54, at(12, 22, 32, 44), WALK, 1.45, 3.3, false, 3, 7, ParticleTypes.DAMAGE_INDICATOR, SoundEvents.ARMOR_EQUIP_LEATHER, .4f, (s, t, i) -> { if (i == 3) fling(s, t, 1.4, .2); }),
                 bind("under_heel", 48, at(14, 22, 30, 40), WALK, 1.2, 0, true, 3, 7, ParticleTypes.CLOUD, SoundEvents.RAVAGER_STEP, .5f, (s, t, i) -> dust(s, 30)),
                 a("finger_flick", 34, at(18), 0, 6, 110, 3, (s, t, i) -> { hit(s, t, 9, 0); fling(s, t, 2, .5); fx(s, ParticleTypes.SONIC_BOOM, t.position().add(0, 1, 0), 1, 0); for (LivingEntity e : foes(s, t.position().add(facing(s).scale(3)), 2)) if (e != t) hit(s, e, 5, .6); sfx(s, SoundEvents.PLAYER_ATTACK_KNOCKBACK, .4f); }));
             case "white_enderman" -> List.of(

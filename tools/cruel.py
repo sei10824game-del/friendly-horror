@@ -32,7 +32,7 @@ CR = {
  'green_steve': lambda: [maul('fuse_feeding', dict(la=(-80, 20, 0), ra=(-60, 0, 30)), dict(la=(-102, 14, 0), ra=(-60, 0, 20), rf=(-60, 0, 0), body=(6, 0, 0)),
     (B(A(-102, -14)), B(A(-104, 24), body=(12, 0, 0), head=(0, 0, 14))), (dict(ra=(-20, 30, 10), rf=(-90, 0, 0), body=(-4, 30, 0)), dict(ra=(-104, -8, 0), rf=(0, 0, 0), body=(20, -20, 0), root_pos=(0, 0, -2))),
     (dict(ra=(-104, -8, 0), rf=(0, 0, 0), body=(20, -20, 0)), B(A(-150, -14), FA(-110), body=(26, 40, 0), head=(26, 0, 0), root_pos=(0, 0, 6))))],                  # 耳をふさいで背を向ける
- 'giant_alex': lambda: [maul('pluck_the_limbs', dict(ra=(-40, 0, 30), la=(-70, 20, 0), body=(24, 0, 0)), dict(la=(-104, 6, 0), lf=(-20, 0, 0), ra=(-70, 10, 0), rf=(-40, 0, 0), head=(6, 0, 0)),
+ 'giant_alex': lambda: [maul('pluck_the_limbs', dict(ra=(-40, 0, 30), la=(-70, 20, 0), body=(24, 0, 0)), dict(la=(-104, 27, 0), lf=(-6, 0, 0), ra=(-70, 10, 0), rf=(-40, 0, 0), head=(6, 0, 0)),
     (dict(ra=(-106, -26, 0), rf=(-16, 0, 0)), dict(ra=(-90, 50, 20), rf=(-20, 0, 0), head=(4, 14, 18))), (dict(ra=(-110, -10, 0), rf=(-16, 0, 0)), dict(ra=(-120, 50, 30), rf=(-20, 0, 0), head=(0, 14, -18))),
     (dict(ra=(-84, -26, 0), rf=(-16, 0, 0)), dict(ra=(-30, 30, 30), rf=(-20, 0, 0), head=(14, 14, 18))), (dict(ra=(-84, -10, 0), rf=(-16, 0, 0)), dict(ra=(-10, 40, 40), rf=(-10, 0, 0), la=(-120, 6, 0), head=(-14, 0, -24))))],
  'white_enderman': lambda: [maul('half_of_you', B(A(-60, 30)), P(HANDS, head=(8, 0, 0)),

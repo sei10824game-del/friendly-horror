@@ -399,16 +399,17 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     }
     private void end() { release(); stopRiding(); current = null; victim = null; rest = Math.max(4, faceLeft) + random.nextInt(8); }
 
-    void hold(LivingEntity e, double forward, double up) { release(); held = e; holdForward = forward; holdUp = up; }
+    void hold(LivingEntity e, double forward, double up) { release(); held = e; double g = kind.grow(), w = e.getBbWidth() / 2, h = e.getBbHeight() / 2; holdForward = Math.signum(forward) * ((Math.abs(forward) + w) * g - w); holdUp = up > 0 ? (up + h) * g - h : up; } // 大きい体では、相手の体の中心が手の位置に来るように持つ
     /** つかんだ相手を仰向けに押し倒す。放すと起き上がる。 */
     void floor() { if (held != null && held.getPose() == Pose.STANDING) { floored = true; held.setPose(Pose.SLEEPING); } }
-    void release() { if (held != null) { if (floored) held.setPose(Pose.STANDING); floored = false; held.fallDistance = 0; held = null; } }
+    void release() { if (held != null) { if (floored) held.setPose(Pose.STANDING); floored = false; held.fallDistance = (float) Math.min(0, 3 - holdUp); held = null; } } // 背の高い体から落としても、落下の痛みは増やさない
     /** つかんだ敵を手元に留める。壁の中へは押し込まない。 */
     private void carry() {
         if (held == null) return;
-        if (!held.isAlive() || held.distanceToSqr(this) > 49) { release(); return; }
+        if (!held.isAlive() || held.distanceToSqr(this) > 49 * kind.grow() * kind.grow()) { release(); return; }
         double f = holdForward + Math.signum(holdForward) * held.getBbWidth() / 2;
         Vec3 to = position().add(Moves.facing(this).scale(f)).add(0, holdUp, 0);
+        Vec3 way = to.subtract(held.position()); if (way.length() > 1.5) to = held.position().add(way.normalize().scale(1.5)); // 一瞬で手元へ飛ばさず、持ち上げていく
         if (level().noCollision(held, held.getBoundingBox().move(to.subtract(held.position())).deflate(.05))) held.setPos(to);
         held.setDeltaMovement(Vec3.ZERO); held.fallDistance = 0;
     }
@@ -486,6 +487,8 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         nextFidget = tickCount + 200 + random.nextInt(260);
     }
     @Override protected void tickDeath() { if (++deathTime >= FALL_TICKS && !level().isClientSide && !isRemoved()) { level().broadcastEntityEvent(this, (byte) 60); remove(RemovalReason.KILLED); } }
+    /** 足元が画面の外でも、背の高い体は描く。 */
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(kind.tall * .5, 0, kind.tall * .5).expandTowards(0, kind.tall, 0); }
     @Override public void remove(RemovalReason r) { release(); super.remove(r); } // 消える時に、つかんだ相手を倒れたまま残さない
     @Override public void die(DamageSource s) { release(); stopRiding(); if (doomed != null && !doomed.isRemoved()) Moves.annihilate(this, doomed); super.die(s); if (!level().isClientSide) triggerAnim("act", "fall"); } // 道連れ
     @Override protected InteractionResult mobInteract(Player p, InteractionHand hand) {
@@ -539,7 +542,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     @Override public void aiStep() {
         super.aiStep(); updateSwingTime(); if (hauntLeft > 0 && --hauntLeft == 0) entityData.set(HAUNT, -1);
         if (level().isClientSide && kind.tall > 2.5f && tickCount % 4 == 0)
-            low = !level().noCollision(this, new AABB(getX() - .25, getY() + getBbHeight(), getZ() - .25, getX() + .25, getY() + kind.tall - .1, getZ() + .25));
+            low = BlockPos.betweenClosedStream(BlockPos.containing(getX(), getY() + getBbHeight() + .1, getZ()), BlockPos.containing(getX(), getY() + kind.tall - .1, getZ())).anyMatch(q -> !level().getBlockState(q).is(net.minecraft.tags.BlockTags.LEAVES) && !level().getBlockState(q).getCollisionShape(level(), q).isEmpty()); // 木の葉は押し分けて立つ
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar r) {
         r.add(new AnimationController<>(this, "move", 4, s -> s.setAndContinue(entityData.get(APPEARING) ? APPEAR : low ? CRAWL : entityData.get(PEEK) == 1 ? PEEK_L : entityData.get(PEEK) == 2 ? PEEK_R : entityData.get(PEEK) == 3 ? s.isMoving() ? STALK : FREEZE : !s.isMoving() ? IDLE : isSprinting() ? RUN : WALK)));

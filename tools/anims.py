@@ -21,6 +21,17 @@ def near(frames, reach=1):
             f[1][j + '.scale'] = tuple(min(1, c) for c in v) if 'head' in j else tuple(c / m for c in v); f[1][j + '.position'] = (x, y + L * math.sin(a), z - L * math.cos(a))
     return out
 
+# 元の大きさにすると手や口が敵の頭上を素通りする技だけ、腰と膝を曲げて届かせる。技=(腰, 膝, 股の高さpx)。値は「当たる瞬間に、変更前と同じだけ敵に近いこと」を満たす最小の曲げを計算で求め、実画面で見て直した
+REACH = {
+ 'cave_dweller': dict(ceiling_snatch=(12, 0, 0), over_your_back=(24, 0, 0)),
+ 'goatman': dict(antler_toss=(36, 0, 0), hoof_pin=(12, 0, 0), bowed_head=(36, 0, 0)),
+ 'pale_hound': dict(rake_frenzy=(36, 0, 0), tug_of_war=(0, 50, 19.5), cornered=(12, 0, 0)),
+ 'howler': dict(long_arms=(12, 20, 28), rib_cage=(36, 20, 28), wall_slam=(24, 0, 0), throat=(36, 0, 0), swallow=(12, 0, 0), circling=(36, 0, 0), open_the_ribs=(48, 0, 0)),
+ 'banshee': dict(drink_the_years=(12, 0, 0)),
+ 'verity_demon': dict(face_to_face=(36, 0, 0), smile_hold=(24, 0, 0), wider_smile=(48, 0, 0), now_you_did_it=(12, 50, 27)),
+ 'giant_alex': dict(palm_sweep=(0, 35, 12), under_heel=(0, 20, 12), finger_flick=(24, 0, 0), like_a_fly=(0, 65, 12)),
+ 'parallel_stalker': dict(far_grab=(24, 20, 51), rift_step=(12, 65, 51), fold_crush=(36, 0, 0), afterimage=(36, 0, 0), fold_inside=(60, 0, 0), spine_bend=(48, 0, 0), four_of_me=(48, 0, 0), fold_you_flat=(48, 0, 0), paper_thin=(12, 50, 51)),
+}
 class Rig:
     def __init__(s, name, bones, z=False, k=1.0): s.name, s.b, s.z, s.k, s.an = name, bones, z, k, {}
     def rot(s, v): p, y, r = v; return [r, y, -p] if s.z else [p, y, r]        # zリグ: 根元が-90度回っている骨格
@@ -55,10 +66,19 @@ class Rig:
             + [Q(1.6, ra=(-60, -46, 0), la=(-60, 46, 0), rf=(-50, 0, 0), lf=(-50, 0, 0), body=(44, 0, 0), head=(-16, 0, 0), jaw=(40, 0, 0), root_scl=(1.12, .92, 1.12)), S(1.85, ra=(-40, -40, 0), la=(-40, 40, 0), body=(40, 0, 0), head=(-8, 0, 0), root_scl=(1, 1, 1))])
         for n, d in (('peek_l', 1), ('peek_r', -1)):
             if n not in s.an: s.add(n, 3.2, [S(0, root_pos=(-5 * d, 0, 0), root=(0, 0, 13 * d), head=(4, 0, -26 * d), body=(4, 0, 4 * d), **{'la' if d < 0 else 'ra': (-64, 0, 0), 'lf' if d < 0 else 'rf': (-40, 0, 0)}), S(1.1, root_pos=(-7 * d, 0, 0), root=(0, 0, 17 * d), head=(6, 0, -34 * d), body=(6, 0, 4 * d), **{'la' if d < 0 else 'ra': (-68, 0, 0), 'lf' if d < 0 else 'rf': (-46, 0, 0)}), S(2.7, root_pos=(-7 * d, 0, 0), root=(0, 0, 17 * d), head=(10, 0, -20 * d), body=(6, 0, 4 * d), **{'la' if d < 0 else 'ra': (-68, 0, 0), 'lf' if d < 0 else 'rf': (-46, 0, 0)})], loop=True)
+    def bend(s, name, pitch=0, knee=0, hip=0, sink=0):
+        """始まりと終わり以外で、腰を pitch 度かがめ、膝を knee 度曲げ、sink だけ沈む。背の高い体の手や口を、敵の高さまで届かせる。"""
+        L, ch = s.an[name]['animation_length'], s.an[name]['bones']; drop = sink + hip * (1 - math.cos(math.radians(knee)))
+        for j, kind, v in (('body', 'rotation', s.rot((pitch, 0, 0))), ('head', 'rotation', s.rot((-pitch * .7, 0, 0))), ('root', 'position', [0, -drop, 0]), *((j, 'rotation', s.rot((q, 0, 0))) for j, q in (('rl', -knee), ('ll', -knee), ('rs', 2 * knee), ('ls', 2 * knee)))):
+            if j not in s.b or not any(v): continue
+            c = ch.setdefault(s.b[j], {}); ks = c.get(kind) or {str(t): {'vector': [0, 0, 0], 'easing': 'easeInOutSine'} for t in (0.0, round(L * .2, 3), round(L * .8, 3), L)}
+            c[kind] = {t: k if float(t) in (0, L) else {**k, 'vector': [round(a + b, 3) for a, b in zip(k['vector'], v)]} for t, k in ks.items()}
     def save(s):
         s.shared(); j = scares().get(s.name); s.add(*j) if j else None; [s.add(*e) for e in extra.EX.get(s.name, lambda: [])() + cruel.CR.get(s.name, lambda: [])()]; life.add_all(s); s.add(*prey.PREY[s.name]()[:3]) if s.name in prey.PREY else None
+        for a, (p, k, hip) in REACH.get(s.name, {}).items(): s.bend(a, p, k, hip)
         if s.name == 'white_enderman': [v['bones'].setdefault('block', {'scale': [0, 0, 0]}) for v in s.an.values()]   # 投げる時以外、ブロックは持たない
-        os.makedirs(OUT, exist_ok=True); json.dump({'format_version': '1.8.0', 'animations': s.an}, open(f'{OUT}/{s.name}.animation.json', 'w'), separators=(',', ':'))
+        s.dump()
+    def dump(s): os.makedirs(OUT, exist_ok=True); json.dump({'format_version': '1.8.0', 'animations': s.an}, open(f'{OUT}/{s.name}.animation.json', 'w'), separators=(',', ':'))
     # --- 移動 ---
     def walk(s, L=1.0, leg=28, arm=22, lean=4, name='walk', bend=20, bob=0.4, armbase=0, extra=None):
         fr = []
@@ -266,12 +286,12 @@ def green():
     r.add('hello_brother', 1.8, [S(0.3, ra=(-170, 0, 14))] + [S(0.42 + i * .13, ra=(-170, 0, 30 if i % 2 else 0), head=(0, 0, 12 if i % 2 else -12)) for i in range(5)] + [Q(1.12, ra=(-20, 0, 0), head=(0, 0, 0)), Q(1.2, head=(16, 0, 40), body=(30, 0, 0), ra=(-60, 0, 40), la=(-60, 0, -40)), S(1.5, head=(16, 0, 44), body=(32, 0, 0), ra=(-60, 0, 40), la=(-60, 0, -40))]); r.save()
 
 def alex():
-    r = Rig('giant_alex', STD); r.common(34); r.walk(2.0, 26, 14, 5, bend=36, bob=.3); r.walk(1.2, 36, 24, 12, 'run', 44, .6); r.crawl(-9, 1.6, 80, -74)
+    r = Rig('giant_alex', STD); r.common(34); r.walk(2.0, 26, 14, 5, bend=36, bob=.3); r.walk(1.2, 36, 24, 12, 'run', 44, .6); r.crawl(-15.5, 1.6, 80, -74)   # 頭だけで3ブロックある。狭い所では頭と手だけを床から出して進む
     r.add('appear', 1.5, [S(0, root_pos=(0, -34, 0), head=(40, 0, 0)), S(0.8, root_pos=(0, -6, 0), head=(40, 0, 0), body=(16, 0, 0)), S(1.15, root_pos=(0, 0, 0), head=(34, 0, 0), body=(0, 0, 0))])
     r.add('footfall', 1.5, [S(0.5, rl=(-80, 0, 0), rs=(70, 0, 0), body=(-8, 0, 0), head=(34, 0, 0), la=(-30, 0, -20), ra=(20, 0, 20)), Q(0.85, rl=(-26, 0, 0), rs=(8, 0, 0), ll=(16, 0, 0), body=(20, 0, 0), head=(26, 0, 0), root_pos=(0, -1.2, 0)), S(1.15, rl=(-26, 0, 0), rs=(8, 0, 0), ll=(16, 0, 0), body=(20, 0, 0), head=(26, 0, 0), root_pos=(0, -1.2, 0))])
     low = dict(root_pos=(0, -4.5, 0), rl=(-66, 0, 6), rs=(92, 0, 0), ll=(-30, 0, -6), ls=(86, 0, 0))
     r.add('palm_sweep', 1.6, [S(0.55, body=(56, 40, 0), head=(-30, -30, 0), ra=(-70, 60, 0), **low), Q(0.8, body=(60, -34, 0), head=(-34, 30, 0), ra=(-70, -50, 0), **low), S(1.1, body=(56, -40, 0), head=(-30, 30, 0), ra=(-60, -60, 0), **low)])
-    r.add('pluck_drop', 2.8, [Q(0.8, body=(64, -10, 0), head=(-30, 0, 0), ra=(-60, 0, 0), **low), S(1.3, body=(0, 0, 0), head=(4, 0, 14), ra=(-120, -10, 0), rf=(-24, 0, 0), root_pos=(0, 0, 0), rl=(0, 0, 0), rs=(0, 0, 0), ll=(0, 0, 0), ls=(0, 0, 0)), S(1.75, ra=(-124, -10, 0), rf=(-30, 0, 0), head=(-4, 0, -20)), S(1.95, ra=(-136, -10, 0), rf=(-10, 0, 0)), Q(2.05, ra=(-100, 0, 0), rf=(0, 0, 0), head=(30, 0, 0)), S(2.4, ra=(-60, 0, 0), head=(38, 0, 10))])
+    r.add('pluck_drop', 2.8, [Q(0.8, body=(64, -10, 0), head=(-30, 0, 0), ra=(-60, -24, 0), **low), S(1.3, body=(0, 0, 0), head=(4, 0, 14), ra=(-120, -26, 0), rf=(-24, 0, 0), root_pos=(0, 0, 0), rl=(0, 0, 0), rs=(0, 0, 0), ll=(0, 0, 0), ls=(0, 0, 0)), S(1.75, ra=(-124, -26, 0), rf=(-30, 0, 0), head=(-4, 0, -20)), S(1.95, ra=(-136, -26, 0), rf=(-10, 0, 0)), Q(2.05, ra=(-100, -24, 0), rf=(0, 0, 0), head=(30, 0, 0)), S(2.4, ra=(-60, 0, 0), head=(38, 0, 10))])
     r.add('fog_gaze', 2.0, [S(0.7, body=(48, 0, 0), head=(-10, 0, 0), ra=(-30, 0, 14), la=(-30, 0, -14)), Q(0.8, body=(52, 0, 0), head=(-10, 0, 36)), S(1.5, body=(54, 0, 0), head=(-10, 0, 40), ra=(-34, 0, 14), la=(-34, 0, -14))])
     r.add('double_slam', 1.8, [S(0.6, ra=(-175, 0, 10), la=(-175, 0, -10), body=(-14, 0, 0), head=(-10, 0, 0)), Q(1.0, ra=(-64, 0, 6), la=(-64, 0, -6), body=(66, 0, 0), head=(-40, 0, 0), **low), S(1.35, ra=(-62, 0, 6), la=(-62, 0, -6), body=(64, 0, 0), head=(-38, 0, 0), **low)]); r.save()
 
@@ -334,7 +354,7 @@ BONES = {  # 骨の名前が違うものだけ
  'twixxel.vendado': dict(root='root', body='body', head='head', ra='right_arm', rf='right_forearm', rh='right_hand', la='left_arm', lf='left_forearm', lh='left_hand', rl='right_leg', rs='right_shin', ll='left_leg', ls='left_shin'),
  'stalker_boybath2': dict(root='root', body='upperbody', neck='neck', head='head', ra='rightupperarm', rf='rightlowerarm', rh='righthand', la='leftupperarm', lf='leftlowerarm', lh='lefthand', rl='upperrightleg', rs='lowerrightleg', ll='upperleftleg', ls='lowerleftleg'),
 }
-def flat(r, H, n):
+def flat(r, H, n, tall):
     """r の id で必要な技だけ作る。H は板の高さ(px)。角度は面内 (外へ開く方向が正)。"""
     A = lambda q, f=0: dict(ra=(0, 0, q), la=(0, 0, -q), rf=(0, 0, f), lf=(0, 0, -f))
     Z = lambda k, y=None: dict(root_scl=(k, y or k, k)); T = lambda q: dict(root=(0, 0, q)); H_ = lambda q, k=1, y=None: dict(head=(0, 0, q), head_scl=(k, y or k, k)); P = lambda x, y: dict(root_pos=(x, y, 0))
@@ -344,7 +364,8 @@ def flat(r, H, n):
     r.add('idle', 4.0, [F(0, A(2), Z(1), H_(-4)), F(1.4, A(5, 4), Z(1, 1.015), H_(5)), F(1.5, A(5, 4), H_(-9)), F(2.6, A(3), H_(-8))], loop=True)
     r.add('walk', 1.2, [F(0, T(-3), A(8), leg(-9), P(0, 0), H_(4)), F(.3, P(0, H * .012)), F(.6, T(3), A(3), leg(9), P(0, 0), H_(-6)), F(.9, P(0, H * .012))], loop=True)
     r.add('run', .5, [F(0, T(-7), A(48, 24), leg(-16), P(0, 0), H_(10), Z(1.03)), F(.125, P(0, H * .03)), F(.25, T(7), A(26, 40), leg(16), P(0, 0), H_(-12), Z(1.06)), F(.375, P(0, H * .03))], loop=True)
-    r.add('crawl', .8, [F(0, Z(1, .55), T(-8), A(74, -30), H_(14)), F(.4, Z(1.05, .52), T(8), A(52, -10), H_(-14))], loop=True)
+    low = P(0, -max(0, .55 * H - 2 * H / tall))   # 元MODの這い方と同じく床へ沈み、頭と腕だけを2ブロックの高さに出す
+    r.add('crawl', .8, [F(0, Z(1, .55), T(-8), A(74, -30), H_(14), low), F(.4, Z(1.05, .52), T(8), A(52, -10), H_(-14), low)], loop=True)
     r.add('appear', 1.2, {0: [F(0, Z(.02, 1.3)), F(.55, Z(.25, 1.15), H_(30)), G(.8, Z(1.12, 1), H_(-14), A(24))], 1: [F(0, P(0, -H * 1.05), A(150)), F(.6, P(0, -H * .5), A(140, 20), H_(20)), G(.9, P(0, 0), A(30), H_(-10))], 2: [F(0, P(0, H * .9), T(180)), F(.5, P(0, H * .7), T(180), A(60)), G(.8, P(0, 0), T(0), Z(1.2, .75))]}[n % 3])
     r.add('omen', 1.5, [G(.3, H_(28), A(6)), F(.8, H_(30, 1.08)), G(.86, H_(-28, 1.08)), F(1.3, H_(-30, 1.15), Z(1.05))])
     r.add('vanish', 1.0, [F(.3, H_(16), Z(1)), G(.9, Z(.02, 1.25), H_(16)), F(1.0, Z(0, 0))], hold=True)
@@ -383,11 +404,15 @@ def flat(r, H, n):
 def rifts():
     """追加種の一覧は Kind.java が正。そこに書かれた技だけを作る。"""
     src = open(f'{HERE}/../src/main/java/com/friendlyhorror/Kind.java', encoding='utf-8').read()
-    for n, m in enumerate(re.finditer(r'R_\w+\("(\w+)", new Rift\("([\w.]+)", "[\w/]+", (true|false), (\d+),.*List\.of\(([A-Z_, ]+)\)', src)):
-        kid, geo, side, h, ids = m[1], m[2], m[3] == 'true', int(m[4]), [x.strip().lower() for x in m[5].split(',')]
-        r = Rig(kid, BONES.get(geo, FLAT), side); att = flat(r, h, n)
-        for i in ids + extra.MORE[kid]: r.add(i, att[i][0], att[i][1])
+    for n, m in enumerate(re.finditer(r'R_\w+\("(\w+)", new Rift\("([\w.]+)", "[\w/]+", (true|false), (\d+),.*?\), \d+, \d+, [\d.]+, ([\d.]+)f,.*List\.of\(([A-Z_, ]+)\)', src)):
+        kid, geo, side, h, ids = m[1], m[2], m[3] == 'true', int(m[4]), [x.strip().lower() for x in m[6].split(',')]; tall = float(m[5]); px = h / tall
+        r = Rig(kid, BONES.get(geo, FLAT), side); att = flat(r, h, n, tall)
+        for i in ids + extra.MORE[kid]: r.add(i, att[i][0], att[i][1]); r.bend(i, sink=max(0, tall - 3.6) * .7 * px)   # 元の大きさでは敵の頭上を手が素通りするので、腰まで沈めて迫る
         r.save()
+        up = {'stalker_goat_real2': 62.65, 'stalker_crack1': 19, 'stalker_crack2': 19}.get(geo)   # 腰が原点の骨格と、宙に浮く顔。元MODと同じ高さまで持ち上げる
+        if up:
+            for a in r.an.values(): p = a['bones'].setdefault('root', {}); p['position'] = {t: {**k, 'vector': [k['vector'][0], k['vector'][1] + up, k['vector'][2]]} for t, k in p.get('position', {'0.0': {'vector': [0, 0, 0]}}).items()}
+            r.dump()
 
 if __name__ == '__main__':
     for f in (e303, sdw, nul, green, alex, ender, herobrine, cave, goat, fog, verity, demon, stalker, kuchi, teke, hachi, kune, rifts): f()

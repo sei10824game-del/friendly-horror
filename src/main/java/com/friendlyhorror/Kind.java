@@ -73,10 +73,10 @@ public enum Kind {
         a("hello_brother", 36, at(8, 23), 2, 12, 240, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 11)) { if (i == 0) slow(e, 40, 3); else { terror(s, e, 90); hit(s, e, 3, 0); } } if (i == 1) voice(s); }),
         a("peekaboo", 38, at(8, 26), 1, 14, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 34, 180); else { scare(s, t, 8, ParticleTypes.EXPLOSION); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.3f); } }))),
 
-    GIANT_ALEX("giant_alex", 120, 10, .28, 1.1f, 2.9f, 4.9f, 0xe08a2e, 0x8c1414, List.of(
+    GIANT_ALEX("giant_alex", 120, 10, .28, 1.1f, 2.9f, 12f, 0xe08a2e, 0x8c1414, List.of(
         a("footfall", 30, at(17), 0, 4.5, 40, 4, (s, t, i) -> { Vec3 p = ahead(s, 1.6); for (LivingEntity e : foes(s, p, 3)) { hit(s, e, 9, .3); slow(e, 50, 3); } fx(s, ParticleTypes.CLOUD, p, 30, 1.4); dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .6f); }),
         a("palm_sweep", 32, at(14, 17), 0, 5, 34, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 5.6, 80)) if (s.firstHit(e)) hit(s, e, 8, 1); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 3).add(0, 1, 0), 5, 1.2); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .5f); }),
-        a("pluck_drop", 56, at(16, 41), 0, 4.4, 200, 2, (s, t, i) -> { if (i == 0) { grab(s, t, 1.6, 3.2); hit(s, t, 2, 0); terror(s, t, 60); } else { s.release(); t.setDeltaMovement(facing(s).scale(.3).add(0, -1.4, 0)); t.hurtMarked = true; hit(s, t, 9, 0); ring(s, t.position(), 2.5, 3, .5); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.1f); } }),
+        a("pluck_drop", 56, at(16, 41), 0, 4.4, 200, 2, (s, t, i) -> { if (i == 0) { grab(s, t, 1.3, 3.6); hit(s, t, 2, 0); terror(s, t, 60); } else { s.release(); t.setDeltaMovement(facing(s).scale(.3).add(0, -1.4, 0)); t.hurtMarked = true; hit(s, t, 9, 0); ring(s, t.position(), 2.5, 3, .5); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.1f); } }),
         a("fog_gaze", 40, at(16, 30), 2, 16, 240, 2, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 15)) { if (i == 0) slow(e, 60, 3); else { terror(s, e, 90); hit(s, e, 3, 0); } } fx(s, ParticleTypes.CAMPFIRE_COSY_SMOKE, s.position().add(0, 2, 0), 40, 3.5); }),
         a("double_slam", 36, at(20), 0, 4.6, 130, 3, (s, t, i) -> { Vec3 p = ahead(s, 2.6); fx(s, ParticleTypes.EXPLOSION, p, 4, 1); for (LivingEntity e : foes(s, p, 3.4)) { hit(s, e, 10, .4); toss(e, .5); } dust(s, 50); sfx(s, SoundEvents.GENERIC_EXPLODE, .5f); }),
         a("sky_face", 44, at(8, 26), 1, 9, 260, 2, (s, t, i) -> { if (i == 0) { pinned(t, 36); lookAt(t, s); } else { scare(s, t, 11, ParticleTypes.CLOUD); ring(s, t.position(), 3, 3, .8); dust(s, 40); } }))),
@@ -89,7 +89,7 @@ public enum Kind {
         a("warp_drop", 30, at(8, 18), 0, 4, 160, 3, (s, t, i) -> { if (i == 0) { hit(s, t, 2, 0); fx(s, ParticleTypes.PORTAL, t.position(), 30, .5); toss(t, .95); sfx(s, SoundEvents.ENDERMAN_TELEPORT, 1.4f); } else { if (light(t)) { t.setDeltaMovement(0, -1.5, 0); t.hurtMarked = true; } hit(s, t, 8, 0); dust(s, 20); } }),
         a("unhinged_face", 36, at(6, 20), 1, 16, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 28, 0); else scare(s, t, 9, ParticleTypes.REVERSE_PORTAL); }))),
 
-    CAVE_DWELLER("cave_dweller", 80, 4, .32, .7f, 1.95f, 2.6f, 0x6b6037, 0x1c0a0a, List.of(
+    CAVE_DWELLER("cave_dweller", 80, 4, .32, .7f, 1.95f, 3.1f, 0x6b6037, 0x1c0a0a, List.of(
         a("claw_rake", 22, at(8, 13), 0, 3, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.4, 60)) hit(s, e, 5, .2); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.6).add(0, 1.2, 0), 1, 0); }),
         a("pounce", 28, at(9, 16), 3, 9, 110, 3, (s, t, i) -> { if (i == 0) leap(s, t, .5); else { for (LivingEntity e : foes(s, s.position(), 2.6)) { hit(s, e, 7, .3); slow(e, 40, 3); } dust(s, 20); } }),
         a("neck_bite", 24, at(12, 16), 0, 2.6, 80, 3, (s, t, i) -> { hit(s, t, i == 0 ? 6 : 3, 0); s.heal(3); fx(s, ParticleTypes.CRIT, t.getEyePosition(), 12, .3); sfx(s, SoundEvents.PHANTOM_BITE, .5f); }),
@@ -99,7 +99,7 @@ public enum Kind {
             else { s.release(); hit(s, t, 6, .8); } }),
         a("lights_out", 42, at(6, 26), 1, 14, 250, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 34, 0); blind(t, 20); sfx(s, SoundEvents.FIRE_EXTINGUISH, .5f); } else scare(s, t, 11, ParticleTypes.LARGE_SMOKE); }))),
 
-    GOATMAN("goatman", 110, 6, .30, .8f, 1.95f, 2.6f, 0x9c8275, 0x4a1c1c, List.of(
+    GOATMAN("goatman", 110, 6, .30, .8f, 1.95f, 4f, 0x9c8275, 0x4a1c1c, List.of(
         a("horn_charge", 30, at(10, 12, 14, 16, 18, 20, 22, 24), 4, 13, 130, 4, (s, t, i) -> { push(s, dir(s, t).scale(.62)); for (LivingEntity e : foes(s, ahead(s, 1), 1.8)) if (s.firstHit(e)) { hit(s, e, 9, 1.4); sfx(s, SoundEvents.GOAT_RAM_IMPACT, .6f); } dust(s, 6); }),
         a("antler_toss", 22, at(10), 0, 3, 80, 3, (s, t, i) -> { hit(s, t, 6, .3); if (light(t)) { t.setDeltaMovement(t.getDeltaMovement().add(0, .85, 0)); t.hurtMarked = true; } sfx(s, SoundEvents.GOAT_SCREAMING_RAM_IMPACT, .7f); }),
         a("maul", 26, at(8, 13, 19), 0, 3, 30, 4, (s, t, i) -> { if (i < 2) for (LivingEntity e : cone(s, 3.2, 60)) hit(s, e, 4, .1); else { hit(s, t, 6, .4); sfx(s, SoundEvents.PHANTOM_BITE, .4f); } }),
@@ -122,14 +122,14 @@ public enum Kind {
         new Attack("helper_heal", 30, at(15), 0, 32, 240, 80, s -> s.ward() != null && s.ward().distanceTo(s) < 14 && s.ward().getHealth() < s.ward().getMaxHealth() * .7f, (s, t, i) -> { Player p = s.ward(); if (p == null) return; effect(p, MobEffects.REGENERATION, 100, 1); effect(p, MobEffects.DAMAGE_RESISTANCE, 100, 0); fx(s, ParticleTypes.HEART, p.getEyePosition(), 6, .5); sfx(s, SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2f); }),
         a("wrong_smile", 38, at(8, 24), 0, 12, 240, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 32, 0); sfx(s, SoundEvents.NOTE_BLOCK_CHIME.value(), .5f); } else scare(s, t, 7, ParticleTypes.FLASH); }))),
 
-    VERITY_DEMON("verity_demon", 90, 6, .33, .7f, 1.95f, 3.2f, 0x141414, 0xe08a1e, List.of(
+    VERITY_DEMON("verity_demon", 90, 6, .33, .7f, 1.95f, 5.2f, 0x141414, 0xe08a1e, List.of(
         a("twin_slash", 20, at(7, 12), 0, 3.4, 22, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.6, 60)) hit(s, e, 6, .2); fx(s, ParticleTypes.SWEEP_ATTACK, ahead(s, 1.7).add(0, 1.3, 0), 1, 0); }),
         a("grab_throw", 35, at(10, 24), 0, 3.2, 120, 3, (s, t, i) -> { if (i == 0) { grab(s, t, .5, 2.2); hit(s, t, 3, 0); } else { boolean had = s.held() != null; s.release(); if (had) { t.setDeltaMovement(facing(s).scale(1.5).add(0, .35, 0)); t.hurtMarked = true; } hit(s, t, 7, 0); sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .5f); } }),
         a("window_leap", 26, at(9, 15), 4, 11, 110, 3, (s, t, i) -> { if (i == 0) leap(s, t, .55); else { ring(s, s.position(), 2.8, 7, .5); sfx(s, SoundEvents.GLASS_BREAK, .6f); dust(s, 20); } }),
         a("feast", 36, at(12, 18, 24, 30), 0, 2.8, 170, 2, (s, t, i) -> { if (i == 0) grab(s, t, .9, 0); hit(s, t, 3, 0); s.heal(2); terror(s, t, 30); sfx(s, SoundEvents.GENERIC_EAT, .5f); fx(s, ParticleTypes.CRIT, t.position().add(0, .6, 0), 10, .3); if (i == 3) s.release(); }),
         a("face_to_face", 36, at(6, 20), 0, 14, 240, 2, (s, t, i) -> { if (i == 0) ambush(s, t, 28, 0); else { scare(s, t, 11, ParticleTypes.SQUID_INK); slow(t, 60, 2); } }))),
 
-    PARALLEL_STALKER("parallel_stalker", 85, 5, .33, .7f, 1.95f, 3f, 0x111111, 0xd8d8d8, List.of(
+    PARALLEL_STALKER("parallel_stalker", 85, 5, .33, .7f, 1.95f, 6.2f, 0x111111, 0xd8d8d8, List.of(
         a("far_grab", 32, at(10, 18, 24), 2, 9, 120, 3, (s, t, i) -> { if (i == 0) { hit(s, t, 3, 0); if (light(t)) { t.setDeltaMovement(dir(t, s).scale(Math.min(1.6, s.distanceTo(t) * .24)).add(0, .25, 0)); t.hurtMarked = true; } } else if (i == 1) grab(s, t, 1.2, .8); else { s.release(); hit(s, t, 7, .4); dust(s, 14); } }),
         a("rift_scream", 34, at(12, 18, 24), 0, 9, 220, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.REVERSE_PORTAL); for (LivingEntity e : foes(s, s.position(), 9)) { terror(s, e, 60); hit(s, e, 2, .2); } }),
         a("rift_step", 30, at(5, 8, 11, 14, 17, 20), 1, 12, 130, 3, (s, t, i) -> { if (i % 2 == 0) teleport(s, around(t, 1.7, i * 60 + 90), t); else hit(s, t, 4, .05); fx(s, ParticleTypes.REVERSE_PORTAL, s.position().add(0, 1, 0), 16, .4); }),
@@ -153,7 +153,7 @@ public enum Kind {
         a("knock", 30, at(6, 12, 18), 3, 11, 210, 2, (s, t, i) -> { if (i == 0) voice(s); wave(s, 3 + i * 3, ParticleTypes.CRIT); for (LivingEntity e : foes(s, s.position(), 11)) { terror(s, e, 50); slow(e, 60, 1); } }),
         a("floor_grab", 32, at(6, 18), 0, 12, 230, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, 26, 0); dust(s, 20); } else { scare(s, t, 9, ParticleTypes.CRIT); slow(t, 80, 3); } }))),
 
-    HACHISHAKU("hachishaku", 100, 6, .29, .7f, 1.95f, 2.8f, 0xf2f2ee, 0x2c283e, List.of(
+    HACHISHAKU("hachishaku", 100, 6, .29, .7f, 1.95f, 2.7f, 0xf2f2ee, 0x2c283e, List.of(
         a("popopo", 40, at(10, 20, 30), 3, 13, 260, 2, (s, t, i) -> { voice(s); for (LivingEntity e : foes(s, s.position(), 12)) if (e instanceof Mob m) { m.getNavigation().moveTo(s, .8); weak(e, 100); hit(s, e, 2, 0); fx(s, ParticleTypes.NOTE, e.getEyePosition(), 2, .3); } }),
         a("cold_embrace", 44, at(12, 18, 24, 30, 36), 0, 3, 170, 3, (s, t, i) -> { if (i == 0) grab(s, t, .8, .5); hit(s, t, 4, 0); t.setTicksFrozen(Math.min(300, t.getTicksFrozen() + 60)); fx(s, ParticleTypes.SNOWFLAKE, t.position().add(0, 1, 0), 14, .5); if (i == 4) s.release(); }),
         a("hat_boomerang", 34, at(10, 14, 18, 22, 26), 3, 9, 100, 3, (s, t, i) -> { Vec3 p = ahead(s, new double[]{2.2, 4.6, 6.8, 4.6, 2.2}[i]); fx(s, ParticleTypes.CLOUD, p.add(0, 1.4, 0), 6, .3); for (LivingEntity e : foes(s, p, 1.8)) hit(s, e, 4, .1); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f); }),
@@ -176,69 +176,69 @@ public enum Kind {
     ABADDON("abaddon", 150, 12, .33, .95f, 2.6f, 3.2f, 0x34363c, 0xa8d83a, List.of()),
     DOORWALKER("doorwalker", 130, 11, .3, .95f, 2.5f, 2.9f, 0x5e2a1c, 0xc8983c, List.of()),
     // --- 実在のホラーキャラクター(MIT / CC BY / CC BY-SA)。技は ExtraMoves、最後の式は助けに来る条件 ---
-    PALE_HOUND("pale_hound", 105, 6, .34, .8f, 1.95f, 2.9f, 0xb8b0a4, 0x1a1616, h -> h.sky() && h.cold()),
+    PALE_HOUND("pale_hound", 105, 6, .34, .8f, 1.95f, 4.1f, 0xb8b0a4, 0x1a1616, h -> h.sky() && h.cold()),
     SMILER("smiler", 90, 5, .33, .8f, 1.95f, 2.7f, 0x1c1c1e, 0xf8f8f0, h -> h.dark() && h.torch()),
     HOUND("hound", 80, 5, .37, 1f, 1.2f, 1.3f, 0x6a5e34, 0x14100e, h -> h.near(9) && h.stare()),
     SKIN_STEALER("skin_stealer", 105, 7, .31, .7f, 1.95f, 2.2f, 0xa07a3c, 0xf0e8d0, h -> h.dressed()),
     PARTYGOER("partygoer", 100, 6, .33, .7f, 2.2f, 2.5f, 0xecc42a, 0xc41e22, h -> h.count() >= 5),
     FACELING("faceling", 85, 4, .32, .6f, 1.95f, 2f, 0xdebca4, 0x34384a, h -> h.village()),
     CLUMP("clump", 120, 8, .31, 1.3f, 2.1f, 2.4f, 0x8a2c2c, 0xf4f0ec, h -> h.tight()),
-    CONFUSING_DWELLER("confusing_dweller", 100, 5, .34, .8f, 2.6f, 3.6f, 0x060606, 0xc01414, h -> h.night() && h.woods()),
-    HOWLER("howler", 115, 6, .33, .8f, 2.6f, 4f, 0x0a0a0c, 0xe01010, h -> h.night() && h.count() >= 3 && !h.near(12)),
-    BANSHEE("banshee", 80, 3, .33, .7f, 1.95f, 2f, 0x08080a, 0xe8c8cc, h -> h.hp(.35f) && h.count() >= 2),
+    CONFUSING_DWELLER("confusing_dweller", 100, 5, .34, .8f, 2.6f, 4.6f, 0x060606, 0xc01414, h -> h.night() && h.woods()),
+    HOWLER("howler", 115, 6, .33, .8f, 2.6f, 5.6f, 0x0a0a0c, 0xe01010, h -> h.night() && h.count() >= 3 && !h.near(12)),
+    BANSHEE("banshee", 80, 3, .33, .7f, 1.95f, 2.5f, 0x08080a, 0xe8c8cc, h -> h.hp(.35f) && h.count() >= 2),
     PEEKER("peeker", 85, 5, .3, .9f, 1.95f, 2.1f, 0x222222, 0xf0f0f0, h -> h.near().getY() - h.p().getY() >= 4),
     SCP_096("scp_096", 120, 6, .36, .7f, 2.2f, 2.5f, 0xe2dcd4, 0x5a1010, h -> h.near() instanceof net.minecraft.world.entity.monster.RangedAttackMob && !h.near(6)),
-    SCP_049("scp_049", 110, 8, .28, .7f, 1.95f, 2.4f, 0x222026, 0xcec6b4, h -> h.foes().stream().filter(m -> m.getMobType() == MobType.UNDEAD).count() >= 3),
+    SCP_049("scp_049", 110, 8, .28, .7f, 1.95f, 2.2f, 0x222026, 0xcec6b4, h -> h.foes().stream().filter(m -> m.getMobType() == MobType.UNDEAD).count() >= 3),
     SCP_106("scp_106", 115, 7, .27, .7f, 1.95f, 2.1f, 0x48403a, 0x0a090a, h -> h.worn()),
     SCP_939("scp_939", 110, 6, .36, 1.2f, 1.6f, 1.7f, 0x961e1e, 0xff6046, h -> h.night() && h.p().isSprinting()),
 
     // --- The Parallel Stalker (twixxel) の怪物たち。素材は同梱せず、元MODがある時だけ登録して借りる ---
-    R_EVIL("rift_evil", new Rift("stalker_run", "stalker_run_evil", false, 99, "stalker.js_evil", h -> h.night() && h.near(6)), 95, 5, 0.33, 3.3f, 0x080808, 0xd01818, List.of(REND, BEHIND, BLOOD, HOWL, JUMPSCARE)),
-    R_GOAT("rift_goat", new Rift("stalker_goat", "stalker_goat", true, 109, "stalker.js_goat", h -> h.sky() && h.count() >= 3), 110, 6, 0.33, 3.3f, 0x0c0a08, 0x9a7a50, List.of(REND, RAM, DRAG, LUNGE, JUMPSCARE)),
-    R_GOAT_EVIL("rift_goat_evil", new Rift("stalker_siguiente", "stalker_goatevil_nuevo", true, 109, "stalker.js_goatevil", h -> h.hp(.5f) && h.count() >= 2), 115, 6, 0.33, 3.4f, 0x080808, 0xf4f4f4, List.of(RAM, LONG_ARM, BONE_BREAK, HOWL, JUMPSCARE)),
-    R_MAEBI("rift_maebi", new Rift("stalker_maebi_sig", "stalker_goatevil_nuevo", true, 109, "stalker.js_goatevil", h -> h.hunted() >= 200 && h.p().isCrouching()), 90, 4, 0.36, 3.0f, 0xf4f4f4, 0x080808, List.of(LUNGE, BEHIND, QUESTION, REND, JUMPSCARE)),
-    R_GOAT_JESTER("rift_goat_jester", new Rift("stalker_goat_jester", "stalker_goat_jester", true, 43, "stalker.js_goat_jester", h -> h.kills() >= 6), 85, 4, 0.35, 2.7f, 0x141210, 0xb09a60, List.of(DANCE, RAM, FRENZY, REND, JUMPSCARE)),
-    R_JESTER("rift_jester", new Rift("stalker_jester", "stalker_jester", true, 38, "stalker.js_jester", h -> h.p().level().isRaining() && h.count() >= 2), 80, 4, 0.33, 2.4f, 0x101010, 0xc8b888, List.of(DANCE, GIANT_BITE, BEHIND, HOWL, JUMPSCARE)),
-    R_QUAD("rift_quad", new Rift("stalker_quad", "stalker_quad", true, 92, "stalker.js_redlight", h -> h.count() >= 5), 100, 6, 0.34, 2.6f, 0x0a0a0a, 0xd8c8a8, List.of(LUNGE, GIANT_BITE, DRAG, HOWL, JUMPSCARE)),
-    R_QUAD_RED("rift_quad_red", new Rift("stalker_quad_red", "stalker_quad_red", true, 97, "stalker.js_quad_red", h -> h.p().isOnFire() || h.near().isOnFire()), 105, 5, 0.35, 2.8f, 0x140404, 0xe01010, List.of(LUNGE, BLOOD, FRENZY, REND, JUMPSCARE)),
-    R_RED_LIGHT("rift_red_light", new Rift("stalker_redlight", "stalker_redlight", true, 50, "stalker.js_redlight", h -> h.near(9) && h.p().getDeltaMovement().horizontalDistanceSqr() < 1e-4), 90, 5, 0.32, 2.6f, 0x0c0c0c, 0xff3020, List.of(RED_LIGHT, REND, LUNGE, HOWL, JUMPSCARE)),
-    R_SPOTTED("rift_spotted", new Rift("stalker_spotted", "stalker_spotted", true, 62, "stalker.js_spotted", h -> h.near(12) && Moves.dir(h.p(), h.near()).dot(Moves.facing(h.p())) < -.3), 95, 5, 0.34, 2.6f, 0x0c0c0c, 0xe0c8a0, List.of(BONE_BREAK, GIANT_BITE, LUNGE, REND, JUMPSCARE)),
-    R_JUST_RUN("rift_just_run", new Rift("stalker_solocorre", "stalker_solocorre", false, 71, "stalker.solocorre_grito", h -> h.p().isSprinting() && h.near(10)), 80, 4, 0.39, 2.7f, 0x101010, 0xf0dcb8, List.of(FRENZY, LUNGE, REND, HOWL, JUMPSCARE)),
-    R_SCREAMER("rift_screamer", new Rift("stalker_screamer", "stalker_screamer", true, 78, "stalker.js_screamer", h -> h.near(3)), 100, 5, 0.32, 3.0f, 0x1c1a08, 0xb89a20, List.of(HOWL, BONE_BREAK, REND, LONG_ARM, JUMPSCARE)),
-    R_HELLO("rift_hello", new Rift("stalker_hello", "stalker_hello", true, 107, "stalker.js_hello", h -> h.p().getMainHandItem().isEmpty() && h.count() >= 2), 110, 6, 0.31, 3.5f, 0x0a0a0a, 0xe8e8e8, List.of(GREET, LONG_ARM, REND, DROP, JUMPSCARE)),
-    R_SHY_GUY("rift_shy_guy", new Rift("stalker_smiler", "stalker_smiler", true, 29, "stalker.js_smiler", h -> h.near(8) && Moves.dir(h.p(), h.near()).dot(Moves.facing(h.p())) > .97), 90, 5, 0.38, 2.2f, 0x0c0c0c, 0xffffff, List.of(FRENZY, GIANT_BITE, DRAG, HOWL, JUMPSCARE)),
-    R_UNKNOWN("rift_unknown", new Rift("stalker_unknown", "stalker_unknown", true, 35, "stalker.js_unknown", h -> h.p().getY() < 0), 85, 5, 0.33, 2.2f, 0x101010, 0xa8a8a8, List.of(BLINK, BEHIND, REND, HOWL, JUMPSCARE)),
-    R_ANXIETY("rift_anxiety", new Rift("stalker_ansiedad", "stalker_ansiedad", false, 72, "stalker.js_ansiedad", h -> h.hp(.4f) && h.p().getFoodData().getFoodLevel() <= 8), 100, 5, 0.33, 3.0f, 0x600808, 0x100000, List.of(BLOOD, QUESTION, REND, HOWL, JUMPSCARE)),
-    R_OUR_FUN("rift_our_fun", new Rift("stalker_diversion", "stalker_diversion", true, 192, "stalker.diversion_voz_en", h -> h.types() >= 3), 105, 4, 0.31, 3.9f, 0xf0f0ea, 0x801010, List.of(LONG_ARM, BONE_BREAK, DANCE, DROP, JUMPSCARE)),
-    R_TORTURA("rift_tortura", new Rift("stalker_tortura", "stalker_tortura", false, 64, "stalker.js_tortura", h -> h.p().hasEffect(MobEffects.POISON) || h.p().hasEffect(MobEffects.WITHER)), 95, 6, 0.32, 2.8f, 0x0a0a0a, 0xf0f0f0, List.of(BONE_BREAK, SURGERY, REND, BEHIND, JUMPSCARE)),
-    R_LIKE_LIFE("rift_like_life", new Rift("stalker_vida", "stalker_vida", false, 56, "stalker.js_vida", h -> h.night() && h.hp(.45f)), 95, 4, 0.33, 2.9f, 0x060606, 0x3a3a3a, List.of(QUESTION, REND, SHROUD, HOWL, JUMPSCARE)),
-    R_LIGHT("rift_light", new Rift("stalker_luz", "stalker_luz", false, 32, "stalker.js_luz", h -> h.p().level().getMaxLocalRawBrightness(h.p().blockPosition()) <= 2), 80, 4, 0.32, 2.4f, 0x241c40, 0xb8e0f0, List.of(FLASH, GAZE, SHROUD, BLINK, JUMPSCARE)),
-    R_WATCHER("rift_watcher", new Rift("stalker_watcher", "stalker_watcher", false, 56, "stalker.watcher", h -> h.near().distanceTo(h.p()) > 18), 90, 5, 0.32, 3.0f, 0x0a0a0a, 0xf0c8b8, List.of(GAZE, LONG_ARM, BEHIND, REND, JUMPSCARE)),
-    R_LUSTER("rift_luster", new Rift("stalker_lc", "stalker_lc", false, 98, "stalker.lc_voz_en", h -> h.night() && h.p().level().getMaxLocalRawBrightness(h.p().blockPosition()) >= 10), 105, 6, 0.35, 2.8f, 0x181818, 0xe0c890, List.of(FLASH, REND, GIANT_BITE, LUNGE, JUMPSCARE)),
-    R_HORNS("rift_horns", new Rift("stalker_cuernos", "stalker_cuernos", false, 104, "stalker.cu_voz_en", h -> h.near() instanceof Raider), 110, 7, 0.34, 2.9f, 0x080808, 0x404040, List.of(RAM, REND, HOWL, DROP, JUMPSCARE)),
-    R_CLIMBER("rift_climber", new Rift("stalker_trepador", "stalker_trepador", false, 49, "stalker.js_goat", h -> h.near() instanceof Spider || h.p().onClimbable()), 85, 4, 0.36, 2.8f, 0x0a0a0a, 0x887058, List.of(DROP, LONG_ARM, REND, LUNGE, JUMPSCARE)),
-    R_GOAT_BAD("rift_goat_bad", new Rift("stalker_craneo", "stalker_craneo", false, 102, "stalker.js_goat", h -> h.near().getMobType() == MobType.UNDEAD && h.count() >= 4), 115, 7, 0.33, 3.0f, 0x101010, 0xe8e0d0, List.of(RAM, BONE_BREAK, REND, QUESTION, JUMPSCARE)),
-    R_REAL_2("rift_real_2", new Rift("stalker_goat_real2", "stalker_goat_ventana2", false, 105, "stalker.goat_v2_hey", h -> h.p().getY() > 110), 100, 5, 0.33, 3.1f, 0x0c0a0a, 0xa06838, List.of(GREET, DROP, REND, DRAG, JUMPSCARE)),
-    R_BOILED_CASE("rift_boiled_case", new Rift("stalker_observer", "stalker_observer", false, 115, "stalker.js_observer", h -> h.p().isInWaterOrRain() && !h.p().level().isDay()), 100, 5, 0.31, 3.2f, 0x0a0808, 0x7a2018, List.of(BOIL, GAZE, LONG_ARM, HOWL, JUMPSCARE)),
-    R_BOILED("rift_boiled", new Rift("boiled", "boiled", false, 45, "stalker.boiled_aparece", h -> h.p().level().dimensionType().ultraWarm() || h.p().isInLava()), 110, 6, 0.31, 2.9f, 0x0c0808, 0xb03020, List.of(BOIL, SHROUD, LONG_ARM, GAZE, JUMPSCARE)),
-    R_CREATOR("rift_creator", new Rift("creador", "creador", false, 30, "stalker.js_hello", h -> h.near().getMaxHealth() >= 100), 90, 5, 0.33, 2.2f, 0xffffff, 0xe0e0e0, List.of(REWRITE, BLINK, FLASH, REND, JUMPSCARE)),
-    R_DOCTOR("rift_doctor", new Rift("doctor_nowhere", "doctor_nowhere", false, 68, "stalker.doctor_espera", h -> h.p().getActiveEffects().stream().anyMatch(e -> !e.getEffect().isBeneficial())), 95, 5, 0.33, 3.0f, 0x0c0c0c, 0xc04848, List.of(SURGERY, BEHIND, LONG_ARM, SHROUD, JUMPSCARE)),
-    R_BLOOD("rift_blood", new Rift("criatura_sangre", "criatura_sangre", false, 99, "stalker.sangre_aparece", h -> h.p().hurtTime > 0 && h.hp(.6f)), 110, 6, 0.33, 3.3f, 0x080404, 0xc01010, List.of(BLOOD, REND, FRENZY, HOWL, JUMPSCARE)),
-    R_YELLOW("rift_yellow", new Rift("criatura_amarilla", "criatura_amarilla", false, 99, "stalker.amarilla_aparece", h -> !h.night() && h.count() >= 2), 100, 5, 0.33, 3.3f, 0x080808, 0xf0a010, List.of(SWARM, LONG_ARM, DROP, REND, JUMPSCARE)),
-    R_LOCUST("rift_locust", new Rift("the_locust", "the_locust", false, 102, "stalker.locust_chase", h -> h.count() >= 7), 115, 6, 0.32, 3.3f, 0x1c1612, 0x6a5444, List.of(SWARM, REND, BONE_BREAK, HOWL, JUMPSCARE)),
-    R_STAR_EYE("rift_star_eye", new Rift("estrella_ojo", "estrella_ojo_mira", false, 58, "stalker.estrella_voz_en", h -> h.night() && h.sky() && !h.p().level().isRaining()), 95, 4, 0.30, 3.2f, 0x14120e, 0xf0f060, List.of(GAZE, FLASH, SHROUD, REWRITE, JUMPSCARE)),
-    R_BLINDFOLDED("rift_blindfolded", new Rift("twixxel.vendado", "vendado/vendado", false, 46, "stalker.vendado_huesos", h -> h.p().hasEffect(MobEffects.BLINDNESS) || h.p().hasEffect(MobEffects.DARKNESS) || h.near().isInvisible()), 90, 5, 0.34, 2.8f, 0x0c0c0c, 0xe8e0d8, List.of(BLINK, BEHIND, REND, QUESTION, JUMPSCARE)),
-    R_WRAPPED("rift_wrapped", new Rift("stalker_envuelto", "stalker_envuelto_ojos", false, 43, "stalker.js_luz_respira", h -> h.p().isFreezing() || h.p().level().getBiome(h.p().blockPosition()).value().coldEnoughToSnow(h.p().blockPosition())), 95, 6, 0.30, 2.7f, 0x060606, 0x282828, List.of(SHROUD, GAZE, DROP, HOWL, JUMPSCARE)),
-    R_BOY_BATH("rift_boy_bath", new Rift("stalker_boybath2", "stalker_boybath2", false, 55, "stalker.boybath_grito", h -> h.p().isInWater()), 85, 6, 0.33, 2.7f, 0xe8e8e0, 0x303030, List.of(DRAG, BONE_BREAK, GREET, REND, JUMPSCARE)),
-    R_PEEKER("rift_peeker", new Rift("stalker_peeker", "stalker_peeker", false, 43, "stalker.peeker_scream", h -> h.hiding() >= 40), 85, 4, 0.34, 2.7f, 0x0a0a0a, 0x9a9080, List.of(BEHIND, LONG_ARM, GIANT_BITE, REND, JUMPSCARE)),
-    R_OBSERVED("rift_observed", new Rift("stalker_observado", "stalker_observado", false, 99, "stalker.js_run", h -> h.hunted() >= 240), 100, 5, 0.32, 3.3f, 0x0a0a0a, 0x883018, List.of(GAZE, REND, DRAG, BEHIND, JUMPSCARE)),
-    R_CRACK("rift_crack", new Rift("stalker_crack1", "stalker_crack1", false, 24, "stalker.js_crack1", h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.count() >= 2), 75, 8, 0.33, 2.0f, 0x181818, 0x888888, List.of(GIANT_BITE, GAZE, BLINK, HOWL, JUMPSCARE)),
-    R_GRIN("rift_grin", new Rift("stalker_crack2", "stalker_crack2", false, 24, "stalker.js_crack2", h -> !h.sky() && h.p().getY() >= h.p().level().getSeaLevel()), 75, 8, 0.34, 2.0f, 0x101010, 0xf8f8f8, List.of(GIANT_BITE, FRENZY, DANCE, BEHIND, JUMPSCARE));
+    R_EVIL("rift_evil", new Rift("stalker_run", "stalker_run_evil", false, 99, "stalker.js_evil", h -> h.night() && h.near(6)), 95, 5, 0.33, 6.19f, 0x080808, 0xd01818, List.of(REND, BEHIND, BLOOD, HOWL, JUMPSCARE)),
+    R_GOAT("rift_goat", new Rift("stalker_goat", "stalker_goat", true, 109, "stalker.js_goat", h -> h.sky() && h.count() >= 3), 110, 6, 0.33, 6.81f, 0x0c0a08, 0x9a7a50, List.of(REND, RAM, DRAG, LUNGE, JUMPSCARE)),
+    R_GOAT_EVIL("rift_goat_evil", new Rift("stalker_siguiente", "stalker_goatevil_nuevo", true, 109, "stalker.js_goatevil", h -> h.hp(.5f) && h.count() >= 2), 115, 6, 0.33, 6.81f, 0x080808, 0xf4f4f4, List.of(RAM, LONG_ARM, BONE_BREAK, HOWL, JUMPSCARE)),
+    R_MAEBI("rift_maebi", new Rift("stalker_maebi_sig", "stalker_goatevil_nuevo", true, 109, "stalker.js_goatevil", h -> h.hunted() >= 200 && h.p().isCrouching()), 90, 4, 0.36, 6.81f, 0xf4f4f4, 0x080808, List.of(LUNGE, BEHIND, QUESTION, REND, JUMPSCARE)),
+    R_GOAT_JESTER("rift_goat_jester", new Rift("stalker_goat_jester", "stalker_goat_jester", true, 43, "stalker.js_goat_jester", h -> h.kills() >= 6), 85, 4, 0.35, 2.69f, 0x141210, 0xb09a60, List.of(DANCE, RAM, FRENZY, REND, JUMPSCARE)),
+    R_JESTER("rift_jester", new Rift("stalker_jester", "stalker_jester", true, 38, "stalker.js_jester", h -> h.p().level().isRaining() && h.count() >= 2), 80, 4, 0.33, 2.38f, 0x101010, 0xc8b888, List.of(DANCE, GIANT_BITE, BEHIND, HOWL, JUMPSCARE)),
+    R_QUAD("rift_quad", new Rift("stalker_quad", "stalker_quad", true, 92, "stalker.js_redlight", h -> h.count() >= 5), 100, 6, 0.34, 5.75f, 0x0a0a0a, 0xd8c8a8, List.of(LUNGE, GIANT_BITE, DRAG, HOWL, JUMPSCARE)),
+    R_QUAD_RED("rift_quad_red", new Rift("stalker_quad_red", "stalker_quad_red", true, 97, "stalker.js_quad_red", h -> h.p().isOnFire() || h.near().isOnFire()), 105, 5, 0.35, 6.06f, 0x140404, 0xe01010, List.of(LUNGE, BLOOD, FRENZY, REND, JUMPSCARE)),
+    R_RED_LIGHT("rift_red_light", new Rift("stalker_redlight", "stalker_redlight", true, 50, "stalker.js_redlight", h -> h.near(9) && h.p().getDeltaMovement().horizontalDistanceSqr() < 1e-4), 90, 5, 0.32, 3.12f, 0x0c0c0c, 0xff3020, List.of(RED_LIGHT, REND, LUNGE, HOWL, JUMPSCARE)),
+    R_SPOTTED("rift_spotted", new Rift("stalker_spotted", "stalker_spotted", true, 62, "stalker.js_spotted", h -> h.near(12) && Moves.dir(h.p(), h.near()).dot(Moves.facing(h.p())) < -.3), 95, 5, 0.34, 3.88f, 0x0c0c0c, 0xe0c8a0, List.of(BONE_BREAK, GIANT_BITE, LUNGE, REND, JUMPSCARE)),
+    R_JUST_RUN("rift_just_run", new Rift("stalker_solocorre", "stalker_solocorre", false, 71, "stalker.solocorre_grito", h -> h.p().isSprinting() && h.near(10)), 80, 4, 0.39, 4.44f, 0x101010, 0xf0dcb8, List.of(FRENZY, LUNGE, REND, HOWL, JUMPSCARE)),
+    R_SCREAMER("rift_screamer", new Rift("stalker_screamer", "stalker_screamer", true, 78, "stalker.js_screamer", h -> h.near(3)), 100, 5, 0.32, 4.88f, 0x1c1a08, 0xb89a20, List.of(HOWL, BONE_BREAK, REND, LONG_ARM, JUMPSCARE)),
+    R_HELLO("rift_hello", new Rift("stalker_hello", "stalker_hello", true, 107, "stalker.js_hello", h -> h.p().getMainHandItem().isEmpty() && h.count() >= 2), 110, 6, 0.31, 6.69f, 0x0a0a0a, 0xe8e8e8, List.of(GREET, LONG_ARM, REND, DROP, JUMPSCARE)),
+    R_SHY_GUY("rift_shy_guy", new Rift("stalker_smiler", "stalker_smiler", true, 29, "stalker.js_smiler", h -> h.near(8) && Moves.dir(h.p(), h.near()).dot(Moves.facing(h.p())) > .97), 90, 5, 0.38, 1.81f, 0x0c0c0c, 0xffffff, List.of(FRENZY, GIANT_BITE, DRAG, HOWL, JUMPSCARE)),
+    R_UNKNOWN("rift_unknown", new Rift("stalker_unknown", "stalker_unknown", true, 35, "stalker.js_unknown", h -> h.p().getY() < 0), 85, 5, 0.33, 2.19f, 0x101010, 0xa8a8a8, List.of(BLINK, BEHIND, REND, HOWL, JUMPSCARE)),
+    R_ANXIETY("rift_anxiety", new Rift("stalker_ansiedad", "stalker_ansiedad", false, 72, "stalker.js_ansiedad", h -> h.hp(.4f) && h.p().getFoodData().getFoodLevel() <= 8), 100, 5, 0.33, 4.5f, 0x600808, 0x100000, List.of(BLOOD, QUESTION, REND, HOWL, JUMPSCARE)),
+    R_OUR_FUN("rift_our_fun", new Rift("stalker_diversion", "stalker_diversion", true, 192, "stalker.diversion_voz_en", h -> h.types() >= 3), 105, 4, 0.31, 12.0f, 0xf0f0ea, 0x801010, List.of(LONG_ARM, BONE_BREAK, DANCE, DROP, JUMPSCARE)),
+    R_TORTURA("rift_tortura", new Rift("stalker_tortura", "stalker_tortura", false, 64, "stalker.js_tortura", h -> h.p().hasEffect(MobEffects.POISON) || h.p().hasEffect(MobEffects.WITHER)), 95, 6, 0.32, 4.0f, 0x0a0a0a, 0xf0f0f0, List.of(BONE_BREAK, SURGERY, REND, BEHIND, JUMPSCARE)),
+    R_LIKE_LIFE("rift_like_life", new Rift("stalker_vida", "stalker_vida", false, 56, "stalker.js_vida", h -> h.night() && h.hp(.45f)), 95, 4, 0.33, 3.5f, 0x060606, 0x3a3a3a, List.of(QUESTION, REND, SHROUD, HOWL, JUMPSCARE)),
+    R_LIGHT("rift_light", new Rift("stalker_luz", "stalker_luz", false, 32, "stalker.js_luz", h -> h.p().level().getMaxLocalRawBrightness(h.p().blockPosition()) <= 2), 80, 4, 0.32, 2.0f, 0x241c40, 0xb8e0f0, List.of(FLASH, GAZE, SHROUD, BLINK, JUMPSCARE)),
+    R_WATCHER("rift_watcher", new Rift("stalker_watcher", "stalker_watcher", false, 56, "stalker.watcher", h -> h.near().distanceTo(h.p()) > 18), 90, 5, 0.32, 3.5f, 0x0a0a0a, 0xf0c8b8, List.of(GAZE, LONG_ARM, BEHIND, REND, JUMPSCARE)),
+    R_LUSTER("rift_luster", new Rift("stalker_lc", "stalker_lc", false, 98, "stalker.lc_voz_en", h -> h.night() && h.p().level().getMaxLocalRawBrightness(h.p().blockPosition()) >= 10), 105, 6, 0.35, 2.91f, 0x181818, 0xe0c890, List.of(FLASH, REND, GIANT_BITE, LUNGE, JUMPSCARE)),
+    R_HORNS("rift_horns", new Rift("stalker_cuernos", "stalker_cuernos", false, 104, "stalker.cu_voz_en", h -> h.near() instanceof Raider), 110, 7, 0.34, 2.85f, 0x080808, 0x404040, List.of(RAM, REND, HOWL, DROP, JUMPSCARE)),
+    R_CLIMBER("rift_climber", new Rift("stalker_trepador", "stalker_trepador", false, 49, "stalker.js_goat", h -> h.near() instanceof Spider || h.p().onClimbable()), 85, 4, 0.36, 3.06f, 0x0a0a0a, 0x887058, List.of(DROP, LONG_ARM, REND, LUNGE, JUMPSCARE)),
+    R_GOAT_BAD("rift_goat_bad", new Rift("stalker_craneo", "stalker_craneo", false, 102, "stalker.js_goat", h -> h.near().getMobType() == MobType.UNDEAD && h.count() >= 4), 115, 7, 0.33, 2.8f, 0x101010, 0xe8e0d0, List.of(RAM, BONE_BREAK, REND, QUESTION, JUMPSCARE)),
+    R_REAL_2("rift_real_2", new Rift("stalker_goat_real2", "stalker_goat_ventana2", false, 105, "stalker.goat_v2_hey", h -> h.p().getY() > 110), 100, 5, 0.33, 6.56f, 0x0c0a0a, 0xa06838, List.of(GREET, DROP, REND, DRAG, JUMPSCARE)),
+    R_BOILED_CASE("rift_boiled_case", new Rift("stalker_observer", "stalker_observer", false, 115, "stalker.js_observer", h -> h.p().isInWaterOrRain() && !h.p().level().isDay()), 100, 5, 0.31, 7.19f, 0x0a0808, 0x7a2018, List.of(BOIL, GAZE, LONG_ARM, HOWL, JUMPSCARE)),
+    R_BOILED("rift_boiled", new Rift("boiled", "boiled", false, 45, "stalker.boiled_aparece", h -> h.p().level().dimensionType().ultraWarm() || h.p().isInLava()), 110, 6, 0.31, 2.81f, 0x0c0808, 0xb03020, List.of(BOIL, SHROUD, LONG_ARM, GAZE, JUMPSCARE)),
+    R_CREATOR("rift_creator", new Rift("creador", "creador", false, 30, "stalker.js_hello", h -> h.near().getMaxHealth() >= 100), 90, 5, 0.33, 1.88f, 0xffffff, 0xe0e0e0, List.of(REWRITE, BLINK, FLASH, REND, JUMPSCARE)),
+    R_DOCTOR("rift_doctor", new Rift("doctor_nowhere", "doctor_nowhere", false, 68, "stalker.doctor_espera", h -> h.p().getActiveEffects().stream().anyMatch(e -> !e.getEffect().isBeneficial())), 95, 5, 0.33, 4.25f, 0x0c0c0c, 0xc04848, List.of(SURGERY, BEHIND, LONG_ARM, SHROUD, JUMPSCARE)),
+    R_BLOOD("rift_blood", new Rift("criatura_sangre", "criatura_sangre", false, 99, "stalker.sangre_aparece", h -> h.p().hurtTime > 0 && h.hp(.6f)), 110, 6, 0.33, 6.19f, 0x080404, 0xc01010, List.of(BLOOD, REND, FRENZY, HOWL, JUMPSCARE)),
+    R_YELLOW("rift_yellow", new Rift("criatura_amarilla", "criatura_amarilla", false, 99, "stalker.amarilla_aparece", h -> !h.night() && h.count() >= 2), 100, 5, 0.33, 6.19f, 0x080808, 0xf0a010, List.of(SWARM, LONG_ARM, DROP, REND, JUMPSCARE)),
+    R_LOCUST("rift_locust", new Rift("the_locust", "the_locust", false, 102, "stalker.locust_chase", h -> h.count() >= 7), 115, 6, 0.32, 6.38f, 0x1c1612, 0x6a5444, List.of(SWARM, REND, BONE_BREAK, HOWL, JUMPSCARE)),
+    R_STAR_EYE("rift_star_eye", new Rift("estrella_ojo", "estrella_ojo_mira", false, 58, "stalker.estrella_voz_en", h -> h.night() && h.sky() && !h.p().level().isRaining()), 95, 4, 0.30, 3.62f, 0x14120e, 0xf0f060, List.of(GAZE, FLASH, SHROUD, REWRITE, JUMPSCARE)),
+    R_BLINDFOLDED("rift_blindfolded", new Rift("twixxel.vendado", "vendado/vendado", false, 46, "stalker.vendado_huesos", h -> h.p().hasEffect(MobEffects.BLINDNESS) || h.p().hasEffect(MobEffects.DARKNESS) || h.near().isInvisible()), 90, 5, 0.34, 2.88f, 0x0c0c0c, 0xe8e0d8, List.of(BLINK, BEHIND, REND, QUESTION, JUMPSCARE)),
+    R_WRAPPED("rift_wrapped", new Rift("stalker_envuelto", "stalker_envuelto_ojos", false, 43, "stalker.js_luz_respira", h -> h.p().isFreezing() || h.p().level().getBiome(h.p().blockPosition()).value().coldEnoughToSnow(h.p().blockPosition())), 95, 6, 0.30, 2.69f, 0x060606, 0x282828, List.of(SHROUD, GAZE, DROP, HOWL, JUMPSCARE)),
+    R_BOY_BATH("rift_boy_bath", new Rift("stalker_boybath2", "stalker_boybath2", false, 55, "stalker.boybath_grito", h -> h.p().isInWater()), 85, 6, 0.33, 3.44f, 0xe8e8e0, 0x303030, List.of(DRAG, BONE_BREAK, GREET, REND, JUMPSCARE)),
+    R_PEEKER("rift_peeker", new Rift("stalker_peeker", "stalker_peeker", false, 43, "stalker.peeker_scream", h -> h.hiding() >= 40), 85, 4, 0.34, 2.69f, 0x0a0a0a, 0x9a9080, List.of(BEHIND, LONG_ARM, GIANT_BITE, REND, JUMPSCARE)),
+    R_OBSERVED("rift_observed", new Rift("stalker_observado", "stalker_observado", false, 99, "stalker.js_run", h -> h.hunted() >= 240), 100, 5, 0.32, 6.19f, 0x0a0a0a, 0x883018, List.of(GAZE, REND, DRAG, BEHIND, JUMPSCARE)),
+    R_CRACK("rift_crack", new Rift("stalker_crack1", "stalker_crack1", false, 24, "stalker.js_crack1", h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.count() >= 2), 75, 8, 0.33, 1.5f, 0x181818, 0x888888, List.of(GIANT_BITE, GAZE, BLINK, HOWL, JUMPSCARE)),
+    R_GRIN("rift_grin", new Rift("stalker_crack2", "stalker_crack2", false, 24, "stalker.js_crack2", h -> !h.sky() && h.p().getY() >= h.p().level().getSeaLevel()), 75, 8, 0.34, 1.5f, 0x101010, 0xf8f8f8, List.of(GIANT_BITE, FRENZY, DANCE, BEHIND, JUMPSCARE));
 
     public final String id;
     public final int hp, armor, egg1, egg2;
     public final double speed;
-    /** width/height は当たり判定、tall は見た目の高さ(天井が低いと這う)。 */
+    /** width/height は当たり判定、tall は見た目の高さ(天井が低いと這う)。判定は戸口を通れる大きさに留める。 */
     public final float width, height, tall;
     public final List<Attack> attacks;
     /** 元MODから借りる怪物だけが持つ情報。 */
@@ -288,6 +288,8 @@ public enum Kind {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, hp).add(Attributes.ARMOR, armor).add(Attributes.MOVEMENT_SPEED, speed)
                 .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.KNOCKBACK_RESISTANCE, .4);
     }
+    /** 元と同じ大きさにする倍率。元MODの描画倍率と、設定に書かれた身長(ジャイアント・アレックス12ブロック、八尺様の八尺、SCP-049の1.9m)から決めた。借りる怪物は tall がそのまま元の高さ。 */
+    public float grow() { return switch (this) { case CAVE_DWELLER, PALE_HOUND -> 1.3f; case GOATMAN, HOWLER, VERITY_DEMON -> 1.5f; case BANSHEE -> 1.2f; case GIANT_ALEX -> 2.36f; case PARALLEL_STALKER -> 2; case HACHISHAKU -> .86f; case SCP_049 -> .93f; case VERITY -> .87f; default -> 1; }; }
     /** 素材を実行時に借りる元MOD。無ければ null。 */
     public String donor() { return rift != null ? "twixxel" : switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
     /** 姿を元MODに描いてもらう種類の、元の生き物の登録名。 */
