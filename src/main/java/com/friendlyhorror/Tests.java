@@ -154,6 +154,15 @@ public class Tests {
             float was = Dread.of(saw); wall.discard(); Husk b = dummy(h, 6, 6, 10); Moves.hit(s, b, 6, 0); Moves.hit(s, b, 6, 0); h.assertTrue(Dread.of(saw) >= was + 50, "最後の1体が、余計に怖がらない " + Dread.of(saw)); sweep(h); h.succeed();
         });
     }
+    /** 怯えた獲物への技は全種類にあり、落ち着いた敵とボスには出ず、怯えた敵には出る。 */
+    @GameTest(template = ARENA, batch = "prey_when", timeoutTicks = 60)
+    public static void preyMovesNeedFear(GameTestHelper h) { sweep(h);
+        HorrorAlly s = ally(h, Kind.HEROBRINE, 3, 3); s.setNoAi(true); Husk t = dummy(h, 6, 6, 60); var big = h.spawnWithNoFreeWill(EntityType.RAVAGER, new Vec3(12, 2, 12));
+        for (Kind k : Kind.all()) h.assertTrue(k.attacks.stream().filter(a -> PreyMoves.IDS.contains(a.id())).count() == 1, k.id + " に怯えた敵への技が無い");
+        Attack a = s.kind.attacks.stream().filter(x -> PreyMoves.IDS.contains(x.id())).findFirst().orElseThrow();
+        h.assertTrue(!a.when().test(s), "相手が居ないのに使おうとした"); s.setTarget(t); h.assertTrue(!a.when().test(s), "落ち着いた敵に使おうとした"); Dread.add(t, 60, s); h.assertTrue(a.when().test(s), "怯えた敵に使わない");
+        s.setTarget(big); Moves.terror(s, big, 60); Dread.add(big, 200, s); h.assertTrue(!a.when().test(s), "ボスに使おうとした"); sweep(h); h.succeed();
+    }
     /** 恐慌は種類ごとに違い、崩壊すると動けないが、必ず立ち直り、しばらくは崩れない。恐怖だけで傷つくことはない。 */
     @GameTest(template = ARENA, batch = "dread_break", timeoutTicks = 260)
     public static void dreadBreaksThenHeals(GameTestHelper h) { sweep(h);
@@ -404,11 +413,11 @@ public class Tests {
 
     // ---------------------------------------------------------------- 他MODのホラーへの対処
     /** 無敵の敵と、当てても傷つかない敵は、引き寄せて必ず倒す。 */
-    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 500, batch = "doom1")
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 1200, batch = "doom1") // 耐性を剥がす技が先に当たると、確定キルではなく普通に削り切るので長めに待つ
     public static void invulnerableFoesAreKilled(GameTestHelper h) { sweep(h);
         Husk a = dummy(h, 12, 12, 100), b = dummy(h, 12, 4, 100); a.setInvulnerable(true); b.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 9999, 4));
         HorrorAlly s = ally(h, Kind.HEROBRINE, 4, 8);
-        h.succeedWhen(() -> { h.assertTrue(a.isRemoved(), "無敵の敵が残っている"); h.assertTrue(b.isRemoved() || b.isDeadOrDying(), "傷つかない敵が残っている " + b.getPersistentData().getInt("fh_immune")); s.discard(); });
+        h.succeedWhen(() -> { h.assertTrue(a.isRemoved(), "無敵の敵が残っている"); h.assertTrue(b.isRemoved() || b.isDeadOrDying(), "傷つかない敵が残っている " + b.getPersistentData().getInt("fh_immune") + " 体力" + b.getHealth()); s.discard(); });
     }
     /** 普通の敵やバニラのボスは、確定キルの対象にならない。 */
     @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 100, batch = "doom2")

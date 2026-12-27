@@ -21,12 +21,12 @@ enum Face {
     static {
         put(STRETCH, "head_vice unhinged_face even_like_this under_heel spine_bend hat_cover knot horn_cradle finger_cage darkness_near wide_grin whose_face keening");
         put(SNAP, "pin_down face_to_face headlock limb_fold hoof_pin hinge_crush carried_off wall_slam");
-        put(RUSH, "lights_out out_of_the_fog eat_the_light coat_wrap king_of_the_pit cold_den veil_wrap twitch_step teeth_rush");
+        put(RUSH, "lights_out out_of_the_fog eat_the_light coat_wrap king_of_the_pit cold_den veil_wrap twitch_step teeth_rush run_if_you_like");
         put(SIDE, "back_hug peekaboo window_visit cheek_to_cheek our_secret chorus_hug who_is_it peephole behind_the_corner join_the_fun");
-        put(ABOVE, "ceiling sky_face ceiling_snatch up_to_the_brim under_the_rim old_smile death_notice");
-        put(BELOW, "floor_grab stone_burial dig_under floor_of_glass hands_of_the_pit pocket_dimension from_the_ledge hand_forest");
+        put(ABOVE, "ceiling sky_face ceiling_snatch up_to_the_brim under_the_rim old_smile death_notice up_your_spine");
+        put(BELOW, "floor_grab stone_burial dig_under floor_of_glass hands_of_the_pit pocket_dimension from_the_ledge hand_forest smile_on_the_floor");
         put(STILL, "white_out wrong_smile quiet_hands fist_prison stare_lock hollow_hug smile_hold measure_the_smile eye_level do_not_blink no_face_left operation gaze only_watching stare_down");
-        put(SHAKE, "throat crash_screen you_understood shrine_bind crush_hug horn_lock tight_hug bell_cage rib_cage four_times_wide you_saw_my_face three_red_eyes");
+        put(SHAKE, "throat crash_screen you_understood shrine_bind crush_hug horn_lock tight_hug bell_cage rib_cage four_times_wide you_saw_my_face three_red_eyes look_at_my_face");
         put(CHOMP, "swallow hungry_maw mud_pin fold_inside inside_the_booth smother teeth_at_center giant_bite");
         put(FEINT, "countdown overlap rollback same_shape curtain_call party_hug");
         put(TURN, "you_are_next turn_around forced_waltz say_it_again try_it_on circling someone_you_know");
