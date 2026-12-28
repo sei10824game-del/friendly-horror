@@ -1,7 +1,7 @@
 """全モーションの生成。姿勢は (前後pitch, ひねりyaw, 開きroll)。腕脚は pitch が負で前へ上がる。
    ここの打撃時刻(秒)は Kind.java の hits(tick/20) と対応させている。"""
 import json, math, os, re
-import extra, known, cruel, life, prey, dread, deep
+import extra, known, cruel, life, prey, sign, dread, deep
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../src/main/resources/assets/friendlyhorror/animations')
 STD = {k: k for k in ('root body head jaw ra rf rh la lf lh rl rs ll ls mask sciss blade_a blade_b sickle hat skirt t1 t2 b1 tongue block').split()}
 CAVE = dict(root='base', hip='lowerbody', body='upperbody', neck='neck', head='head', jaw='jaw', ra='rightupperarm', rf='rightlowerarm', rh='righthand', la='leftupperarm', lf='leftlowerarm', lh='lefthand', rl='upperrightleg', rs='lowerrightleg', ll='upperleftleg', ls='lowerleftleg')
@@ -9,7 +9,8 @@ FOG = dict(root='torso', body='bone', hip='body', neck='neck', head='h_head', ja
 DEMON = dict(root='Body', body='torso', neck='neck', head='Head', ra='RightArm', rf='RightlArm', rh='Rhand', la='LeftArm', lf='LowerlArm', lh='Lhand', rl='RightLeg', rs='RightLower', ll='LeftLeg', ls='LeftLower')
 STALK = dict(root='root', body='body', head='head', ra='arm_r', rf='forearm_r', rh='hand_r', la='arm_l', lf='forearm_l', lh='hand_l', rl='leg_r', rs='shin_r', ll='leg_l', ls='shin_l')
 
-def near(frames, reach=1):
+NECKS = {x.lower() for x in re.findall(r'Kind\.(\w+)', re.search(r'NECKS = .*?;', open(f'{HERE}/../src/main/java/com/friendlyhorror/Face.java', encoding='utf-8').read(), re.S)[0])}   # 首を伸ばしてよい怪物
+def near(frames, reach=1, stiff=False):
     """怖がらせる時に頭や体を大きくしない。拡大した分は、敵の方へ突き出す動きに置き換える(敵の鼻先まで届かせるのは Client の Reach)。"""
     out = [(f[0], dict(f[1]), *f[2:]) for f in frames]; big = lambda j, v: max(v) if 'head' in j else min(v)
     for j in ('head', 'm_head', 'body', 'root'):
@@ -19,6 +20,9 @@ def near(frames, reach=1):
             if v is None: continue
             m = max(1, big(j, v)); L = reach * min(9, (m - 1) * 11); a = math.radians(sum(f[1].get(b, (0, 0, 0))[0] for b in ('root', 'body')[:{'root': 0, 'body': 1}.get(j, 2)])); x, y, z = f[1].get(j + '.position', (0, 0, 0))
             f[1][j + '.scale'] = tuple(min(1, c) for c in v) if 'head' in j else tuple(c / m for c in v); f[1][j + '.position'] = (x, y + L * math.sin(a), z - L * math.cos(a))
+            if stiff and j != 'm_head': f[1][j + '.position'] = (x, y, z); f[1]['root.push'] = max(f[1].get('root.push', 0), min(6, L))   # 人の形をした体は、頭や胴だけを飛び出させず、体ごと踏み込む
+    if any('root.push' in f[1] for f in out):
+        for f in out: x, y, z = f[1].get('root.position', (0, 0, 0)); f[1]['root.position'] = (x, y, z - f[1].pop('root.push', 0))
     return out
 
 # 元の大きさにすると手や口が敵の頭上を素通りする技だけ、腰と膝を曲げて届かせる。技=(腰, 膝, 股の高さpx)。値は「当たる瞬間に、変更前と同じだけ敵に近いこと」を満たす最小の曲げを計算で求め、実画面で見て直した
@@ -38,7 +42,7 @@ class Rig:
     def pos(s, v): x, y, z = v; return [round(c * s.k, 3) for c in ((z, y, -x) if s.z else (x, y, z))]
     def add(s, name, L, frames, loop=False, hold=False):
         ch = {}
-        for fr in (frames if name == 'swell_blast' else near(frames, not s.name.startswith('rift_'))):   # 平たい体は常にこちらを向くので、前へ出すとカメラに迫ってしまう。膨らむのが技そのものなのは、爆発前の swell_blast だけ
+        for fr in (frames if name == 'swell_blast' else near(frames, not s.name.startswith('rift_'), not s.name.startswith('rift_') and s.name not in NECKS)):   # 平たい体は常にこちらを向くので、前へ出すとカメラに迫ってしまう。膨らむのが技そのものなのは、爆発前の swell_blast だけ
             t, P = fr[0], fr[1]; ease = fr[2] if len(fr) > 2 else 'easeInOutSine'
             for j, v in P.items():
                 j, kind = (j.split('.') + ['rotation'])[:2]
@@ -74,7 +78,7 @@ class Rig:
             c = ch.setdefault(s.b[j], {}); ks = c.get(kind) or {str(t): {'vector': [0, 0, 0], 'easing': 'easeInOutSine'} for t in (0.0, round(L * .2, 3), round(L * .8, 3), L)}
             c[kind] = {t: k if float(t) in (0, L) else {**k, 'vector': [round(a + b, 3) for a, b in zip(k['vector'], v)]} for t, k in ks.items()}
     def save(s):
-        s.shared(); j = scares().get(s.name); s.add(*j) if j else None; [s.add(*e) for e in extra.EX.get(s.name, lambda: [])() + cruel.CR.get(s.name, lambda: [])()]; life.add_all(s); s.add(*prey.PREY[s.name]()[:3]) if s.name in prey.PREY else None
+        s.shared(); j = scares().get(s.name); s.add(*j) if j else None; [s.add(*e) for e in extra.EX.get(s.name, lambda: [])() + cruel.CR.get(s.name, lambda: [])()]; life.add_all(s); s.add(*prey.PREY[s.name]()[:3]) if s.name in prey.PREY else None; [s.add(*e[:3]) for e in sign.SIGN.get(s.name, lambda: [])()]
         for a, (p, k, hip) in REACH.get(s.name, {}).items(): s.bend(a, p, k, hip)
         if s.name == 'white_enderman': [v['bones'].setdefault('block', {'scale': [0, 0, 0]}) for v in s.an.values()]   # 投げる時以外、ブロックは持たない
         s.dump()
@@ -304,7 +308,7 @@ def ender():
     fr = []
     for i, t in enumerate((.4, .8, 1.2)): q = 1 - 2 * (i % 2); a = 'ra' if q > 0 else 'la'; fr += [S(t - .15, root_scl=(.1, 1.3, .1), **{a: (-130, 50 * q, 0)}), S(t - .1, root_scl=(1, 1, 1)), Q(t, body=(20, -30 * q, 0), **{a: (-60, -40 * q, 0)})]
     r.add('blink_barrage', 1.7, fr)
-    r.add('jaw_scream', 1.7, [S(0.4, body=(20, 0, 0), head=(20, 0, 0)), Q(0.6, body=(-14, 0, 0), head_pos=(0, 6, 0), head=(-16, 0, 0), ra=(-20, 0, 40), la=(-20, 0, -40))] + [S(0.7 + i * .1, head_pos=(1.2 * (-1) ** i, 6, 0), head=(-16, 0, 5 * (-1) ** i)) for i in range(6)])
+    r.add('jaw_scream', 1.7, [S(0.4, body=(20, 0, 0), head=(20, 0, 0)), Q(0.6, body=(-14, 0, 0), head_pos=(0, 5, 0), head=(-16, 0, 0), ra=(-20, 0, 40), la=(-20, 0, -40))] + [S(0.7 + i * .1, head_pos=(1.2 * (-1) ** i, 5, 0), head=(-16, 0, 5 * (-1) ** i)) for i in range(6)])
     r.add('block_hurl', 1.5, [Q(0.3, body=(50, 0, 0), ra=(-40, -10, 0), la=(-40, 10, 0), head=(-30, 0, 0)), S(0.6, body=(-16, 0, 0), ra=(-160, -8, 0), la=(-160, 8, 0), head=(0, 0, 0)), Q(0.75, body=(26, 0, 0), ra=(-60, -8, 0), la=(-60, 8, 0))])
     r.an['block_hurl']['bones']['block'] = {'scale': {'0.0': [0, 0, 0], '0.29': [0, 0, 0], '0.3': [1, 1, 1], '0.95': [1, 1, 1], '0.96': [0, 0, 0]}, 'position': {'0.0': [0, -8, 0], '0.3': [0, -8, 0], '0.6': [0, 30, 4], '0.72': [0, 12, -8], '0.95': [0, -10, -110]}}
     r.add('warp_drop', 1.5, [Q(0.38, ra=(-150, 0, 0), body=(-6, 14, 0), head=(-20, 0, 0)), S(0.6, ra=(-172, 0, 0), la=(-172, 0, 0), head=(-40, 0, 0), body=(-10, 0, 0)), Q(0.9, ra=(-40, 0, 0), la=(-40, 0, 0), body=(36, 0, 0), head=(0, 0, 0))])
@@ -322,7 +326,7 @@ def scares():
      'steve_dweller': ('hungry_maw', 1.7, [S(.35, root_pos=(0, -9, 3), body=(40, 0, 0), head=(-34, 0, 24), rl=(-60, 0, 0), ll=(-60, 0, 0), rs=(88, 0, 0), ls=(88, 0, 0), ra=(20, 0, 14), la=(20, 0, -14)), S(.85, root_pos=(0, -9, 3), body=(40, 0, 0), head=(-34, 0, 28), rl=(-60, 0, 0), ll=(-60, 0, 0), rs=(88, 0, 0), ls=(88, 0, 0)), Q(1.0, root_pos=(0, 2, -9), body=(30, 0, 0), head=(-24, 0, 0), jaw=(70, 0, 0), jaw_scl=(1.2, 1.8, 1.2), head_scl=(1.7, 1.7, 1.7), ra=(-150, 0, 34), la=(-150, 0, -34))] + sh(1.06, 6, root_pos=(0, 2, -9), body=(30, 0, 0), head=(-24, 0, 0), jaw=(70, 0, 0), head_scl=(1.7, 1.7, 1.7), ra=(-150, 0, 34), la=(-150, 0, -34))),
      'green_steve': ('peekaboo', 1.9, [S(.3, root=(0, 180, 0), head=(0, 0, 0)), S(.9, root=(0, 180, 0), head=(0, 60, 20)), S(1.15, root=(0, 180, 0), head=(0, 150, 20)), Q(1.3, root=(0, 360, 0), head=(-8, 0, 0), head_scl=(1.8, 1.8, 1.8), body_scl=(1.3, 1.1, 1.3), root_pos=(0, 0, -6), ra=(-90, 0, 50), la=(-90, 0, -50)), S(1.65, root=(0, 360, 0), head=(-8, 0, 0), head_scl=(1.8, 1.8, 1.8), body_scl=(1.3, 1.1, 1.3), root_pos=(0, 0, -6), ra=(-90, 0, 50), la=(-90, 0, -50)), S(1.89, root=(0, 360, 0)), S(1.9, root=(0, 0, 0))]),
      'giant_alex': ('sky_face', 2.2, [S(.4, head=(40, 0, 0), body=(10, 0, 0)), S(1.05, body=(62, 0, 0), head=(-30, 0, 0), rl=(-34, 0, 0), ll=(-34, 0, 0), rs=(40, 0, 0), ls=(40, 0, 0), root_pos=(0, -4, 4), ra=(-60, 0, 20), la=(-60, 0, -20)), Q(1.3, body=(84, 0, 0), head=(-66, 0, 0), head_scl=(1.5, 1.5, 1.5), rl=(-30, 0, 0), ll=(-30, 0, 0), rs=(50, 0, 0), ls=(50, 0, 0), root_pos=(0, -6, -3), ra=(-84, 0, 40), la=(-84, 0, -40))] + sh(1.36, 7, body=(84, 0, 0), head=(-66, 0, 0), head_scl=(1.5, 1.5, 1.5), rl=(-30, 0, 0), ll=(-30, 0, 0), rs=(50, 0, 0), ls=(50, 0, 0), root_pos=(0, -6, -3), ra=(-84, 0, 40), la=(-84, 0, -40))),
-     'white_enderman': ('unhinged_face', 1.8, [Q(.3, root_scl=(.1, 1.3, .1)), S(.4, root_scl=(1, 1, 1), body=(26, 0, 0), head=(20, 0, 0)), S(.85, body=(28, 0, 0), head=(24, 0, 40)), Q(1.0, body=(30, 0, 0), head=(-20, 0, 0), head_pos=(0, 9, -4), head_scl=(1.5, 1.7, 1.5), ra=(-86, 0, 46), la=(-86, 0, -46))] + sh(1.06, 8, body=(30, 0, 0), head=(-20, 0, 0), head_pos=(0, 9, -4), head_scl=(1.5, 1.7, 1.5), ra=(-86, 0, 46), la=(-86, 0, -46))),
+     'white_enderman': ('unhinged_face', 1.8, [Q(.3, root_scl=(.1, 1.3, .1)), S(.4, root_scl=(1, 1, 1), body=(26, 0, 0), head=(20, 0, 0)), S(.85, body=(28, 0, 0), head=(24, 0, 40)), Q(1.0, body=(30, 0, 0), head=(-20, 0, 0), head_pos=(0, 5, 0), head_scl=(1.5, 1.7, 1.5), ra=(-86, 0, 46), la=(-86, 0, -46))] + sh(1.06, 8, body=(30, 0, 0), head=(-20, 0, 0), head_pos=(0, 5, 0), head_scl=(1.5, 1.7, 1.5), ra=(-86, 0, 46), la=(-86, 0, -46))),
      'cave_dweller': ('lights_out', 2.1, [Q(.3, root_pos=(0, -22, 4), body=(76, 0, 0), head=(-60, 0, 0), ra=(-70, 0, 20), la=(-70, 0, -20)), S(1.1, root_pos=(0, -20, 0), body=(70, 0, 0), head=(-58, 0, 36), ra=(-70, 0, 24), la=(-70, 0, -24)), Q(1.3, root_pos=(0, 2, -8), body=(18, 0, 0), head=(-16, 0, 0), jaw=(62, 0, 0), head_scl=(1.6, 1.6, 1.6), ra=(-120, 0, 40), la=(-120, 0, -40))] + sh(1.36, 8, root_pos=(0, 2, -8), body=(18, 0, 0), head=(-16, 0, 0), jaw=(62, 0, 0), head_scl=(1.6, 1.6, 1.6), ra=(-120, 0, 40), la=(-120, 0, -40))),
      'goatman': ('turn_around', 2.1, [Q(.3, root=(0, 180, 0), body=(16, 0, 0), head=(20, 0, 0)), S(.7, root=(0, 180, 0), body=(16, 0, 0), head=(20, 0, 14)), S(1.15, root=(0, 180, 0), body=(4, 0, 0), head=(0, 150, 0)), Q(1.3, root=(0, 0, 0), body=(24, 0, 0), head=(-20, 0, 0), jaw=(46, 0, 0), head_scl=(1.6, 1.6, 1.6), root_pos=(0, 0, -6), ra=(-110, 0, 40), la=(-110, 0, -40))] + sh(1.36, 8, body=(24, 0, 0), head=(-20, 0, 0), jaw=(46, 0, 0), head_scl=(1.6, 1.6, 1.6), root_pos=(0, 0, -6), ra=(-110, 0, 40), la=(-110, 0, -40))),
      'fog_man': ('out_of_the_fog', 2.1, [Q(.3, root_scl=(.3, 1, .3), body=(0, 0, 0)), S(1.05, root_scl=(1, 1, 1), body=(46, 0, 0), head=(-20, 0, 30), ra=(-10, 0, 6), la=(-10, 0, -6)), Q(1.3, body=(58, 0, 0), head=(-40, 0, 0), jaw=(56, 0, 0), head_scl=(1.7, 1.8, 1.7), ra=(-96, 0, 50), la=(-96, 0, -50))] + sh(1.36, 8, body=(58, 0, 0), head=(-40, 0, 0), jaw=(56, 0, 0), head_scl=(1.7, 1.8, 1.7), ra=(-96, 0, 50), la=(-96, 0, -50))),
@@ -400,7 +404,7 @@ def flat(r, H, n, tall):
      'long_arm': (1.3, [F(.3, dict(ra=(0, 0, 30), ra_scl=(1, .7, 1)), T(-10)), G(.6, dict(ra=(0, 0, 84), ra_scl=(1.1, 2.0, 1), rf=(0, 0, 0)), T(8), Z(1.1), H_(-10)), F(.75, dict(ra=(0, 0, 70), ra_scl=(1, 1, 1)), T(-6)), G(.9, dict(ra=(0, 0, -20), ra_scl=(1, 1, 1)), Z(1.25), T(6))]),
      'giant_bite': (1.8, [F(.5, Z(1.1, .8), H_(18, 1.2)), F(.75, Z(1.7, 2.0), P(0, -H * .3), H_(0, 1.3, 1.5)), G(.9, Z(2.0, 1.2), P(0, -H * .25), H_(0, 1.4, .9)), F(1.0, Z(1.9, 1.6), P(0, -H * .3), H_(0, 1.4, 1.3)), G(1.1, Z(2.0, 1.2), P(0, -H * .25), H_(0, 1.4, .9)), F(1.4, Z(1.3), P(0, 0))]),
     }
-    return {**ATT, **extra.flat_more(H, A, Z, T, H_, P, leg, F, G, alt, pop), **life.flat(r, H, n, A, Z, T, H_, P, F, G, alt), **prey.flat(A, Z, T, H_, P, F, G)}
+    return {**ATT, **extra.flat_more(H, A, Z, T, H_, P, leg, F, G, alt, pop), **life.flat(r, H, n, A, Z, T, H_, P, F, G, alt), **prey.flat(A, Z, T, H_, P, F, G), **sign.flat(H, A, Z, T, H_, P, leg, F, G)}
 def rifts():
     """追加種の一覧は Kind.java が正。そこに書かれた技だけを作る。"""
     src = open(f'{HERE}/../src/main/java/com/friendlyhorror/Kind.java', encoding='utf-8').read()

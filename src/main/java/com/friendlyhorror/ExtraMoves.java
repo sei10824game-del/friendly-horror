@@ -19,7 +19,7 @@ final class ExtraMoves {
     private ExtraMoves() {}
     static int[] at(int... t) { return t; }
     static Attack a(String id, int len, int[] hits, double min, double max, int cd, int weight, Attack.Act act) { return new Attack(id, len, hits, min, max, cd, weight, s -> true, act); }
-    private static final Attack.Act NONE = (s, t, i) -> {};
+    static final Attack.Act NONE = (s, t, i) -> {};
     /** 自分の足で近づいてつかむ。それ以外の from は、相手のどの角度に現れるか(0=正面, 180=背後)。 */
     static final int WALK = -1;
     /** 拘束技の名前。「本当に捕まえ、最後に必ず放す」ことを GameTest で全部確かめる。 */
@@ -29,7 +29,7 @@ final class ExtraMoves {
      * 拘束型ジャンプスケアの型。1打目でつかみ、途中は締め上げ、最後に顔を突き付けて放す。
      * fwd/up=捕まえておく位置, floor=押し倒す, dmg/last=途中と最後の傷, more=技ごとの味付け。
      */
-    private static Attack bind(String id, int len, int[] hits, int from, double fwd, double up, boolean floor, double dmg, double last, ParticleOptions p, SoundEvent snd, float pitch, Attack.Act more) {
+    static Attack bind(String id, int len, int[] hits, int from, double fwd, double up, boolean floor, double dmg, double last, ParticleOptions p, SoundEvent snd, float pitch, Attack.Act more) {
         BINDS.add(id);
         return a(id, len, hits, 0, from == WALK ? 3.2 : 13, 190, 3, (s, t, i) -> {
             if (i == 0) {
@@ -41,14 +41,14 @@ final class ExtraMoves {
         });
     }
     /** 突然目の前に現れて脅かす、拘束しない型。 */
-    private static Attack pop(String id, int len, int[] hits, double dmg, ParticleOptions p, SoundEvent snd, float pitch, Attack.Act more) {
+    static Attack pop(String id, int len, int[] hits, double dmg, ParticleOptions p, SoundEvent snd, float pitch, Attack.Act more) {
         return a(id, len, hits, 0, 15, 230, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, hits[hits.length - 1], 0); sfx(s, snd, pitch); } else if (i == hits.length - 1) scare(s, t, dmg, p); more.run(s, t, i); });
     }
 
     /** 自分の居ない場所から音を立てる。 */
-    private static void from(HorrorAlly s, Vec3 p, SoundEvent e, float pitch) { s.level().playSound(null, p.x, p.y, p.z, e, net.minecraft.sounds.SoundSource.NEUTRAL, 1.2f, pitch); }
+    static void from(HorrorAlly s, Vec3 p, SoundEvent e, float pitch) { s.level().playSound(null, p.x, p.y, p.z, e, net.minecraft.sounds.SoundSource.NEUTRAL, 1.2f, pitch); }
     /** 巨大な手足が落ちた場所を揺らす。 */
-    private static void quake(HorrorAlly s, Vec3 p, double r, double dmg, double kb) {
+    static void quake(HorrorAlly s, Vec3 p, double r, double dmg, double kb) {
         ring(s, p, r, dmg, kb); fx(s, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s.getBlockStateOn()), p, 60, r * .5); fx(s, ParticleTypes.CLOUD, p, 14, r * .4); sfx(s, SoundEvents.GENERIC_EXPLODE, .5f);
     }
 
@@ -557,5 +557,5 @@ final class ExtraMoves {
             default -> List.of();
         };
     }
-    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id), CounterMoves.of(id), PreyMoves.of(id)).flatMap(List::stream).toList(); }
+    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id), CounterMoves.of(id), PreyMoves.of(id), SignMoves.of(id)).flatMap(List::stream).toList(); }
 }

@@ -5,10 +5,12 @@ JAVA = open(f'{HERE}/../src/main/java/com/friendlyhorror/ExtraMoves.java', encod
 CRUEL = open(f'{HERE}/../src/main/java/com/friendlyhorror/CruelMoves.java', encoding='utf-8').read()
 COUNTER = open(f'{HERE}/../src/main/java/com/friendlyhorror/CounterMoves.java', encoding='utf-8').read()
 PREY = open(f'{HERE}/../src/main/java/com/friendlyhorror/PreyMoves.java', encoding='utf-8').read()
+SIGN = open(f'{HERE}/../src/main/java/com/friendlyhorror/SignMoves.java', encoding='utf-8').read()
 # 技の長さと打撃時刻は Java が正。ここへ書き写さず読み取る
-HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel|riposte|prey)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL + COUNTER + PREY)}
+HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel|riposte|prey|own)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL + COUNTER + PREY + SIGN)}
 MORE = {}
 for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA + CRUEL + COUNTER + PREY): MORE.setdefault(m[1], []).extend(x.strip().lower() for x in m[2].split(','))
+for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(own\("(\w+)"', SIGN): MORE.setdefault(m[1], []).append(m[2])
 K = lambda k: k.replace('_pos', '.position').replace('_scl', '.scale')
 Z0 = lambda k: None if k[0] == '@' else (1, 1, 1) if k.endswith('_scl') else (0, 0, 0)   # '@…' は deep.py が角度を計算する目標点
 
@@ -69,8 +71,8 @@ EX = {
     bind('under_heel', dict(rl=(-76, 0, 0), rs=(60, 0, 0), body=(-10, 0, 0), ra=(20, 0, 20), la=(-40, 0, -20)), dict(rl=(-30, 0, 0), rs=(20, 0, 0), body=(20, 0, 0), head=(16, 0, 0), ra=(10, 0, 20), la=(10, 0, -20)), [dict(rl=(-30, 24, 0), body=(28, 16, 0), root_pos=(0, -1, -1)), dict(rl=(-30, -24, 0), body=(28, -16, 0), root_pos=(0, -1, -1))], P(CROUCH, body=(62, 0, 0), head=(-58, 0, 0), head_scl=(1.5, 1.5, 1.5), ra=(-60, 0, 30), la=(-60, 0, -30)), dict(body=(40, 0, 0), head=(20, 0, 28))),
     seq('finger_flick', (10, dict(body=(46, 0, 0), ra=(-60, -10, 0), rf=(-60, 0, 0), head=(-20, 0, 0), rl=(-30, 0, 0), rs=(40, 0, 0))), (15, dict(body=(50, 0, 0), ra=(-56, -10, 0), rf=(-74, 0, 0), head=(-20, 0, 20), rl=(-30, 0, 0), rs=(40, 0, 0))), (18, dict(body=(48, -10, 0), ra=(-66, -10, 0), rf=(10, 0, 0), head=(-24, 0, 0), rl=(-30, 0, 0), rs=(40, 0, 0)), 1), (26, dict(body=(44, -10, 0), ra=(-70, -10, 0), rf=(0, 0, 0), head=(-28, 0, -20), rl=(-30, 0, 0), rs=(40, 0, 0))))],
  'white_enderman': lambda: [
-    bind('stare_lock', dict(ra=(-60, 0, 80), la=(-60, 0, -80), head=(10, 0, 0)), P(HANDS, head=(8, 0, 0)), [dict(head=(8, 0, 36), jaw_pos=(0, -3, 0), body=(12, 0, 0)), dict(head=(8, 0, -36), jaw_pos=(0, -4, 0), body=(16, 0, 0))], P(FACE(1.8, 26, -8), jaw_pos=(0, -12, -8), jaw_scl=(1.8, 1.8, 1.8)), dict(head=(20, 0, 0))),
-    bind('limb_fold', dict(ra=(-90, 0, 90), la=(-90, 0, -90), rf=(-90, 0, 0), lf=(-90, 0, 0)), P(HUG, rf=(-20, 0, -80), lf=(-20, 0, 80)), [dict(ra=(-60, -50, 0), la=(-100, 20, 0), body=(26, 20, 20)), dict(ra=(-100, -20, 0), la=(-60, 50, 0), body=(26, -20, -20))], P(FACE(1.6, 10, -4), jaw_pos=(0, -9, -3), jaw_scl=(1.6, 1.6, 1.6)), dict(root_scl=(1.2, .7, 1.2))),
+    bind('stare_lock', dict(ra=(-60, 0, 80), la=(-60, 0, -80), head=(10, 0, 0)), P(HANDS, head=(8, 0, 0)), [dict(head=(8, 0, 36), jaw_pos=(0, -3, 0), body=(12, 0, 0)), dict(head=(8, 0, -36), jaw_pos=(0, -4, 0), body=(16, 0, 0))], P(FACE(1.8, 26, -8), jaw_pos=(0, -5, 0)), dict(head=(20, 0, 0))),
+    bind('limb_fold', dict(ra=(-90, 0, 90), la=(-90, 0, -90), rf=(-90, 0, 0), lf=(-90, 0, 0)), P(HUG, rf=(-20, 0, -80), lf=(-20, 0, 80)), [dict(ra=(-60, -50, 0), la=(-100, 20, 0), body=(26, 20, 20)), dict(ra=(-100, -20, 0), la=(-60, 50, 0), body=(26, -20, -20))], P(FACE(1.6, 10, -4), jaw_pos=(0, -5, 0)), dict(root_scl=(1.2, .7, 1.2))),
     combo('scatter', *[(dict(ra=(-70, -50, 0), la=(-70, 50, 0), rf=(-60, 0, 0), lf=(-60, 0, 0), body=(24, 0, 0), root_scl=(.8, 1.1, .8)), dict(ra=(-60, 0, 100), la=(-60, 0, -100), body=(-14, 40 * q, 0), head=(-20, 0, 20 * q), jaw_pos=(0, -4, 0), root_scl=(1.2, .95, 1.2))) for q in (1, -1, 1)])],
  'cave_dweller': lambda: [
     bind('ceiling_snatch', dict(root_pos=(0, 6, 0), ra=(-170, 0, 20), la=(-170, 0, -20), body=(-10, 0, 0)), P(LIFT, ra=(-168, -10, 0), la=(-168, 10, 0), body=(-14, 0, 0), head=(-40, 0, 0)), [dict(jaw=(40, 0, 0), head=(-54, 0, 20), rf=(-40, 0, 0), lf=(-40, 0, 0)), dict(jaw=(40, 0, 0), head=(-54, 0, -20), rf=(-40, 0, 0), lf=(-40, 0, 0))], P(FACE(1.6, 34, -4), jaw=(56, 0, 0), ra=(-20, 0, 40), la=(-20, 0, -40)), dict(jaw=(50, 0, 0))),

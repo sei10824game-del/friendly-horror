@@ -14,6 +14,8 @@ for blk in re.split(r'\n    (?=[A-Z_0-9]+\(")', kind.split('public final String 
         gore = re.findall(r'cruel\("(\w+)"', re.search(r'case "%s" -> (.*?)\n            case' % kid, extra.CRUEL, re.S)[1]); own += gore
         back = re.findall(r'riposte\("(\w+)"', re.search(r'case "%s" -> (.*?)\n            case' % kid, extra.COUNTER, re.S)[1]); own += back
         hunt = re.findall(r'prey\("(\w+)"', re.search(r'case "%s" -> (.*?)\n            case' % kid, extra.PREY, re.S)[1]); own += hunt
+        mark = re.findall(r'\b(?:own|a|bind)\("(\w+)", \d+, at', re.search(r'case "%s" -> (.*?)\n            (?:case|//)' % kid, extra.SIGN, re.S)[1]); own += mark
+        if not mark: no('持ち味の技が無い', kid)
         if not hunt: no('怯えた敵への技が無い', kid)
         if not back: no('反撃技が無い', kid)
         if not gore: no('残酷な技が無い', kid)

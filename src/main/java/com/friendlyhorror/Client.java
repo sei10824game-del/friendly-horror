@@ -146,7 +146,7 @@ public final class Client {
         private record Skull(String bone, Vector3f c, float r, float[] uv) {}
         private Skull skull; private boolean sought;
         /** 敵の顔から見た行き先。at=頭の中心, eye=敵の目, up/side=首の通り道のふくらみ。いずれも自分の足元が原点。 */
-        private record Reach(Face face, float w, float roll, float jaw, Vector3f at, Vector3f eye, Vector3f bend) {}
+        private record Reach(Face face, float w, float rise, float roll, float jaw, Vector3f at, Vector3f eye, Vector3f bend) {}
         private Skull skull() {
             if (sought) return skull; sought = true;
             for (String n : new String[]{"j_head", "h_head", "Head", "head", "face"}) { GeoBone b = getGeoModel().getBone(n).orElse(null); if (b == null) continue;
@@ -165,21 +165,44 @@ public final class Client {
         private static double size(GeoCube c) { return (c.size().x + .1) * (c.size().y + .1) * (c.size().z + .1); }
         /** 頭だけを伸ばせない体は、体ごと迫る。 */
         private boolean headless() { return flat() || skull() == null; }
+        /** 人の形をした体は、首を伸ばさない。腰を折って顔の高さを合わせ、体ごと詰め寄る。 */
+        private boolean stiff() { return !headless() && !Face.NECKS.contains(kind); }
+        private String waist;
+        private boolean waist(GeoBone b) {
+            if (waist == null) { waist = ""; for (GeoBone p = getGeoModel().getBone(skull.bone).orElseThrow().getParent(); p != null; p = p.getParent()) { String n = p.getName(); if (n.equals("j_chest") || n.equals("j_body") ? !waist.startsWith("j_") : waist.isEmpty() && java.util.Set.of("upperbody", "torso", "body", "bone").contains(n)) waist = n; } }
+            return b.getName().equals(waist);
+        }
+        /** 顔が敵の目の高さへ来る、腰の角度。前のコマの頭と腰の位置から、その時に折っていた分を引いて求める。 */
+        private static float lean(HorrorAlly a, Reach k) {
+            if (k == null || k.face == Face.ABOVE || a.headAt == null || a.waistAt == null) return 0;
+            Vector3f u = a.headAt.sub(a.waistAt, new Vector3f()); Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot); double ahead = u.x * f.x + u.z * f.z, was = Math.IEEEremainder(Math.atan2(ahead, u.y) - a.bow, 2 * Math.PI), len = Math.hypot(ahead, u.y);
+            double want = Math.acos(Mth.clamp((k.at.y - k.rise - a.waistAt.y) / len, -.7, 1)); return (float) (Mth.clamp(want - was, Math.min(0, -was), Math.max(0, 2.2 - was)) * Mth.clamp(k.w, 0, 1));
+        }
+        /** 上から逆さまに落ちてくる時の、頭を中心にした体の回転。 */
+        private Quaternionf tumble(HorrorAlly a, Reach k) {
+            if (k == null || k.face != Face.ABOVE || a.headAt == null || !stiff()) return null;
+            Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot); return new Quaternionf().rotationAxis(Mth.PI * Mth.clamp(k.w, 0, 1), (float) f.x, 0, (float) f.z);
+        }
         private Reach reach(HorrorAlly a, float pt) {
             Face f = ghost > 0 ? null : a.face(); float x = a.tickCount - a.faceAt + pt; if (f == null || x > Face.TICKS + 2 || !(a.faced() instanceof LivingEntity t)) return null;
             float[] m = f.at(x); Vec3 o = a.getPosition(pt), e = t.getEyePosition(pt).subtract(o); if (e.lengthSqr() > 36) return null;
             Vec3 back = new Vec3(-e.x, 0, -e.z); back = back.lengthSqr() < .04 ? Vec3.directionFromRotation(0, a.yBodyRot).scale(-1) : back.normalize(); Vec3 side = new Vec3(-back.z, 0, back.x);
             float gap = t.getBbWidth() * .42f + .1f + (skull() == null ? .25f : skull.r * look.scale); Vec3 at = e.add(back.scale(gap)).add(side.scale(m[1])).add(0, m[2], 0);
             Vec3 bend = f == Face.ABOVE ? new Vec3(0, 1.1, 0) : f == Face.BELOW ? new Vec3(0, -1.3, 0) : f == Face.SIDE || f == Face.FEINT ? side.scale(Math.signum(m[1] == 0 ? 1 : m[1]) * .7) : new Vec3(0, .3, 0);
-            return new Reach(f, m[0], m[3], m[4], at.toVector3f(), e.toVector3f(), bend.toVector3f());
+            return new Reach(f, m[0], m[2], m[3], m[4], at.toVector3f(), e.toVector3f(), bend.toVector3f());
         }
         /** 体ごと運ぶ分。高さの違いは首で補う。 */
         private Vector3f carried(HorrorAlly a, float pt, boolean whole) {
             Reach k = reach(a, pt); if (k == null || !(whole || k.face.body)) return new Vector3f();
-            Vector3f d = k.at.sub(a.headAt == null ? new Vector3f(0, kind.tall * .88f, 0) : a.headAt, new Vector3f()).mul(k.w); d.y = flat() ? d.y : whole ? Mth.clamp(d.y, -.4f, .4f) : 0; return d; // 平たい体は、地面に沈んででも顔を目の高さへ
+            Vector3f d = k.at.sub(a.headAt == null ? new Vector3f(0, kind.tall * .88f, 0) : a.headAt, new Vector3f()).mul(k.w); float up = k.rise * k.w; d.y = flat() || k.face == Face.ABOVE && stiff() ? d.y : whole ? Mth.clamp(d.y - up, -.4f, stiff() ? 1 : .4f) + up : 0; return d; // 平たい体は、地面に沈んででも顔を目の高さへ
         }
         @Override public void renderRecursively(PoseStack ps, HorrorAlly a, GeoBone b, RenderType type, MultiBufferSource src, VertexConsumer v, boolean re, float pt, int light, int overlay, float r, float g, float bl, float al) {
             Reach k = reach(a, pt); boolean head = skull() != null && b.getName().equals(skull.bone), jaw = k != null && b.getName().endsWith("jaw");
+            if (ghost == 0 && stiff() && waist(b)) {
+                if (!re) { float q = lean(a, k); a.bow = q; Vector3f o = carried(a, pt, true); a.waistAt = RenderUtils.invertAndMultiplyMatrices(new Matrix4f(ps.last().pose()), new Matrix4f(entityRenderTranslations)).transformPosition(new Vector3f((b.getPivotX() - b.getPosX()) / 16, (b.getPivotY() + b.getPosY()) / 16, (b.getPivotZ() + b.getPosZ()) / 16)).sub(o); }
+                float x = b.getRotX(), z = b.getRotZ(); if (SIDEWAYS.contains(kind)) b.setRotZ(z - a.bow); else b.setRotX(x - a.bow);
+                super.renderRecursively(ps, a, b, type, src, v, re, pt, light, overlay, r, g, bl, al); b.setRotX(x); b.setRotZ(z); b.resetStateChanges(); return;
+            }
             if (!head && !jaw) { super.renderRecursively(ps, a, b, type, src, v, re, pt, light, overlay, r, g, bl, al); return; }
             float px = b.getPosX(), py = b.getPosY(), pz = b.getPosZ(), rx = b.getRotX(), ry = b.getRotY(), rz = b.getRotZ();
             if (jaw) { if (SIDEWAYS.contains(kind)) b.setRotZ(rz - k.jaw * Mth.DEG_TO_RAD); else b.setRotX(rx - k.jaw * Mth.DEG_TO_RAD); }
@@ -187,14 +210,14 @@ public final class Client {
                 Matrix4f m = RenderUtils.invertAndMultiplyMatrices(new Matrix4f(ps.last().pose()), new Matrix4f(entityRenderTranslations)); // 骨の親の座標 → 足元が原点の座標
                 Vector3f pivot = new Vector3f(b.getPivotX() / 16, b.getPivotY() / 16, b.getPivotZ() / 16), arm = skull.c.sub(pivot, new Vector3f()), base = pivot.add(-px / 16, py / 16, pz / 16, new Vector3f());
                 Quaternionf turn = new Quaternionf().rotationZYX(rz, ry, rx), up = m.getNormalizedRotation(new Quaternionf());
-                Vector3f now = m.transformPosition(base.add(turn.transform(arm, new Vector3f()), new Vector3f())), off = carried(a, pt, headless()); if (!re && ghost == 0) a.headAt = now.sub(off, new Vector3f());
-                if (k != null && !headless()) {
+                Vector3f now = m.transformPosition(base.add(turn.transform(arm, new Vector3f()), new Vector3f())), off = carried(a, pt, headless() || stiff()); if (!re && ghost == 0) { Vector3f h = now.sub(off, new Vector3f()); Quaternionf q = tumble(a, k); if (q != null) q.conjugate().transform(h.sub(a.headAt)).add(a.headAt); a.headAt = h; } // 回す前の位置を覚える
+                if (k != null && !headless()) { boolean stiff = stiff();
                     Vector3f look = k.eye.sub(k.at, new Vector3f()).normalize(), face = SIDEWAYS.contains(kind) ? new Vector3f(1, 0, 0) : new Vector3f(0, 0, -1);
-                    Quaternionf w = up.mul(turn, new Quaternionf()), want = new Quaternionf().rotationTo(w.transform(face), look).mul(w).premul(new Quaternionf().rotationAxis(k.roll * Mth.DEG_TO_RAD, look));
+                    Quaternionf w = up.mul(turn, new Quaternionf()), want = new Quaternionf().rotationTo(w.transform(face), look).mul(w).premul(new Quaternionf().rotationAxis(stiff && k.face == Face.ABOVE ? 0 : k.roll * Mth.DEG_TO_RAD, look));
                     Quaternionf to = turn.slerp(up.invert(new Quaternionf()).mul(want), Mth.clamp(k.w, 0, 1), new Quaternionf());
-                    Vector3f goal = m.invert(new Matrix4f()).transformPosition(new Vector3f(k.at)).sub(to.transform(arm, new Vector3f())).sub(base).mul(k.w), e = to.getEulerAnglesZYX(new Vector3f());
+                    Vector3f goal = stiff ? new Vector3f() : m.invert(new Matrix4f()).transformPosition(new Vector3f(k.at)).sub(to.transform(arm, new Vector3f())).sub(base).mul(k.w), e = to.getEulerAnglesZYX(new Vector3f());
                     b.setPosX(px - goal.x * 16); b.setPosY(py + goal.y * 16); b.setPosZ(pz + goal.z * 16); b.setRotX(e.x); b.setRotY(e.y); b.setRotZ(e.z);
-                    if (!re && k.w > 0) neck(m.transformPosition(new Vector3f(base)), m.transformPosition(base.add(goal, new Vector3f()).add(to.transform(arm, new Vector3f()))), k, v, light, overlay, r, g, bl, al);
+                    if (!re && !stiff && k.w > 0) neck(m.transformPosition(new Vector3f(base)), m.transformPosition(base.add(goal, new Vector3f()).add(to.transform(arm, new Vector3f()))), k, v, light, overlay, r, g, bl, al);
                 }
             }
             super.renderRecursively(ps, a, b, type, src, v, re, pt, light, overlay, r, g, bl, al);
@@ -216,7 +239,8 @@ public final class Client {
         }
         /** 平たい板で出来た元MODの怪物は、元MODと同じく常に見る人の方を向かせる。 */
         @Override protected void applyRotations(HorrorAlly a, PoseStack ps, float age, float yaw, float pt) {
-            boolean flat = flat(); Vector3f u = carried(a, pt, headless()); ps.translate(u.x, u.y, u.z);
+            boolean flat = flat(), stiff = stiff(); Vector3f u = carried(a, pt, headless() || stiff); float z = look.scale; ps.translate(u.x / z, u.y / z, u.z / z); // ここでは種ごとの拡大が済んでいる
+            Quaternionf q = tumble(a, reach(a, pt)); if (q != null) ps.rotateAround(q, a.headAt.x / z, a.headAt.y / z, a.headAt.z / z);
             super.applyRotations(a, ps, age, ghost > 0 && !flat ? turn : flat ? Minecraft.getInstance().gameRenderer.getMainCamera().getYRot() + 180 + (kind.rift != null && kind.rift.side() ? 90 : 0) : yaw, pt);
             if (flat && !(kind.rift != null && kind.rift.side())) ps.scale(-1, 1, 1); // 元MODの描画は左右が逆
         }

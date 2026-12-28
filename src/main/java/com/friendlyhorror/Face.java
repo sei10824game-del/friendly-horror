@@ -9,27 +9,32 @@ import net.minecraft.util.Mth;
 enum Face {
     /** 首だけが伸びる */ STRETCH(false), /** 噛みついて、すぐ引っ込む */ SNAP(false), /** 一度身を引いてから突進 */ RUSH(true), /** 横から滑り込む */ SIDE(false),
     /** 上から逆さに下りる */ ABOVE(false), /** 足元から生えてくる */ BELOW(false), /** 音もなく目の前に居て、動かない */ STILL(true), /** 激しく震える */ SHAKE(true),
-    /** 口を高速で開け閉めする */ CHOMP(true), /** 途中で止まって引き返し、油断させて反対側から */ FEINT(false), /** 振り向くと居る。ゆっくり首をかしげる */ TURN(true), /** 相手の方が引き寄せられる */ PULL(true);
+    /** 口を高速で開け閉めする */ CHOMP(true), /** 途中で止まって引き返し、油断させて反対側から */ FEINT(false), /** 振り向くと居る。ゆっくり首をかしげる */ TURN(true), /** 相手の方が引き寄せられる */ PULL(true), /** 高い所から腰を折り、ゆっくりのぞき込む */ BOW(true);
 
     static final int TICKS = 18;
     /** 体ごと迫るか、首だけが届くか。 */
     final boolean body;
     Face(boolean body) { this.body = body; }
 
+    /** 首や体が元から長い、人の形をしていない怪物。首を伸ばすのはこの者たちだけで、ほかは体ごと迫る。tools/anims.py もここを読む。 */
+    static final java.util.Set<Kind> NECKS = java.util.EnumSet.of(Kind.PARALLEL_STALKER, Kind.KUNEKUNE, Kind.KNELL, Kind.HAULER, Kind.TANGLE, Kind.HOUND, Kind.CLUMP, Kind.PEEKER, Kind.SCP_939,
+        Kind.OMINEYE, Kind.VOID_STALKER, Kind.SOUL_WEAVER, Kind.MASKED_HUNTER, Kind.FALSE_HYDRA, Kind.DEATH_MAW, Kind.HOLLOWED, Kind.FORSAKEN);
+
     private static final Map<String, Face> OF = new HashMap<>();
     private static void put(Face f, String ids) { for (String s : ids.split(" ")) OF.put(s, f); }
     static {
-        put(STRETCH, "head_vice unhinged_face even_like_this under_heel spine_bend hat_cover knot horn_cradle finger_cage darkness_near wide_grin whose_face keening big_smile hung_by_the_neck look_down_the_neck red_face_in_the_dark worth_mounting");
+        put(STRETCH, "head_vice unhinged_face even_like_this spine_bend hat_cover knot horn_cradle finger_cage darkness_near wide_grin whose_face keening big_smile hung_by_the_neck look_down_the_neck red_face_in_the_dark worth_mounting");
         put(SNAP, "pin_down face_to_face headlock limb_fold hoof_pin hinge_crush carried_off wall_slam under_the_bulk barrel_in_the_mouth chewed_slowly bough_noose the_other_head");
         put(RUSH, "lights_out out_of_the_fog eat_the_light coat_wrap king_of_the_pit cold_den veil_wrap twitch_step teeth_rush run_if_you_like constrict one_eye_open two_white_eyes not_a_tree lantern_goes_out");
         put(SIDE, "back_hug peekaboo window_visit cheek_to_cheek our_secret chorus_hug who_is_it peephole behind_the_corner join_the_fun ear_to_your_heart eyes_in_the_bark coil_and_two_faces");
-        put(ABOVE, "ceiling sky_face ceiling_snatch up_to_the_brim under_the_rim old_smile death_notice up_your_spine sky_goes_dark under_the_mask boot_on_the_chest pinned_at_midnight bends_down_to_you");
+        put(BOW, "sky_face up_to_the_brim boot_on_the_chest over_the_brim");
+        put(ABOVE, "ceiling ceiling_snatch under_the_rim old_smile death_notice up_your_spine sky_goes_dark under_the_mask pinned_at_midnight bends_down_to_you");
         put(BELOW, "floor_grab stone_burial dig_under floor_of_glass hands_of_the_pit pocket_dimension from_the_ledge hand_forest smile_on_the_floor hole_too_small not_solid_ground stay_with_me");
         put(STILL, "white_out wrong_smile quiet_hands fist_prison stare_lock hollow_hug smile_hold measure_the_smile eye_level do_not_blink no_face_left operation gaze only_watching stare_down porthole snap_stare held_to_the_eye lifted_by_the_vines fingers_over_mouth");
         put(SHAKE, "throat crash_screen you_understood shrine_bind crush_hug horn_lock tight_hug bell_cage rib_cage four_times_wide you_saw_my_face three_red_eyes look_at_my_face on_every_channel no_eyes_needed closing_ribs made_into_a_tree");
         put(CHOMP, "swallow hungry_maw mud_pin fold_inside inside_the_booth smother teeth_at_center giant_bite lifted_to_the_mouth belly_teeth tug_between_heads");
         put(FEINT, "countdown overlap rollback same_shape curtain_call party_hug who_is_missing dragged_to_the_cabin");
-        put(TURN, "you_are_next turn_around forced_waltz say_it_again try_it_on circling someone_you_know behind_the_sign hung_on_the_claw sing_you_empty");
+        put(TURN, "under_heel you_are_next turn_around forced_waltz say_it_again try_it_on circling someone_you_know behind_the_sign hung_on_the_claw sing_you_empty");
         put(PULL, "wire_choke fog_noose leg_snatch clapper_noose tail_impale pulled_inside drag_by_ankle slow_crush shoe_sized into_the_gateway woven_in dragged_under");
     }
     static boolean has(String attack) { return OF.containsKey(attack); }
@@ -56,6 +61,7 @@ enum Face {
             case CHOMP -> new float[]{go * out, 0, .05f * Mth.sin(x * 3.8f), 0, 50 * Math.abs(Mth.sin(x * 1.9f))};
             case FEINT -> new float[]{x < 6.5f ? .5f * in(x, 0, 1.5f) * (1 - .9f * in(x, 3.5f, 5.5f)) : (.05f + .95f * in(x, 6.5f, 7.8f)) * (1 - in(x, 14, 18)), x < 6.5f ? .8f : -.8f * (1 - in(x, 7, 8.5f)), 0, x < 6.5f ? 0 : 12 * Mth.sin(x * 3), x < 6.5f ? 0 : 36};
             case TURN -> new float[]{go * out, 0, 0, 55 * in(x, 3, 11), 0};
+            case BOW -> new float[]{go * out, 0, .9f * (1 - in(x, 1, 7)), 14 * in(x, 7, 10), 16};
             case PULL -> new float[]{in(x, 0, 4) * out, 0, 0, 8 * Mth.sin(x * 2), 40 * in(x, 2, 5)};
         };
     }

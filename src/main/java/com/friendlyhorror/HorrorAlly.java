@@ -520,7 +520,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     LivingEntity prey() { int i = entityData.get(PREY); return i != 0 && level().getEntity(Math.abs(i) - 1) instanceof LivingEntity e ? e : null; }
     boolean holding() { return entityData.get(PREY) > 0; }
     // --- ジャンプスケアの顔。faceAt と headAt は描画側だけが使う ---
-    int hauntAt; int faceAt; org.joml.Vector3f headAt; private int faceLeft; private final java.util.Map<Runnable, Integer> later = new java.util.LinkedHashMap<>();
+    int hauntAt; int faceAt; float bow; org.joml.Vector3f headAt, waistAt; private int faceLeft; private final java.util.Map<Runnable, Integer> later = new java.util.LinkedHashMap<>();
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (FACE.equals(k)) faceAt = tickCount; if (HAUNT.equals(k)) hauntAt = tickCount; if (ACT.equals(k)) actAt = tickCount;
         if (GORE.equals(k) && level().isClientSide && entityData.get(GORE) >= 0 && level().getEntity(entityData.get(GORE) >> 6) instanceof LivingEntity t) Gore.record(this, t, Gore.values()[entityData.get(GORE) & 31]);
     }
