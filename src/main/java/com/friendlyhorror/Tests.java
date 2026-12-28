@@ -1,5 +1,8 @@
 package com.friendlyhorror;
 
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -27,6 +30,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class Tests {
     private static final String ARENA = "arena";
+    /** FH_QUICK=1 なら、種類や技ごとの大量の試験を省く。直している途中の確認用。 */
+    private static final boolean QUICK = System.getenv("FH_QUICK") != null;
 
     private static HorrorAlly ally(GameTestHelper h, Kind k, double x, double z) { return h.spawn(FriendlyHorror.TYPES.get(k).get(), new Vec3(x, 2, z)); }
     /** 棒立ちで丈夫な敵。 */
@@ -73,6 +78,7 @@ public class Tests {
 
     @GameTestGenerator
     public static List<TestFunction> attacks() {
+        if (QUICK) return List.of();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Tests::waitForChunks);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Tests::noCaveIn);
         List<TestFunction> out = new ArrayList<>();
@@ -132,6 +138,7 @@ public class Tests {
     /** 全種類が、敵に気付かれずに少しずつ近寄り、最後は近くから襲う。 */
     @GameTestGenerator
     public static List<TestFunction> stalks() {
+        if (QUICK) return List.of();
         List<TestFunction> out = new ArrayList<>();
         for (Kind k : Kind.all()) out.add(new TestFunction("stalk_" + k.id, "stalk." + k.id, FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 1200, 20, true, h -> stalk(h, k)));
         return out;
@@ -222,6 +229,7 @@ public class Tests {
     /** 全種類が、人の手を借りずに自分で敵を見つけて倒す。 */
     @GameTestGenerator
     public static List<TestFunction> fights() {
+        if (QUICK) return List.of();
         List<TestFunction> out = new ArrayList<>();
         for (Kind k : Kind.all()) out.add(new TestFunction("fights_" + k.id, "fight." + k.id, FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 900, 20, true, h -> {
             HorrorAlly s = ally(h, k, 4, 4); Husk t = h.spawn(EntityType.HUSK, new Vec3(11, 2, 11)); t.setBaby(false);
@@ -527,5 +535,104 @@ public class Tests {
             for (int i = 0; i < 60; i++) { p.getPersistentData().remove("fh_any"); Events.check(p); for (HorrorAlly a : l.getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(20))) { if (a.kind.rift != null) came.add(a.kind); a.discard(); } }
         } finally { l.setDayTime(1000); quit(p); }
         h.assertTrue(came.size() >= 5, "来た種類 " + came); h.succeed();
+    }
+
+    // ================================================================ 連携技・なじみ度・召喚
+    /** 27組すべて: 片方が始めると、もう片方も同時に始め、両方が当て、体力100の敵は生き残り、最後は手を放す。 */
+    @GameTestGenerator
+    public static List<TestFunction> duos() {
+        if (QUICK) return List.of();
+        List<TestFunction> out = new ArrayList<>();
+        for (DuoMoves.Duo d : DuoMoves.ALL) out.add(new TestFunction("duos", "duo." + d.id(), FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 200, 20, true, h -> {
+            Player p = player(h, 1, 1); java.util.function.Function<String, Kind> of = id -> Kind.all().stream().filter(k -> k.id.equals(id)).findFirst().orElseThrow();
+            HorrorAlly a = ally(h, of.apply(d.a()), 8, 3), b = ally(h, of.apply(d.b()), 12, 5); Husk t = dummy(h, 8, 8, 100); t.setYRot(180); LivingEntity v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(11, 2, 8));
+            Attack m = a.kind.attacks.stream().filter(x -> x.id().equals(d.id())).findFirst().orElseThrow(); java.util.Set<net.minecraft.world.entity.Entity> hit = new java.util.HashSet<>(); double[] top = {0, 0}; int[] both = {0};
+            h.assertTrue(!m.when().test(a), "仲間でもないのに連携しようとした"); a.arrive(p, null); b.arrive(p, null);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.living.LivingDamageEvent e) -> { if (e.getEntity() == t) hit.add(e.getSource().getEntity()); }); // 同じ瞬間に当たっても、両方数える
+            h.onEachTick(() -> { if (a.act() != null && a.act().id().equals(d.id()) && b.act() != null && b.act().id().equals(d.id())) both[0]++;
+                if (a.held() != t && b.held() != t) top[0] = Math.max(top[0], h.relativeVec(t.position()).y - 2); });
+            h.runAfterDelay(30, () -> { h.assertTrue(m.when().test(a), "相棒が居るのに連携できない"); a.begin(m, t); h.assertTrue(b.mate == a && a.mate == b, "相棒が乗って来ない"); });
+            h.runAfterDelay(30 + d.len() + 4, () -> {
+                com.mojang.logging.LogUtils.getLogger().info("連携 {} 傷 {} 高さ {}", d.id(), 100 - t.getHealth(), top[0]);
+                h.assertTrue(both[0] > d.len() - 6, "同時に動いていない " + both[0]); h.assertTrue(hit.contains(a) && hit.contains(b), "当てていない方が居る " + hit); h.assertTrue(t.isAlive(), "体力100の敵が1回で倒れた");
+                h.assertTrue(v.getHealth() == v.getMaxHealth(), "村人に当たった " + v.getLastDamageSource()); h.assertTrue(a.held() == null && b.held() == null && a.mate == null && b.mate == null, "離れていない"); h.assertTrue(t.getPose() == net.minecraft.world.entity.Pose.STANDING, "倒れたまま");
+                a.discard(); b.discard(); t.discard(); v.discard(); h.succeed(); });
+        }));
+        return out;
+    }
+    /** 専用の組でなくても、捕まえている敵は仲間が反対側から打つ。待っている間だけ呼べる専用の組は、52種すべてに居る。 */
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 900, batch = "assist")
+    public static void othersStrikeTheHeld(GameTestHelper h) { sweep(h); Player p = player(h, 1, 1);
+        for (Kind k : Kind.all()) { if (k.rift == null) h.assertTrue(!DuoMoves.partners(k.id).isEmpty(), k.id + " に相棒が居ない"); h.assertTrue(k.attacks.size() < 64, k.id + " の技が多すぎて送れない");
+            h.assertTrue(k.attacks.stream().anyMatch(x -> ExtraMoves.BINDS.contains(x.id())) && DuoMoves.helps(k).stream().filter(x -> x.when().test(ally(h, k, 14, 14))).count() >= 2, k.id + " は助太刀し合えない"); } sweep(h);
+        HorrorAlly a = ally(h, Kind.HEROBRINE, 8, 5), b = ally(h, Kind.KNELL, 12, 5); a.arrive(p, null); b.arrive(p, null); Husk t = dummy(h, 8, 8, 900); boolean[] helped = {false};
+        Attack g = a.kind.attacks.stream().filter(x -> ExtraMoves.BINDS.contains(x.id())).findFirst().orElseThrow(); h.onEachTick(() -> { if (a.tickCount > 30 && a.act() == null) a.begin(g, t); }); // 仲間も自分で戦っているので、手が空くまで何度か捕まえる
+        h.onEachTick(() -> helped[0] |= b.mate == a && a.act() != null && b.act() != null && Moves.dir(t, a).dot(Moves.dir(t, b)) < 0);
+        h.succeedWhen(() -> h.assertTrue(helped[0], "仲間が手を貸さない"));
+    }
+    /** 燃えている敵を怯えさせても、うずくまる姿勢は出て、消火の音は連打されない(凍ったまま tick に入ると、バニラが鳴らす)。 */
+    @GameTest(template = ARENA, batch = "burning", timeoutTicks = 60)
+    public static void burningFoesCowerQuietly(GameTestHelper h) { sweep(h);
+        HorrorAlly s = ally(h, Kind.HEROBRINE, 3, 3); Husk t = dummy(h, 8, 8, 60); t.setSecondsOnFire(20); Dread.add(t, 100, s); h.assertTrue(Dread.broken(t), "崩れない"); int[] n = {0, 0};
+        java.util.function.Consumer<LivingEvent.LivingTickEvent> pose = e -> { if (e.getEntity() == t && t.getTicksFrozen() >= Dread.COWER) n[0]++; }, noise = e -> { if (e.getEntity() == t && t.getRemainingFireTicks() > 0 && t.getTicksFrozen() > 0) n[1]++; };
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingEvent.LivingTickEvent.class, pose); MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingEvent.LivingTickEvent.class, noise);
+        h.runAfterDelay(40, () -> { MinecraftForge.EVENT_BUS.unregister(pose); MinecraftForge.EVENT_BUS.unregister(noise); h.assertTrue(n[0] > 20, "燃えていると、うずくまらない " + n[0]); h.assertTrue(n[1] == 0, "消火の音が鳴る " + n[1]); sweep(h); h.succeed(); });
+    }
+    /** 相棒が揃って戦えば、放っておいても連携技が出る。 */
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 1500, batch = "pairs")
+    public static void pairsTeamUpInRealFights(GameTestHelper h) { sweep(h); Player p = player(h, 1, 1); HorrorAlly a = ally(h, Kind.HEROBRINE, 6, 5), b = ally(h, Kind.NULL_ENTITY, 10, 5); a.arrive(p, null); b.arrive(p, null); Husk t = dummy(h, 8, 9, 900);
+        h.succeedWhen(() -> { h.assertTrue(a.act() != null && DuoMoves.has(a.act().id()) && b.act() != null && DuoMoves.has(b.act().id()) && b.mate == a, "連携技が出ない"); com.mojang.logging.LogUtils.getLogger().info("自然に連携 {}tick 敵の体力 {}", a.tickCount, t.getHealth()); });
+    }
+    /** なじみ度: 一緒に倒すと上がり、殴ると下がり、死んでも残る。段階ごとに待ち・力・贈り物・見守り・救援が変わる。 */
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 100, batch = "bond")
+    public static void bondsGrow(GameTestHelper h) { sweep(h); ServerPlayer p = join(h, 8, 8); var l = h.getLevel(); Kind k = Kind.TEKETEKE;
+        try {
+            HorrorAlly a = ally(h, k, 10, 8); a.arrive(p, null); Husk z = dummy(h, 11, 8, 1); a.killedEntity(l, z); h.assertTrue(Bond.points(p, k) == 1, "仲間が倒しても上がらない " + Bond.points(p, k)); z.discard();
+            Husk y = dummy(h, 12, 8, 1); y.hurt(y.damageSources().playerAttack(p), 50); h.assertTrue(Bond.points(p, k) == 2, "そばで倒しても上がらない " + Bond.points(p, k));
+            Bond.add(p, k, 8); h.assertTrue(Bond.level(p, k) == 1, "10点で顔見知りにならない"); p.setShiftKeyDown(true); a.hurt(a.damageSources().playerAttack(p), 1); p.setShiftKeyDown(false); h.assertTrue(Bond.points(p, k) == 7, "殴っても下がらない " + Bond.points(p, k));
+            long slow = Bond.wait(p, k, 100); Bond.add(p, k, 30); h.assertTrue(Bond.wait(p, k, 100) < slow && Bond.power(a) > 1.09, "なじんでも変わらない"); h.assertTrue(Bond.points(p, Kind.VERITY) == 0, "別の種類まで上がった");
+            Bond.gift(a); h.assertTrue(!l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(6)).isEmpty(), "贈り物が無い"); a.discard();
+            ServerPlayer q = new ServerPlayer(l.getServer(), l, new com.mojang.authlib.GameProfile(p.getUUID(), "tester")); q.restoreFrom(p, false); h.assertTrue(Bond.points(q, k) == Bond.points(p, k), "死ぬと消える");
+            h.assertTrue(Events.visit(p) == null, "なじみなのに見守りに来た"); Bond.add(p, k, 60); HorrorAlly w = Events.visit(p); h.assertTrue(w != null && w.kind == k && w.distanceTo(p) > 7, "見守りに来ない " + w); w.discard();
+            Husk t = dummy(h, 8, 12, 20); p.getPersistentData().putLong("fh_any", l.getGameTime() + 9999); p.getPersistentData().remove("fh_" + k.id); h.assertTrue(Events.rescue(p, t) == null, "相棒なのに駆けつけた"); Bond.add(p, k, 200);
+            Player m = player(h, 8, 8); Bond.add(m, k, 200); m.setHealth(6); hurtBy(m, t, 1); came(h, m, k); h.succeed(); // 入ったばかりの本物のプレイヤーは、しばらく傷つかない
+        } finally { quit(p); }
+    }
+    /** 全種類: 鏡の作り方と贈り物があり、呼べて、離れても付いて来て、出直しても傷は残り、倒れたら終わり。しまった者は出て来ない。 */
+    @GameTestGenerator
+    public static List<TestFunction> summons() {
+        if (QUICK) return List.of();
+        List<TestFunction> out = new ArrayList<>();
+        for (Kind k : Kind.all()) out.add(new TestFunction("summons", "summon." + k.id, FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 160, 20, true, h -> { ServerPlayer p = join(h, 8, 8); var l = h.getLevel(); // 並べて走らせるので、よその怪物は消さない
+            Runnable check = () -> { var r = l.getServer().getRecipeManager().byKey(FriendlyHorror.rl(k.id + "_mirror")).orElseThrow(); h.assertTrue(r.getResultItem(l.registryAccess()).getItem() instanceof Summon.Mirror m && m.kind == k && r.getIngredients().size() >= 3 && r.getIngredients().stream().noneMatch(i -> i.isEmpty()), "作り方がおかしい");
+                h.assertTrue(l.getServer().getLootData().getLootTable(FriendlyHorror.rl("gifts/" + k.id)) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "贈り物が無い"); };
+            try {
+                check.run(); if (k == Kind.TRUE_FORM || k == Kind.FALSE_HYDRA) { Summon.use(p, k); h.assertTrue(Kind.roomy(p) || Summon.live(p, k) == null, "屋内に巨体を呼んだ"); clear(h, p); }
+                Summon.use(p, k); HorrorAlly a = Summon.live(p, k); h.assertTrue(a != null && a.bound() && a.ownerId().equals(p.getUUID()) && !a.shouldBeSaved(), "呼べない"); a.setHealth(a.getMaxHealth() * .5f); Summon.sync(p);
+                h.assertTrue(Summon.live(p, k) == a, "近くに居るのに出し直した"); Summon.quit(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p)); h.assertTrue(a.isRemoved() && Summon.live(p, k) == null, "抜けたのに残っている");
+                Summon.sync(p); HorrorAlly b = Summon.live(p, k); h.assertTrue(b != null && b != a && Math.abs(b.getHealth() - b.getMaxHealth() * .5f) < 1.5, "入り直しても戻らない " + b);
+                Vec3 far = b.position().add(0, 0, 90); b.setPos(far); Summon.sync(p); HorrorAlly c = Summon.live(p, k); h.assertTrue(c != null && c != b && b.isRemoved() && c.distanceTo(p) < 12, "はぐれたまま"); // 遠くに置いて来た時
+                p.setShiftKeyDown(true); Summon.use(p, k); p.setShiftKeyDown(false); Summon.sync(p); h.assertTrue(Summon.live(p, k) == null, "しまったのに出て来る");
+                Summon.use(p, k); HorrorAlly d = Summon.live(p, k); h.assertTrue(d != null, "しまった者を出せない"); d.hurt(d.damageSources().fellOutOfWorld(), 99999); h.assertTrue(!d.isAlive(), "倒せない");
+                Summon.sync(p); h.assertTrue(Summon.live(p, k) == null && Summon.book(p).isEmpty(), "倒れたのに戻って来る"); Summon.use(p, k); h.assertTrue(Summon.live(p, k) == null, "待たずに呼べた");
+                Bond.tag(p, "fh_dead").putLong(Bond.key(k), 0); Summon.use(p, k); h.assertTrue(Summon.live(p, k) != null, "待っても呼べない"); h.succeed();
+            } finally { quit(p); }
+        }));
+        return out;
+    }
+    private static void clear(GameTestHelper h, Player p) { var l = h.getLevel(); for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int y = l.getMaxBuildHeight() - 1; y > p.getY() + 1; y--) { BlockPos b = new BlockPos(p.getBlockX() + x, y, p.getBlockZ() + z); if (!l.isEmptyBlock(b)) l.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); } }
+    /** 呼んだ者は、敵が居なくても立ち去らず、上限があり、変身しても同じ1体。祭壇は形が揃った時だけ働く。 */
+    @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 1300, batch = "stays")
+    public static void summonedStayUntilDeath(GameTestHelper h) { sweep(h); ServerPlayer p = join(h, 8, 8); p.setInvulnerable(true); var l = h.getLevel(); var B = new Object() { void set(int x, int y, int z, net.minecraft.world.level.block.Block b) { h.setBlock(new BlockPos(x, y, z), b); } };
+        try {
+            for (Kind k : List.of(Kind.VERITY, Kind.GOATMAN, Kind.KNELL, Kind.SMILER)) Summon.use(p, k); h.assertTrue(Summon.live(p, Kind.KNELL) != null && Summon.live(p, Kind.SMILER) == null, "上限が効かない");
+            HorrorAlly v = Summon.live(p, Kind.VERITY).become(Kind.VERITY_DEMON); Summon.sync(p); h.assertTrue(Summon.live(p, Kind.VERITY) == v && l.getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(30)).size() == 3, "変身で増えた"); v.discard(); Summon.sync(p);
+            HorrorAlly w = Summon.live(p, Kind.VERITY); h.assertTrue(w != null && w.kind == Kind.VERITY_DEMON && w.transformed(), "怒ったまま戻らない"); Summon.putAway(p, w);
+            var N = net.minecraft.world.level.block.Blocks.AIR; BlockPos rack = h.absolutePos(new BlockPos(3, 5, 3)); for (int x = 2; x <= 4; x++) for (int z = 2; z <= 4; z++) B.set(x, 3, z, net.minecraft.world.level.block.Blocks.GOLD_BLOCK); B.set(3, 4, 3, net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE); B.set(3, 5, 3, net.minecraft.world.level.block.Blocks.NETHERRACK);
+            h.assertTrue(!Summon.shrine(l, rack), "灯りの無い祭壇が働いた"); for (int[] q : new int[][]{{2, 3}, {4, 3}, {3, 2}, {3, 4}}) B.set(q[0], 4, q[1], net.minecraft.world.level.block.Blocks.REDSTONE_TORCH); h.assertTrue(Summon.shrine(l, rack), "祭壇が働かない");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FLINT_AND_STEEL));
+            net.minecraftforge.common.ForgeHooks.onRightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, rack, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(rack), net.minecraft.core.Direction.UP, rack, false)); h.assertTrue(Summon.live(p, Kind.HEROBRINE) != null, "火を付けても来ない");
+        } catch (RuntimeException e) { quit(p); throw e; }
+        h.runAfterDelay(1000, () -> { try { for (Kind k : List.of(Kind.HEROBRINE, Kind.GOATMAN, Kind.KNELL)) h.assertTrue(Summon.live(p, k) != null, k.id + " が立ち去った"); h.succeed(); } finally { quit(p); sweep(h); } });
     }
 }

@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:glow_ink_sac"
+  },
+  {
+   "item": "minecraft:black_dye"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:smiler_mirror"
+ }
+}

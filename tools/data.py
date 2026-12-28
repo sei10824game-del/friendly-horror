@@ -1,4 +1,5 @@
 """sounds.json / 言語 / アイテムモデル / 効果アイコン / GameTest用の空構造物 / 合成音"""
+import mirror
 import json, os, gzip, struct, subprocess, wave, tempfile, random, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -234,7 +235,7 @@ def lang():
             both = n[i] + (' / ' + ALT[k][i] if k in ALT else '')
             L[f'entity.friendlyhorror.{k}'] = n[i]; L[f'subtitles.friendlyhorror.{k}'] = both; L[f'arrive.friendlyhorror.{k}'] = n[2 + i]; L[f'item.friendlyhorror.{k}_spawn_egg'] = both + ('のスポーンエッグ', ' Spawn Egg')[i]
             if k in ALT: L[f'entity.friendlyhorror.{k}.alt'] = ALT[k][i]
-        J(f'{A}/lang/{code}.json', L)
+        L.update(mirror.words(i)); J(f'{A}/lang/{code}.json', L)
 def misc():
     for k in KINDS: J(f'{A}/models/item/{k}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
     J(RES + '/pack.mcmeta', {'pack': {'pack_format': 15, 'description': 'Friendly Horror'}})
@@ -242,7 +243,7 @@ def misc():
     im = Image.new('RGBA', (18, 18)); d = ImageDraw.Draw(im); d.ellipse([1, 1, 16, 16], fill=(38, 20, 48, 255), outline=(120, 70, 140, 255)); d.ellipse([4, 5, 7, 8], fill=(240, 240, 250, 255)); d.ellipse([10, 5, 13, 8], fill=(240, 240, 250, 255)); d.ellipse([6, 10, 11, 15], fill=(4, 0, 8, 255)); im.save(A + '/textures/mob_effect/terror.png')
     im = Image.new('RGBA', (18, 18)); d = ImageDraw.Draw(im); d.ellipse([1, 1, 16, 16], fill=(230, 232, 238, 255)); [d.arc([9 - r, 9 - r, 9 + r, 9 + r], r * 40, r * 40 + 250, fill=(50, 54, 70, 255)) for r in (2, 4, 6)]; im.save(A + '/textures/mob_effect/madness.png')
     im = Image.new('RGBA', (18, 18)); d = ImageDraw.Draw(im); d.polygon([(8, 1), (9, 1), (14, 10), (3, 10)], fill=(150, 14, 14, 255)); d.ellipse([3, 6, 14, 16], fill=(150, 14, 14, 255)); d.ellipse([5, 9, 7, 12], fill=(230, 120, 110, 255)); im.save(A + '/textures/mob_effect/bleeding.png')
-    gore()
+    gore(); mirror.items(KINDS)
 def gore():
     """傷の絵。血は灰色で描いて血の色を後から掛ける。どの敵の展開図でも破綻しないよう、全面に散らす。"""
     os.makedirs(A + '/textures/gore', exist_ok=True); R = random.Random(7)

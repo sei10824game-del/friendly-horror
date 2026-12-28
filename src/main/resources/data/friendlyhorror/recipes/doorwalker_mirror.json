@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:oak_door"
+  },
+  {
+   "item": "minecraft:tripwire_hook"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:doorwalker_mirror"
+ }
+}

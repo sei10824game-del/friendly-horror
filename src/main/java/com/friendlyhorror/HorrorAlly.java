@@ -83,6 +83,10 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private boolean stay;
     /** ベリティが変身した姿なら、戦いの後に元へ戻る。 */
     private boolean transformed;
+    /** 鏡で呼ばれた個体。世界には保存せず、Summon の記録から出し直す。 */
+    private boolean bound;
+    /** 敵が居ないのに、遠くから見守りに来た。戦った個体と同じく、去る時に贈り物を置くことがある。 */
+    private boolean visiting, fought;
     private int appear, leave, idle, omen, rest, stuck, attackTick;
     private boolean met;
     private final int[] readyAt;
@@ -105,6 +109,8 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private boolean there;
     /** 付け回して襲った後か。仕留めたら、次のはぐれ者へ移る。 */
     private boolean hunting;
+    /** 連携技の相棒と、次に仲間へ打たせてよい時刻。 */
+    HorrorAlly mate; int nextAssist;
     int nextCut; private int hauntLeft;
     static final int HAUNT_TICKS = 100;
     /** 倒した敵の方を向いて見せつける残り時間と、しぐさ・被弾・回避の次に出してよい時刻。 */
@@ -135,6 +141,9 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     boolean firstHit(LivingEntity e) { return struck.add(e.getUUID()); }
     boolean busy() { return current != null || doomed != null || gloat > 0 || appear > 0 || leave > 0; }
 
+    /** 今の動きをやめて、仲間の技に加われるか。まだ打っていないか、打ち終わった後なら加われる。 */
+    boolean joins() { return mate == null && doomed == null && appear == 0 && leave == 0 && stalk == 0 && held == null && !isPassenger() && (current == null || attackTick < current.hits()[0] || attackTick > current.hits()[current.hits().length - 1]); }
+
     void arrive(Player p, LivingEntity foe) {
         owner = p == null ? null : p.getUUID(); appear = APPEAR_TICKS; entityData.set(APPEARING, true);
         if (foe != null) { setTarget(foe); Moves.face(this, foe); }
@@ -158,7 +167,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         if (doomed != null) { doomStep(); return; }
         carry();
         if (tickCount % 10 == 0 && stalk == 0) provoke();
-        if ((kind == Kind.TRUE_FORM || kind == Kind.FALSE_HYDRA) && tickCount % 20 == 0 && ward() != null && (inside = Kind.outdoors(ward()) ? 0 : inside + 1) > 4) { depart(); return; } // 山のような体は、家や洞窟まで付いて来ない
+        if ((kind == Kind.TRUE_FORM || kind == Kind.FALSE_HYDRA) && tickCount % 20 == 0 && ward() != null && (inside = Kind.outdoors(ward()) ? 0 : inside + 1) > 4) { if (bound) Summon.hide(ward(), this); else depart(); return; } // 山のような体は、家や洞窟まで付いて来ない
         if (current != null) { attackStep(); return; }
         if (tickCount % 10 == 0) { Entity u = findUntouchable(); if (u != null) { condemn(u, false); return; } }
         if (gloat()) return;
@@ -180,7 +189,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     }
     /** 相手を目の前へ引きずり出して必ず消す。scare なら、その前に相手のジャンプスケアを身代わりに受ける。 */
     void condemn(Entity e, boolean scare) {
-        release(); stopRiding(); current = null; victim = null; omen = appear = 0; entityData.set(APPEARING, false); peek(0); idle = 0;
+        release(); stopRiding(); current = null; victim = null; mate = null; omen = appear = 0; entityData.set(APPEARING, false); peek(0); idle = 0;
         navigation.stop(); setSprinting(false);
         doomed = e; doom = scare ? -SCARE_TICKS : 0; e.getPersistentData().putLong("fh_doom", level().getGameTime() + 100);
         Moves.fx(this, ParticleTypes.LARGE_SMOKE, e.position().add(0, 1, 0), 30, .5);
@@ -229,8 +238,9 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private void rest() {
         setSprinting(false); omen = 0; Player p = ward();
         if (transformed && idle > 60) { become(Kind.VERITY); return; }
-        if (!stay && !hasCustomName() && ++idle > FriendlyHorror.LEAVE_AFTER.get() * 20) { depart(); return; }
+        if (!stay && !hasCustomName() && ++idle > Bond.linger(p, kind)) { if ((fought || visiting) && random.nextBoolean()) Bond.gift(this); depart(); return; }
         if (stay || hasCustomName()) idle = Math.min(idle + 1, 100);
+        if (bound && tickCount % 60 == 0) heal(1); // 戦っていない間だけ、ゆっくり治る
         if (p != null) lurk(p); else { peek(0); if (navigation.isDone()) fidget(); }
     }
 
@@ -241,7 +251,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         double d = distanceTo(p);
         if (seenBy(p)) {
             navigation.stop(); Moves.face(this, p); getLookControl().setLookAt(p, 90, 90);
-            if (++watched > (d < 7 ? 8 : 26)) { watched = 0; slip(hide(p), p); }
+            if (++watched > (d < 7 ? 8 : 26) * (1 + Bond.level(p, kind))) { watched = 0; slip(hide(p), p); } // なじむほど、見られても長く居る
             return;
         }
         watched = Math.max(0, watched - 1);
@@ -261,8 +271,8 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     /** 体は隠れるが少し身を乗り出せば覗ける場所を優先して選ぶ。たまに真後ろに立つ。 */
     private Vec3 hide(Player p) {
         lairUntil = tickCount + 160 + random.nextInt(240); lean = 0;
-        if (random.nextInt(6) == 0) { Vec3 b = Moves.stand(level(), Moves.behind(p, 3), getType()); if (b != null) { lairUntil = tickCount + 80; return b; } }
-        return cover(p, 7, 9);
+        if (!visiting && random.nextInt(6) == 0) { Vec3 b = Moves.stand(level(), Moves.behind(p, 3), getType()); if (b != null) { lairUntil = tickCount + 80; return b; } }
+        return visiting ? cover(p, 15, 7) : cover(p, 7, 9);
     }
     /** 相手の正面を避けた、near マス以上離れた隠れ場所。 */
     private Vec3 cover(LivingEntity p, double near, double span) {
@@ -286,6 +296,19 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         Vec3 at = prowl(t); if (at == null) return false;
         moveTo(at.x, at.y, at.z, 0, 0); arrive(p, t); return true;
     }
+    /** 敵の居ない時に、遠くの物陰から見守りに来る。 */
+    boolean visit(Player p) {
+        visiting = true; Vec3 at = hide(p); if (at == null) return false;
+        moveTo(at.x, at.y, at.z, 0, 0); arrive(p, null); lair = at; return true;
+    }
+    // --- 鏡で呼ばれた個体 ---
+    boolean bound() { return bound; }
+    boolean transformed() { return transformed; }
+    void bind(Player p) { bound = stay = true; watched = -60; arrive(p, null); } // 呼ばれた時だけは、見つめられても3秒は消えない
+    void restore(CompoundTag r, long now) { transformed = r.getBoolean("angry"); setHealth(Mth.clamp(r.getFloat("hp") + Math.max(0, now - r.getLong("at")) / 60, 1, getMaxHealth())); }
+    void callTo(Player p) { stalk = 0; hunting = false; peek(0); if (doomed != null) return; end(); Vec3 v = null; for (int i = 0; i < 12 && v == null; i++) v = Moves.stand(level(), Moves.around(p, 2 + i * .2, i * 30), getType()); if (v != null) { slip(v, p); lairUntil = tickCount + 60; watched = -60; } }
+    @Override public boolean shouldBeSaved() { return !bound && super.shouldBeSaved(); }
+    @Override public boolean canChangeDimensions() { return !bound && super.canChangeDimensions(); }
     private Vec3 prowl(LivingEntity t) {
         Vec3 at = null; for (stalk = 5; at == null && --stalk > 1; ) at = cover(t, RING[stalk], RING[stalk] / 4); // stalk は見つかった段階で止まる
         if (at == null) stalk = 0; else { lair = at; there = false; lairUntil = tickCount + 200; met = true; }
@@ -303,7 +326,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         Player p = ward(); LivingEntity bad = stung() ? getLastHurtByMob() : tickCount % 5 == 0 && p != null ? Events.threat(p) : null;
         if (bad != null) { stalk = 0; peek(0); lair = null; setTarget(bad); return; } // 守る相手が危なければ、やめて駆けつける
         setSprinting(false); getLookControl().setLookAt(t, 90, 90);
-        if (stalk < 3 && tickCount % (stalk * 12) == 0) { t.playSound(SoundEvents.WARDEN_HEARTBEAT, .8f, 1.2f); Moves.fx(this, ParticleTypes.SPLASH, t.getEyePosition(), 4, .2); } // 近づくほど動悸が速くなる
+        if (stalk < 3 && tickCount % (stalk * 12) == 0) { Moves.sound(t, SoundEvents.WARDEN_HEARTBEAT, .8f, 1.2f); Moves.fx(this, ParticleTypes.SPLASH, t.getEyePosition(), 4, .2); } // 近づくほど動悸が速くなる
         int left = lairUntil - tickCount;
         if (there && left == 26 && (stalk == 1 || random.nextFloat() < .4f)) { wary = tickCount + 26; playSound(level().getBlockState(blockPosition().below()).getSoundType(level(), blockPosition().below(), this).getStepSound(), .9f, .6f); } // 時々、気配を立てる。敵は音のした方を振り返る
         if (tickCount < wary && t instanceof Mob m && Moves.light(t)) { m.getNavigation().stop(); m.getLookControl().setLookAt(this, 14, 40); }
@@ -391,6 +414,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         appear = 0; entityData.set(APPEARING, false); omen = 0; met = true;
         current = last = a; victim = t; attackTick = 0; mark = null; struck.clear(); readyAt[kind.attacks.indexOf(a)] = tickCount + a.cd();
         navigation.stop(); setSprinting(false); Moves.face(this, t); triggerAnim("act", a.id()); entityData.set(ACT, (entityData.get(ACT) >> 6) + 1 << 6 | kind.attacks.indexOf(a) + 1);
+        DuoMoves.join(this, a, t);
     }
     private void attackStep() {
         attackTick++; navigation.stop();
@@ -403,7 +427,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         for (int i = 0; i < current.hits().length; i++) if (current.hits()[i] == attackTick) { swing(InteractionHand.MAIN_HAND); current.act().run(this, victim, i); if (current != null && i == current.hits().length - 1 && faceLeft == 0 && Face.has(current.id()) && victim.isAlive()) Moves.jumpscare(this, victim); }
         if (attackTick >= current.len()) end();
     }
-    private void end() { release(); stopRiding(); current = null; victim = null; rest = Math.max(4, faceLeft) + random.nextInt(8); }
+    private void end() { release(); stopRiding(); current = null; victim = null; mate = null; rest = Math.max(4, faceLeft) + random.nextInt(8); }
 
     void hold(LivingEntity e, double forward, double up) { release(); held = e; double g = kind.grow(), w = e.getBbWidth() / 2, h = e.getBbHeight() / 2; holdForward = Math.signum(forward) * ((Math.abs(forward) + w) * g - w); holdUp = up > 0 ? (up + h) * g - h : up; } // 大きい体では、相手の体の中心が手の位置に来るように持つ
     /** つかんだ相手を仰向けに押し倒す。放すと起き上がる。 */
@@ -442,10 +466,11 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     }
     HorrorAlly become(Kind k) {
         HorrorAlly n = FriendlyHorror.TYPES.get(k).get().create(level()); if (n == null) return null;
-        n.moveTo(getX(), getY(), getZ(), getYRot(), 0); n.owner = owner; n.stay = stay; n.transformed = k == Kind.VERITY_DEMON; n.met = true;
+        n.moveTo(getX(), getY(), getZ(), getYRot(), 0); n.owner = owner; n.stay = stay; n.bound = bound; n.fought = fought; n.transformed = k == Kind.VERITY_DEMON; n.met = true;
         if (hasCustomName()) n.setCustomName(getCustomName());
         n.setHealth(n.getMaxHealth() * Math.max(.6f, getHealth() / getMaxHealth())); n.appear = APPEAR_TICKS; n.entityData.set(APPEARING, true); n.setTarget(getTarget());
         Moves.fx(this, ParticleTypes.SQUID_INK, position().add(0, .8, 0), 40, .6); level().addFreshEntity(n); n.playSound(FriendlyHorror.sound(k, "omen"), 1.4f, 1); discard();
+        if (bound && level().getPlayerByUUID(owner) != null) Summon.keep(level().getPlayerByUUID(owner), n);
         return n;
     }
 
@@ -456,7 +481,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         if (by instanceof Player p && !p.isShiftKeyDown()) return false; // 乱戦での誤爆防止。スニーク中なら攻撃できる
         if (level().isClientSide) return super.hurt(s, amount);
         if (evade(s, by)) return false;
-        boolean ok = super.hurt(s, amount);
+        boolean ok = super.hurt(s, amount); if (ok && by instanceof Player p) Bond.add(p, kind, -3);
         if (ok && isAlive()) { gloat = 0; if (still() && omen == 0 && tickCount >= nextFlinch) { nextFlinch = tickCount + 25; triggerAnim("act", by != null && Moves.dir(this, by).dot(Moves.facing(this)) < 0 ? "flinch_b" : "flinch"); } }
         return ok;
     }
@@ -472,7 +497,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         nextDodge = tickCount + 100; gloat = 0; rest = Math.max(rest, 7); setLastHurtByMob(f); navigation.stop();
         Moves.face(this, f); Moves.push(this, v.scale(.55)); triggerAnim("act", left ? "dodge_l" : "dodge_r"); Moves.dust(this, 6); return true;
     }
-    @Override public boolean killedEntity(ServerLevel l, LivingEntity t) { slain = t.position(); return super.killedEntity(l, t); }
+    @Override public boolean killedEntity(ServerLevel l, LivingEntity t) { slain = t.position(); fought = true; Bond.add(ward(), kind, mate == null ? 1 : 2); return super.killedEntity(l, t); }
     /** 倒した敵を見下ろして、残りの敵に見せつける。 */
     private boolean gloat() {
         if (slain != null) {
@@ -497,10 +522,11 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     /** 足元が画面の外でも、背の高い体は描く。 */
     @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(kind.tall * .5, 0, kind.tall * .5).expandTowards(0, kind.tall, 0); }
     @Override public void remove(RemovalReason r) { release(); super.remove(r); } // 消える時に、つかんだ相手を倒れたまま残さない
-    @Override public void die(DamageSource s) { release(); stopRiding(); if (doomed != null && !doomed.isRemoved()) Moves.annihilate(this, doomed); super.die(s); if (!level().isClientSide) triggerAnim("act", "fall"); } // 道連れ
+    @Override public void die(DamageSource s) { release(); stopRiding(); if (doomed != null && !doomed.isRemoved()) Moves.annihilate(this, doomed); super.die(s); if (!level().isClientSide) { triggerAnim("act", "fall"); if (bound) Summon.died(this); } } // 道連れ
     @Override protected InteractionResult mobInteract(Player p, InteractionHand hand) {
-        if (!p.isShiftKeyDown() || !p.getItemInHand(hand).isEmpty() || hand != InteractionHand.MAIN_HAND || owner != null && !owner.equals(p.getUUID())) return super.mobInteract(p, hand);
-        if (!level().isClientSide) depart();
+        if (!p.getItemInHand(hand).isEmpty() || hand != InteractionHand.MAIN_HAND || owner != null && !owner.equals(p.getUUID())) return super.mobInteract(p, hand);
+        if (level().isClientSide || leave > 0) return InteractionResult.sidedSuccess(level().isClientSide);
+        if (!p.isShiftKeyDown()) Bond.show(p, this); else if (bound) Summon.putAway(p, this); else depart();
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor l, DifficultyInstance d, MobSpawnType type, SpawnGroupData g, CompoundTag tag) {
@@ -508,7 +534,8 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         return super.finalizeSpawn(l, d, type, g, tag);
     }
     /** 元MODが無く独自デザインで出ている時は、名前も独自のものにする。 */
-    @Override protected Component getTypeName() { return !kind.substitute() ? super.getTypeName() : Component.translatable(getType().getDescriptionId() + ".alt"); }
+    @Override public net.minecraft.sounds.SoundSource getSoundSource() { return net.minecraft.sounds.SoundSource.VOICE; } // Moves.sound と同じ目印
+    @Override protected Component getTypeName() { return kind.title(); }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean isPushable() { return held == null && super.isPushable(); }
     @Override protected boolean shouldDropLoot() { return false; }
@@ -532,7 +559,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     Entity faced() { return level().getEntity(entityData.get(FACE) >> 4); }
     Face startFace(LivingEntity t) { Face f = Face.of(kind, current == null ? "" : current.id()); entityData.set(FACE, t.getId() << 4 | f.ordinal()); faceLeft = Face.TICKS; return f; }
     /** 心の折れた敵を、自分と同じ姿の影で囲む。 */
-    void haunt(LivingEntity t) { if (hauntLeft > 0) return; hauntLeft = HAUNT_TICKS; entityData.set(HAUNT, t.getId()); t.playSound(SoundEvents.SOUL_ESCAPE, 2, .5f); t.playSound(FriendlyHorror.sound(kind, "ambient"), 1.2f, .7f); }
+    void haunt(LivingEntity t) { if (hauntLeft > 0) return; hauntLeft = HAUNT_TICKS; entityData.set(HAUNT, t.getId()); Moves.sound(t, SoundEvents.SOUL_ESCAPE, 2, .5f); t.playSound(FriendlyHorror.sound(kind, "ambient"), 1.2f, .7f); }
     Entity haunted() { int i = entityData.get(HAUNT); return i < 0 ? null : level().getEntity(i); }
     void later(int ticks, Runnable r) { later.put(r, tickCount + ticks); }
     private void faceStep() {

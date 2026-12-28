@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:paper"
+  },
+  {
+   "item": "minecraft:clay_ball"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:faceling_mirror"
+ }
+}

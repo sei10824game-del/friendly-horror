@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "friendlyhorror:item/cracked_mirror",
+  "layer1": "friendlyhorror:item/mirror_crack"
+ }
+}

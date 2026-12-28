@@ -33,7 +33,7 @@ public final class Moves {
 
     public static void hit(HorrorAlly s, LivingEntity t, double dmg, double kb) {
         if (!HorrorAlly.isHostile(t) || !t.isAlive()) return;
-        float d = Math.min((float) (dmg * FriendlyHorror.DAMAGE.get()), Math.max(2, t.getMaxHealth() * MAX_HIT_RATIO));
+        float d = Math.min((float) (dmg * FriendlyHorror.DAMAGE.get() * Bond.power(s)), Math.max(2, t.getMaxHealth() * MAX_HIT_RATIO));
         if (s.ward() != null) t.setLastHurtByPlayer(s.ward()); // 経験値とレアドロップを守った相手に渡す
         t.invulnerableTime = 0; Vec3 still = t.getDeltaMovement(); float before = t.getHealth() + t.getAbsorptionAmount();
         boolean ok = d > 0 && (t instanceof EnderDragon g ? g.hurt(g.head, s.damageSources().explosion(s, s), d) : t.hurt(s.damageSources().mobAttack(s), d)); // ドラゴンは爆発扱いでないとモブの攻撃を受け付けない
@@ -115,17 +115,19 @@ public final class Moves {
         t.getPersistentData().putInt("fh_ink", Gore.ink(s.kind, t)); if (s.level() instanceof ServerLevel l) spray(l, t, Gore.ink(s.kind, t), n);
         sfx(s, Gore.bony(t) ? net.minecraft.sounds.SoundEvents.BONE_BLOCK_BREAK : net.minecraft.sounds.SoundEvents.SLIME_BLOCK_BREAK, .6f);
     }
+    /** 血を見たくない人には送らない。 */
+    private static void splash(ServerLevel l, ParticleOptions o, double x, double y, double z, int n, double a, double b, double c, double v) { for (var p : l.players()) if (Prefs.sees(p)) l.sendParticles(p, o, false, x, y, z, n, a, b, c, v); }
     private static void spray(ServerLevel l, LivingEntity t, int ink, int n) {
         Vec3 c = t.position().add(0, t.getBbHeight() * .55, 0); double w = t.getBbWidth() * .3;
-        l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(Vec3.fromRGB24(ink).toVector3f(), 1.1f), c.x, c.y, c.z, n, w, .3, w, .02);
+        splash(l, new net.minecraft.core.particles.DustParticleOptions(Vec3.fromRGB24(ink).toVector3f(), 1.1f), c.x, c.y, c.z, n, w, .3, w, .02);
         var b = ink == 0x780808 ? net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK : Gore.bony(t) ? net.minecraft.world.level.block.Blocks.BONE_BLOCK : null;
-        if (b != null) l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b.defaultBlockState()), c.x, c.y, c.z, n, w, .25, w, .12);
+        if (b != null) splash(l, new BlockParticleOption(ParticleTypes.BLOCK, b.defaultBlockState()), c.x, c.y, c.z, n, w, .25, w, .12);
     }
 
     /** 引きずられた体の跡。 */
     static void smear(ServerLevel l, LivingEntity t) {
         int ink = Gore.bony(t) ? 0xb8b09a : t.getPersistentData().contains("fh_ink") ? t.getPersistentData().getInt("fh_ink") : 0x780808;
-        l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(Vec3.fromRGB24(ink).toVector3f(), 1.8f), t.getX(), t.getY() + .06, t.getZ(), 5, .25, 0, .25, 0);
+        splash(l, new net.minecraft.core.particles.DustParticleOptions(Vec3.fromRGB24(ink).toVector3f(), 1.8f), t.getX(), t.getY() + .06, t.getZ(), 5, .25, 0, .25, 0);
     }
 
     /** 敵に付いている強化を消す。 */
@@ -218,6 +220,9 @@ public final class Moves {
     static void wave(HorrorAlly s, double r, ParticleOptions p) { for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12; fx(s, p, s.position().add(Math.cos(a) * r, .4, Math.sin(a) * r), 1, .05); } }
     static void dust(HorrorAlly s, int n) { BlockState b = s.getBlockStateOn(); if (!b.isAir()) fx(s, new BlockParticleOption(ParticleTypes.BLOCK, b), s.position().add(0, .2, 0), n, 1.1); }
     static void sfx(HorrorAlly s, SoundEvent e, float pitch) { s.playSound(e, .9f, pitch); }
+    /** 味方の体から離れた所で鳴らす音。VOICE はバニラが使わない枠なので、音量設定(Settings)の目印になる。 */
+    static void sound(Entity at, SoundEvent e, float v, float pitch) { sound(at.level(), at.position(), e, v, pitch); }
+    static void sound(net.minecraft.world.level.Level l, Vec3 p, SoundEvent e, float v, float pitch) { l.playSound(null, p.x, p.y, p.z, e, net.minecraft.sounds.SoundSource.VOICE, v, pitch); }
     static void voice(HorrorAlly s) { s.playSound(FriendlyHorror.sound(s.kind, "attack"), 1.3f, 1); }
     /** 見た目だけの落雷。延焼も周囲への被害も無い。 */
     static void bolt(Entity at) {

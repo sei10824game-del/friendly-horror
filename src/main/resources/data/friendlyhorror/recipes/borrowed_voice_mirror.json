@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:note_block"
+  },
+  {
+   "item": "minecraft:bone"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:borrowed_voice_mirror"
+ }
+}

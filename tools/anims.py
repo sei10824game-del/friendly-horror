@@ -1,7 +1,7 @@
 """全モーションの生成。姿勢は (前後pitch, ひねりyaw, 開きroll)。腕脚は pitch が負で前へ上がる。
    ここの打撃時刻(秒)は Kind.java の hits(tick/20) と対応させている。"""
 import json, math, os, re
-import extra, known, cruel, life, prey, sign, dread, deep
+import extra, known, cruel, life, prey, sign, duo, dread, deep
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../src/main/resources/assets/friendlyhorror/animations')
 STD = {k: k for k in ('root body head jaw ra rf rh la lf lh rl rs ll ls mask sciss blade_a blade_b sickle hat skirt t1 t2 b1 tongue block').split()}
 CAVE = dict(root='base', hip='lowerbody', body='upperbody', neck='neck', head='head', jaw='jaw', ra='rightupperarm', rf='rightlowerarm', rh='righthand', la='leftupperarm', lf='leftlowerarm', lh='lefthand', rl='upperrightleg', rs='lowerrightleg', ll='upperleftleg', ls='lowerleftleg')
@@ -78,7 +78,7 @@ class Rig:
             c = ch.setdefault(s.b[j], {}); ks = c.get(kind) or {str(t): {'vector': [0, 0, 0], 'easing': 'easeInOutSine'} for t in (0.0, round(L * .2, 3), round(L * .8, 3), L)}
             c[kind] = {t: k if float(t) in (0, L) else {**k, 'vector': [round(a + b, 3) for a, b in zip(k['vector'], v)]} for t, k in ks.items()}
     def save(s):
-        s.shared(); j = scares().get(s.name); s.add(*j) if j else None; [s.add(*e) for e in extra.EX.get(s.name, lambda: [])() + cruel.CR.get(s.name, lambda: [])()]; life.add_all(s); s.add(*prey.PREY[s.name]()[:3]) if s.name in prey.PREY else None; [s.add(*e[:3]) for e in sign.SIGN.get(s.name, lambda: [])()]
+        s.shared(); j = scares().get(s.name); s.add(*j) if j else None; [s.add(*e) for e in extra.EX.get(s.name, lambda: [])() + cruel.CR.get(s.name, lambda: [])()]; life.add_all(s); s.add(*prey.PREY[s.name]()[:3]) if s.name in prey.PREY else None; [s.add(*e[:3]) for m in (sign.SIGN, duo.DUO) for e in m.get(s.name, lambda: [])()]
         for a, (p, k, hip) in REACH.get(s.name, {}).items(): s.bend(a, p, k, hip)
         if s.name == 'white_enderman': [v['bones'].setdefault('block', {'scale': [0, 0, 0]}) for v in s.an.values()]   # 投げる時以外、ブロックは持たない
         s.dump()

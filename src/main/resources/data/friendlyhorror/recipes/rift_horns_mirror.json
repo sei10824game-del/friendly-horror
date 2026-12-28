@@ -1,0 +1,24 @@
+{
+ "conditions": [
+  {
+   "type": "forge:mod_loaded",
+   "modid": "twixxel"
+  }
+ ],
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:goat_horn"
+  },
+  {
+   "item": "minecraft:pointed_dripstone"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:rift_horns_mirror"
+ }
+}

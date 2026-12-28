@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:gift",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:glow_ink_sac"
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:black_dye"
+    }
+   ]
+  }
+ ]
+}

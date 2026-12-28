@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "non",
+  "ogo",
+  "non"
+ ],
+ "key": {
+  "n": {
+   "item": "minecraft:gold_nugget"
+  },
+  "o": {
+   "item": "minecraft:obsidian"
+  },
+  "g": {
+   "tag": "forge:glass/colorless"
+  }
+ },
+ "result": {
+  "item": "friendlyhorror:cracked_mirror"
+ }
+}

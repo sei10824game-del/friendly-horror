@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:carved_pumpkin"
+  },
+  {
+   "item": "minecraft:leather_boots"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:giant_alex_mirror"
+ }
+}

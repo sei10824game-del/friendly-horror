@@ -59,11 +59,11 @@ final class Dread {
     private static void panic(Mob m, HorrorAlly by) {
         m.addEffect(new MobEffectInstance(FriendlyHorror.TERROR.get(), 90), by); m.playAmbientSound();
         Vec3 away = by == null ? Moves.facing(m).scale(-1) : Moves.dir(by, m); ServerLevel l = (ServerLevel) m.level(); Vec3 c = m.position().add(0, m.getBbHeight() * .6, 0);
-        if (m instanceof Creeper p) { p.setSwellDir(-1); m.playSound(SoundEvents.FIRE_EXTINGUISH, .8f, 1.4f); l.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 14, .2, .3, .2, .02); } // 導火線の火が消える
-        else if (m instanceof EnderMan) for (int i = 0; i < 20; i++) { Vec3 q = m.position().add(away.yRot((m.getRandom().nextFloat() - .5f) * (2 + i * .2f)).scale(15 - i * .5)); if (m.randomTeleport(q.x, q.y, q.z, true)) { m.playSound(SoundEvents.ENDERMAN_TELEPORT, 1, 1.3f); break; } } // 跳んで逃げる。先回りされるとも知らずに
-        else if (m instanceof Spider) { m.setDeltaMovement(away.scale(.7).add(0, .5, 0)); m.hurtMarked = true; m.playSound(SoundEvents.SPIDER_HURT, 1, 1.6f); }
+        if (m instanceof Creeper p) { p.setSwellDir(-1); Moves.sound(m, SoundEvents.FIRE_EXTINGUISH, .8f, 1.4f); l.sendParticles(ParticleTypes.SMOKE, c.x, c.y, c.z, 14, .2, .3, .2, .02); } // 導火線の火が消える
+        else if (m instanceof EnderMan) for (int i = 0; i < 20; i++) { Vec3 q = m.position().add(away.yRot((m.getRandom().nextFloat() - .5f) * (2 + i * .2f)).scale(15 - i * .5)); if (m.randomTeleport(q.x, q.y, q.z, true)) { Moves.sound(m, SoundEvents.ENDERMAN_TELEPORT, 1, 1.3f); break; } } // 跳んで逃げる。先回りされるとも知らずに
+        else if (m instanceof Spider) { m.setDeltaMovement(away.scale(.7).add(0, .5, 0)); m.hurtMarked = true; Moves.sound(m, SoundEvents.SPIDER_HURT, 1, 1.6f); }
         else if (m instanceof Slime) { m.setDeltaMovement(away.scale(.5).add(0, .55, 0)); m.hurtMarked = true; }
-        else if (m instanceof Blaze) { m.setDeltaMovement(away.scale(.3).add(0, -.4, 0)); m.hurtMarked = true; m.playSound(SoundEvents.FIRE_EXTINGUISH, 1, .7f); l.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 20, .3, .5, .3, .01); }
+        else if (m instanceof Blaze) { m.setDeltaMovement(away.scale(.3).add(0, -.4, 0)); m.hurtMarked = true; Moves.sound(m, SoundEvents.FIRE_EXTINGUISH, 1, .7f); l.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 20, .3, .5, .3, .01); }
         else Moves.disarm(m, m.getMainArm()); // 武器を取り落とす
     }
 
@@ -73,6 +73,9 @@ final class Dread {
         for (Body b : List.copyOf(BODIES)) if (!b.step()) BODIES.remove(b);
     }
     @SubscribeEvent static void stopped(ServerStoppedEvent e) { MIND.clear(); BODIES.clear(); }
+
+    /** 震えとうずくまりは凍結の値を借りている。燃えている体が凍っていると、バニラが毎tick消火の音を鳴らすので、その前に消しておく(姿勢は step が付け直す)。 */
+    @SubscribeEvent static void thaw(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent e) { if (e.getEntity() instanceof Mob m && m.getRemainingFireTicks() > 0 && MIND.containsKey(m)) m.setTicksFrozen(0); }
 
     private static boolean step(Mob m, Fear f, long now) {
         if (f.broken > now) {
@@ -121,9 +124,9 @@ final class Dread {
             ServerLevel l = (ServerLevel) v.level(); v.setDeltaMovement(Vec3.ZERO); v.setNoGravity(true); Vec3 p = v.position();
             if (way == 0) { // 見えない手に足をつかまれ、地面を擦って闇へ
                 v.noPhysics = false; v.move(net.minecraft.world.entity.MoverType.SELF, to.scale(Math.min(1, (age - 25) / 10.)).add(0, -.1, 0)); if (age % 3 == 0) Moves.smear(l, v);
-                if (age == 26) v.playSound(SoundEvents.GRAVEL_STEP, 1, .5f); if (age % 9 == 0) v.playSound(SoundEvents.GRAVEL_STEP, .9f, .6f); if (age > 56) l.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + .2, p.z, 6, .4, .1, .4, 0);
-            } else if (way == 1) { v.noPhysics = true; v.setPos(p.x, p.y - .035, p.z); l.sendParticles(ParticleTypes.SQUID_INK, p.x, Math.ceil(p.y) + .05, p.z, 5, .45, 0, .45, 0); if (age % 12 == 0) v.playSound(SoundEvents.HONEY_BLOCK_SLIDE, .9f, .5f); }
-            else { v.noPhysics = true; v.setPos(p.x, p.y + .012 * (age - 25), p.z); l.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 4, .3, .1, .3, .02); if (age == 27) v.playSound(SoundEvents.PORTAL_TRIGGER, .35f, 1.6f); }
+                if (age == 26) Moves.sound(v, SoundEvents.GRAVEL_STEP, 1, .5f); if (age % 9 == 0) Moves.sound(v, SoundEvents.GRAVEL_STEP, .9f, .6f); if (age > 56) l.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + .2, p.z, 6, .4, .1, .4, 0);
+            } else if (way == 1) { v.noPhysics = true; v.setPos(p.x, p.y - .035, p.z); l.sendParticles(ParticleTypes.SQUID_INK, p.x, Math.ceil(p.y) + .05, p.z, 5, .45, 0, .45, 0); if (age % 12 == 0) Moves.sound(v, SoundEvents.HONEY_BLOCK_SLIDE, .9f, .5f); }
+            else { v.noPhysics = true; v.setPos(p.x, p.y + .012 * (age - 25), p.z); l.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 4, .3, .1, .3, .02); if (age == 27) Moves.sound(v, SoundEvents.PORTAL_TRIGGER, .35f, 1.6f); }
             return true;
         }
     }

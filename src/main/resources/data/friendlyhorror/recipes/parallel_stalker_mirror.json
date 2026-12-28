@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:painting"
+  },
+  {
+   "item": "minecraft:clock"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:parallel_stalker_mirror"
+ }
+}

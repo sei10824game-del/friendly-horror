@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:paper"
+  },
+  {
+   "item": "minecraft:ghast_tear"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:scp_096_mirror"
+ }
+}

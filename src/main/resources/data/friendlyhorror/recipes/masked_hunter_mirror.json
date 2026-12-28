@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "group": "friendlyhorror_mirror",
+ "ingredients": [
+  {
+   "item": "friendlyhorror:cracked_mirror"
+  },
+  {
+   "item": "minecraft:bow"
+  },
+  {
+   "item": "minecraft:bone_block"
+  }
+ ],
+ "result": {
+  "item": "friendlyhorror:masked_hunter_mirror"
+ }
+}

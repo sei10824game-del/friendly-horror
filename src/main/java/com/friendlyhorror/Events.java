@@ -51,13 +51,14 @@ public final class Events {
     static HorrorAlly summon(Player p, Kind k, LivingEntity foe) {
         return free(p, k) ? enter(p, k, foe) : null;
     }
-    private static boolean free(Player p, Kind k) {
+    private static boolean free(Player p, Kind k) { return free(p, k, k == Kind.HEROBRINE); } // 瀕死の救援だけは待たない
+    private static boolean free(Player p, Kind k, boolean urgent) {
         Level l = p.level(); CompoundTag d = p.getPersistentData(); long now = l.getGameTime();
         if (l.isClientSide || !p.isAlive() || p.isSpectator() || !k.present() || k == Kind.TRUE_FORM && !Kind.roomy(p) || FriendlyHorror.DISABLED.get().contains(k.id)) return false;
-        if (now < d.getLong("fh_" + k.id) || k != Kind.HEROBRINE && now < d.getLong("fh_any")) return false; // 瀕死の救援だけは待たない
+        if (now < d.getLong("fh_" + k.id) || !urgent && now < d.getLong("fh_any")) return false;
         List<HorrorAlly> here = l.getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(64), a -> a.isAlive());
-        if (here.stream().filter(a -> p.getUUID().equals(a.ownerId())).count() >= FriendlyHorror.MAX_ALLIES.get()) return false;
-        return here.stream().noneMatch(a -> a.kind == k || k == Kind.VERITY && a.kind == Kind.VERITY_DEMON);
+        if (here.stream().filter(a -> p.getUUID().equals(a.ownerId()) && !a.bound()).count() >= FriendlyHorror.MAX_ALLIES.get()) return false;
+        return here.stream().noneMatch(a -> Bond.key(a.kind).equals(Bond.key(k)));
     }
     /** 今すぐ助けが要る時の、その相手。さっき傷つけてきた敵か、狙っている8マス以内の敵。居なければ null。 */
     static LivingEntity threat(Player p) {
@@ -80,9 +81,28 @@ public final class Events {
         Mob foe = loner(far); Kind k = any.get(p.getRandom().nextInt(any.size()));
         HorrorAlly a = FriendlyHorror.TYPES.get(k).get().create(l); if (a == null || !a.lurkNear(p, foe)) return null;
         l.addFreshEntity(a); d.putLong("fh_stalk", now + wait * 20L);
-        if (k != Kind.HEROBRINE) d.putLong("fh_" + k.id, now + FriendlyHorror.KIND_COOLDOWN.get() * 20L); // 瀕死の救援は、これで待たせない
+        if (k != Kind.HEROBRINE) d.putLong("fh_" + k.id, now + Bond.wait(p, k, FriendlyHorror.KIND_COOLDOWN.get())); // 瀕死の救援は、これで待たせない
         p.displayClientMessage(Component.translatable("stalk." + FriendlyHorror.ID, foe.getDisplayName()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
         return a;
+    }
+    /** とりつかれた仲の者は、死にそうになれば、条件に関わらず1体が駆けつける。 */
+    static HorrorAlly rescue(Player p, LivingEntity foe) {
+        List<Kind> l = new ArrayList<>(Kind.all()); l.removeIf(k -> Bond.level(p, k) < Bond.RESCUE || !free(p, k, true)); if (l.isEmpty()) return null;
+        return enter(p, l.get(p.getRandom().nextInt(l.size())), foe);
+    }
+    /** 相棒は、敵が居なくても、時々遠くから見守りに来る。 */
+    static HorrorAlly visit(Player p) {
+        List<Kind> l = new ArrayList<>(Kind.all()); l.removeIf(k -> k == Kind.VERITY_DEMON || Bond.level(p, k) < Bond.WATCH || !free(p, k)); if (l.isEmpty()) return null;
+        Kind k = l.get(p.getRandom().nextInt(l.size())); HorrorAlly a = FriendlyHorror.TYPES.get(k).get().create(p.level()); if (a == null || !a.visit(p)) return null;
+        p.level().addFreshEntity(a); p.getPersistentData().putLong("fh_" + k.id, p.level().getGameTime() + Bond.wait(p, k, FriendlyHorror.KIND_COOLDOWN.get()));
+        a.playSound(FriendlyHorror.sound(k, "ambient"), 1.4f, .8f); p.displayClientMessage(Component.translatable("bond." + FriendlyHorror.ID + ".watch").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
+        return a;
+    }
+    /** 戦っている者の相棒を呼び込む。揃えば連携技が出る。 */
+    static HorrorAlly partner(Player p, LivingEntity foe) {
+        for (HorrorAlly a : p.level().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(32), a -> a.isAlive() && p.getUUID().equals(a.ownerId()) && !a.stalking() && a.getTarget() != null))
+            for (Kind k : Kind.all()) if (DuoMoves.partners(a.kind.id).contains(k.id)) { HorrorAlly b = summon(p, k, foe); if (b != null) return b; }
+        return null;
     }
     /** 条件や上限を見ずに登場させる。 */
     static HorrorAlly enter(Player p, Kind k, LivingEntity foe) {
@@ -92,7 +112,7 @@ public final class Events {
         for (int i = 0; i < 16 && at == null; i++) at = Moves.stand(l, i == 0 && c == foe ? Moves.behind(foe, 3) : Moves.around(i < 8 ? c : p, 2.5 + i % 8 * .6, p.getRandom().nextInt(360)), type); // まず敵の背後。足場が無ければプレイヤーのそば
         HorrorAlly a = at == null ? null : type.create(l); if (a == null) return null;
         a.moveTo(at.x, at.y, at.z, 0, 0); a.arrive(p, foe); l.addFreshEntity(a);
-        d.putLong("fh_" + k.id, now + FriendlyHorror.KIND_COOLDOWN.get() * 20L); d.putLong("fh_any", now + FriendlyHorror.ANY_COOLDOWN.get() * 20L);
+        d.putLong("fh_" + k.id, now + Bond.wait(p, k, FriendlyHorror.KIND_COOLDOWN.get())); d.putLong("fh_any", now + FriendlyHorror.ANY_COOLDOWN.get() * 20L);
         a.playSound(FriendlyHorror.sound(k, "omen"), 1.6f, 1);
         p.displayClientMessage(Component.translatable("arrive." + FriendlyHorror.ID + "." + k.id).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
         if (k == Kind.HEROBRINE) { Moves.effect(p, MobEffects.DAMAGE_RESISTANCE, 120, 1); Moves.effect(p, MobEffects.REGENERATION, 120, 1); }
@@ -108,7 +128,7 @@ public final class Events {
         if (!(by instanceof LivingEntity foe)) return;
         if (v instanceof Player p) {
             if (!HorrorAlly.isHostile(foe)) return;
-            if (p.getHealth() - e.getAmount() <= p.getMaxHealth() * .35f) summon(p, Kind.HEROBRINE, foe);
+            if (p.getHealth() - e.getAmount() <= p.getMaxHealth() * .35f) { summon(p, Kind.HEROBRINE, foe); rescue(p, foe); }
             if (e.getSource().is(DamageTypeTags.IS_EXPLOSION)) summon(p, Kind.GREEN_STEVE, foe);
             else if (e.getSource().getDirectEntity() instanceof Projectile) summon(p, Kind.ENTITY_303, foe);
             else if (Moves.dir(p, foe).dot(Moves.facing(p)) < -.3) summon(p, Kind.VERITY, foe);
@@ -127,6 +147,7 @@ public final class Events {
         int n = now - d.getLong("fh_kill_at") < 200 ? d.getInt("fh_kills") + 1 : 1; // 10秒以内に次を倒すと連続扱い
         d.putInt("fh_kills", n); d.putLong("fh_kill_at", now);
         if (n >= 4) summon(p, Kind.KUCHISAKE, nearestHunter(p, 24));
+        for (HorrorAlly a : p.level().getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(20), a -> a.isAlive() && p.getUUID().equals(a.ownerId()))) Bond.add(p, a.kind, 1); // そばで見ていた者とも、なじむ
     }
 
     @SubscribeEvent
@@ -152,8 +173,10 @@ public final class Events {
         int hiding = !hunters.isEmpty() && p.isCrouching() ? d.getInt("fh_hiding") + 10 : 0;
         d.putInt("fh_hunted", hunted); d.putInt("fh_hiding", hiding);
         if (borrowed && p.getRandom().nextInt(40) == 0) stalk(p); // 平均20秒に1回の機会
+        if (borrowed && hunters.isEmpty() && p.getRandom().nextInt(300) == 0) visit(p); // 平均2分半に1回の機会
         Kind.Hunt hunt = look(p, hunters, hunted, hiding); if (hunt == null) return;
         Mob near = hunt.near(); int n = hunters.size(); boolean sky = hunt.sky();
+        if (borrowed && p.getRandom().nextInt(20) == 0) partner(p, near); // 平均10秒に1回の機会
         if (borrowed && p.getRandom().nextBoolean()) rifts(hunt); // どちらが先に見つけるかは運次第
         for (Mob m : hunters) if (m instanceof Creeper c && c.getSwellDir() > 0 && c.distanceTo(p) < 8) { summon(p, Kind.KUNEKUNE, c); break; }
         if (p.isSprinting() && p.getHealth() < p.getMaxHealth() * .7f && near.distanceTo(p) < 14) summon(p, Kind.TEKETEKE, near);
@@ -204,7 +227,7 @@ public final class Events {
         if (m.hasEffect(FriendlyHorror.BLEEDING.get())) Moves.drip(m, m.getEffect(FriendlyHorror.BLEEDING.get()).getAmplifier());
         if (m.hasEffect(FriendlyHorror.TERROR.get())) {
             if (!Moves.light(m)) { if (m.tickCount % 20 == 0) Moves.slow(m, 25, 1); return; } // ボス級は怯むだけ
-            m.setTicksFrozen(146); // 震えの見た目だけ借りる(凍結ダメージは Dread が止める)
+            if (m.getRemainingFireTicks() <= 0) m.setTicksFrozen(146); // 震えの見た目だけ借りる(凍結ダメージは Dread が止める)
             m.setTarget(null); m.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
             if (m instanceof Creeper c) c.setSwellDir(-1);
             if (m.getId() % 3 == 0) { m.getNavigation().stop(); m.setXRot(50); } // 3体に1体は逃げられず立ちすくむ

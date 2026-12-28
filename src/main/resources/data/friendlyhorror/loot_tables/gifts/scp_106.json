@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:gift",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:coal"
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:slime_ball"
+    }
+   ]
+  }
+ ]
+}

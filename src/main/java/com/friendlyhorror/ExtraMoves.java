@@ -46,7 +46,7 @@ final class ExtraMoves {
     }
 
     /** 自分の居ない場所から音を立てる。 */
-    static void from(HorrorAlly s, Vec3 p, SoundEvent e, float pitch) { s.level().playSound(null, p.x, p.y, p.z, e, net.minecraft.sounds.SoundSource.NEUTRAL, 1.2f, pitch); }
+    static void from(HorrorAlly s, Vec3 p, SoundEvent e, float pitch) { Moves.sound(s.level(), p, e, 1.2f, pitch); }
     /** 巨大な手足が落ちた場所を揺らす。 */
     static void quake(HorrorAlly s, Vec3 p, double r, double dmg, double kb) {
         ring(s, p, r, dmg, kb); fx(s, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s.getBlockStateOn()), p, 60, r * .5); fx(s, ParticleTypes.CLOUD, p, 14, r * .4); sfx(s, SoundEvents.GENERIC_EXPLODE, .5f);
@@ -557,5 +557,5 @@ final class ExtraMoves {
             default -> List.of();
         };
     }
-    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id), CounterMoves.of(id), PreyMoves.of(id), SignMoves.of(id)).flatMap(List::stream).toList(); }
+    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id), CounterMoves.of(id), PreyMoves.of(id), SignMoves.of(id), DuoMoves.of(id)).flatMap(List::stream).toList(); }
 }

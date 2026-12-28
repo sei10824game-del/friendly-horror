@@ -6,8 +6,10 @@ CRUEL = open(f'{HERE}/../src/main/java/com/friendlyhorror/CruelMoves.java', enco
 COUNTER = open(f'{HERE}/../src/main/java/com/friendlyhorror/CounterMoves.java', encoding='utf-8').read()
 PREY = open(f'{HERE}/../src/main/java/com/friendlyhorror/PreyMoves.java', encoding='utf-8').read()
 SIGN = open(f'{HERE}/../src/main/java/com/friendlyhorror/SignMoves.java', encoding='utf-8').read()
+DUOS = open(f'{HERE}/../src/main/java/com/friendlyhorror/DuoMoves.java', encoding='utf-8').read()
 # 技の長さと打撃時刻は Java が正。ここへ書き写さず読み取る
-HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel|riposte|prey|own)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL + COUNTER + PREY + SIGN)}
+HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel|riposte|prey|own|duo)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL + COUNTER + PREY + SIGN + DUOS)}
+PAIR = re.findall(r'duo\("(duo_\w+)", \d+, at\([\d, ]+\), "(\w+)", "(\w+)"', DUOS)   # (技, a, b)
 MORE = {}
 for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA + CRUEL + COUNTER + PREY): MORE.setdefault(m[1], []).extend(x.strip().lower() for x in m[2].split(','))
 for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(own\("(\w+)"', SIGN): MORE.setdefault(m[1], []).append(m[2])

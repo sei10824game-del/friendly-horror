@@ -58,8 +58,8 @@ enum Gore {
     record Torn(Entity from, Gore gore, int parts, Vec3 by, int ink) {}
     static final Queue<Torn> FRESH = new ArrayDeque<>();
     static void record(HorrorAlly by, Entity e, Gore g) {
-        Wound w = SEEN.computeIfAbsent(e, x -> new Wound()); w.ink = ink(by.kind, e);
-        FRESH.add(new Torn(e, g, g.parts & ~w.parts, by.getEyePosition(), w.ink)); w.add(g, e.tickCount);
+        if (Prefs.BLOOD.get() == Prefs.Blood.OFF) return; Wound w = SEEN.computeIfAbsent(e, x -> new Wound()); w.ink = ink(by.kind, e);
+        boolean whole = Prefs.BLOOD.get() == Prefs.Blood.MILD; if (!whole) FRESH.add(new Torn(e, g, g.parts & ~w.parts, by.getEyePosition(), w.ink)); w.add(g, e.tickCount); if (whole) w.parts = 0;
     }
 
     static final class Wound {

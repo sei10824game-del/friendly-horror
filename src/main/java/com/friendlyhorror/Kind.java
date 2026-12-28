@@ -360,6 +360,8 @@ public enum Kind {
     }
     /** 元の姿(名前)で出られず、独自デザインの姿と名前になるか。 */
     public boolean substitute() { return originalId() != null ? original() == null : donor() != null && !ModList.get().isLoaded(donor()); }
+    String titleKey() { return "entity." + FriendlyHorror.ID + "." + id + (substitute() ? ".alt" : ""); }
+    net.minecraft.network.chat.Component title() { return net.minecraft.network.chat.Component.translatable(titleKey()); }
     /** 元MODの素材だけで出来ている種類は、元MODが無ければ存在しない。 */
     public boolean present() { return rift == null || ModList.get().isLoaded("twixxel"); }
     static List<Kind> all() { return Arrays.stream(values()).filter(Kind::present).toList(); }
