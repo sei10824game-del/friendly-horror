@@ -15,6 +15,9 @@
 | スマイラー、ハウンド、スキン・スティーラー、クランプの形・画像・一部の動き | Monsters from the Backrooms (<https://modrinth.com/mod/monsters-from-the-backrooms>) | Jack_Pulya | LICENSE_monsters-from-the-backrooms |
 | コンフュージング・ドゥエラー | The Confusing Dweller (<https://modrinth.com/mod/the-confusing-dweller>) | BenniBlitz (BenniBlitzbold) | 下の MIT License |
 | ハウラー、バンシー | Grim & Bleak (<https://modrinth.com/mod/grim-and-bleak>) | TDO | 下の MIT License |
+| ミッドナイト・ラーカー、オミンアイ、オブフスケイテッド | The Midnight Lurker (<https://modrinth.com/mod/the-midnight-lurker>) | Voxla | 下の MIT License |
+| ストーカー(深淵)、ウィーバー・オブ・ソウルズ、マスクド・ハンター、フォールス・ハイドラ、マニアック、デスズ・モウ、ホロウド、フォーセイクン | The Deep Void (<https://www.curseforge.com/minecraft/mc-mods/the-deep-void>) | Sombrius | 下の MIT License |
+| シェイド | Creatures of Petrichor (<https://github.com/UAVwaffle/Creatures-of-Petrichor-FORGE-1.20.1>) | Aquaila_Herik (UAVwaffle)、Tip_Mischiff (形・動き・画像)、Zephyreon4 (企画・デザイン)、Ordana (発光画像) | 下の MIT License |
 
 ### MIT License
 
@@ -55,3 +58,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## 4. 同梱していない物
 
 Verity JE、The Parallel Stalker Remake: Java Edition、The Knocker、Long Horse、Crawling Dread (zerskii) など再配布できないMODの素材は入れていません。元MODが入っている時だけ、その場で参照します。
+
+The Midnight Lurker と The Deep Void の効果音は、別の作者の物が混ざっている、または作者が書かれていないため、入れていません。音はバニラの効果音の組み合わせです。
+
+形と画像を検討して見送った物: Assimilated Dweller と The Hydra (移植版で、元の作者の許可を確かめられない)、The Choke (絵の出どころが不明)、Terrors in the Dark と Fights & Frights (配布ページと jar の中でライセンスが食い違う)、Null Presence (All Rights Reserved)。

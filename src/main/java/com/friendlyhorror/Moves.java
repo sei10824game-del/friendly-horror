@@ -147,7 +147,9 @@ public final class Moves {
         lookAt(t, s); Dread.add(t, 25, s); return f;
     }
     /** ジャンプスケアの入り: 鼻先に現れ、目をそらせなくする。deg=0 が相手の正面。 */
-    static void ambush(HorrorAlly s, LivingEntity t, int ticks, double deg) { pinned(t, ticks); teleport(s, around(t, .9, deg), t); lookAt(t, s); }
+    /** 相手のそばに立つ距離。原作どおり2倍の体のフォールス・ハイドラは、相手を踏まないように離れる。 */
+    static double off(HorrorAlly s, double r) { return s.kind == Kind.FALSE_HYDRA ? 3 : r; }
+    static void ambush(HorrorAlly s, LivingEntity t, int ticks, double deg) { pinned(t, ticks); teleport(s, around(t, off(s, .9), deg), t); lookAt(t, s); }
     static void lookAt(LivingEntity t, HorrorAlly s) {
         if (!light(t) || !(t instanceof net.minecraft.world.entity.Mob m)) return; // ボス級は振り向かない
         float y = yaw(t, s); t.setYRot(y); t.yHeadRot = y; t.yBodyRot = y; m.getLookControl().setLookAt(s, 180, 180);

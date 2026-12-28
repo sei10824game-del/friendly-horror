@@ -2942,6 +2942,954 @@
    }
   ]
  },
+ "midnight_lurker.ambient": {
+  "subtitle": "subtitles.friendlyhorror.midnight_lurker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.heartbeat",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 0.7
+   },
+   {
+    "name": "minecraft:ambient.cave",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "midnight_lurker.omen": {
+  "subtitle": "subtitles.friendlyhorror.midnight_lurker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.stare",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "midnight_lurker.attack": {
+  "subtitle": "subtitles.friendlyhorror.midnight_lurker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.8
+   },
+   {
+    "name": "minecraft:entity.warden.roar",
+    "type": "event",
+    "pitch": 1.5,
+    "volume": 0.6
+   }
+  ]
+ },
+ "midnight_lurker.hurt": {
+  "subtitle": "subtitles.friendlyhorror.midnight_lurker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.hurt",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "midnight_lurker.death": {
+  "subtitle": "subtitles.friendlyhorror.midnight_lurker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.enderman.death",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "midnight_lurker.vanish": {
+  "subtitle": "subtitles.friendlyhorror.midnight_lurker",
+  "sounds": [
+   {
+    "name": "minecraft:particle.soul_escape",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "omineye.ambient": {
+  "subtitle": "subtitles.friendlyhorror.omineye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.elder_guardian.ambient",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.6
+   },
+   {
+    "name": "minecraft:entity.ravager.ambient",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "omineye.omen": {
+  "subtitle": "subtitles.friendlyhorror.omineye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.elder_guardian.curse",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.4
+   }
+  ]
+ },
+ "omineye.attack": {
+  "subtitle": "subtitles.friendlyhorror.omineye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.roar",
+    "type": "event",
+    "pitch": 0.45,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:entity.warden.roar",
+    "type": "event",
+    "pitch": 0.8,
+    "volume": 0.7
+   }
+  ]
+ },
+ "omineye.hurt": {
+  "subtitle": "subtitles.friendlyhorror.omineye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "omineye.death": {
+  "subtitle": "subtitles.friendlyhorror.omineye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.death",
+    "type": "event",
+    "pitch": 0.45,
+    "volume": 1.0
+   }
+  ]
+ },
+ "omineye.vanish": {
+  "subtitle": "subtitles.friendlyhorror.omineye",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.dig",
+    "type": "event",
+    "pitch": 0.8,
+    "volume": 1.0
+   }
+  ]
+ },
+ "obfuscated.ambient": {
+  "subtitle": "subtitles.friendlyhorror.obfuscated",
+  "sounds": [
+   {
+    "name": "minecraft:block.sculk_sensor.clicking",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.7
+   },
+   {
+    "name": "minecraft:entity.warden.listening",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "obfuscated.omen": {
+  "subtitle": "subtitles.friendlyhorror.obfuscated",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.listening",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "obfuscated.attack": {
+  "subtitle": "subtitles.friendlyhorror.obfuscated",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ghast.scream",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.7
+   },
+   {
+    "name": "minecraft:entity.vex.charge",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 1.0
+   }
+  ]
+ },
+ "obfuscated.hurt": {
+  "subtitle": "subtitles.friendlyhorror.obfuscated",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vex.hurt",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "obfuscated.death": {
+  "subtitle": "subtitles.friendlyhorror.obfuscated",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vex.death",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 1.0
+   }
+  ]
+ },
+ "obfuscated.vanish": {
+  "subtitle": "subtitles.friendlyhorror.obfuscated",
+  "sounds": [
+   {
+    "name": "minecraft:block.sculk.spread",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 1.0
+   }
+  ]
+ },
+ "void_stalker.ambient": {
+  "subtitle": "subtitles.friendlyhorror.void_stalker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.ambient",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   },
+   {
+    "name": "minecraft:block.sculk_catalyst.bloom",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "void_stalker.omen": {
+  "subtitle": "subtitles.friendlyhorror.void_stalker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.nearby_close",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 1.0
+   }
+  ]
+ },
+ "void_stalker.attack": {
+  "subtitle": "subtitles.friendlyhorror.void_stalker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.roar",
+    "type": "event",
+    "pitch": 1.2,
+    "volume": 0.8
+   },
+   {
+    "name": "minecraft:entity.enderman.scream",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 0.7
+   }
+  ]
+ },
+ "void_stalker.hurt": {
+  "subtitle": "subtitles.friendlyhorror.void_stalker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.hurt",
+    "type": "event",
+    "pitch": 1.2,
+    "volume": 1.0
+   }
+  ]
+ },
+ "void_stalker.death": {
+  "subtitle": "subtitles.friendlyhorror.void_stalker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.death",
+    "type": "event",
+    "pitch": 1.1,
+    "volume": 1.0
+   }
+  ]
+ },
+ "void_stalker.vanish": {
+  "subtitle": "subtitles.friendlyhorror.void_stalker",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.dig",
+    "type": "event",
+    "pitch": 1.2,
+    "volume": 1.0
+   }
+  ]
+ },
+ "soul_weaver.ambient": {
+  "subtitle": "subtitles.friendlyhorror.soul_weaver",
+  "sounds": [
+   {
+    "name": "minecraft:particle.soul_escape",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:entity.skeleton.ambient",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.5
+   }
+  ]
+ },
+ "soul_weaver.omen": {
+  "subtitle": "subtitles.friendlyhorror.soul_weaver",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.resonate",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.7
+   }
+  ]
+ },
+ "soul_weaver.attack": {
+  "subtitle": "subtitles.friendlyhorror.soul_weaver",
+  "sounds": [
+   {
+    "name": "minecraft:entity.skeleton_horse.death",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:entity.ghast.scream",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "soul_weaver.hurt": {
+  "subtitle": "subtitles.friendlyhorror.soul_weaver",
+  "sounds": [
+   {
+    "name": "minecraft:entity.skeleton_horse.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "soul_weaver.death": {
+  "subtitle": "subtitles.friendlyhorror.soul_weaver",
+  "sounds": [
+   {
+    "name": "minecraft:entity.skeleton_horse.death",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 1.0
+   }
+  ]
+ },
+ "soul_weaver.vanish": {
+  "subtitle": "subtitles.friendlyhorror.soul_weaver",
+  "sounds": [
+   {
+    "name": "minecraft:particle.soul_escape",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "masked_hunter.ambient": {
+  "subtitle": "subtitles.friendlyhorror.masked_hunter",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea_leaves.step",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.7
+   },
+   {
+    "name": "minecraft:entity.player.breath",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.5
+   }
+  ]
+ },
+ "masked_hunter.omen": {
+  "subtitle": "subtitles.friendlyhorror.masked_hunter",
+  "sounds": [
+   {
+    "name": "minecraft:block.chain.hit",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.7
+   }
+  ]
+ },
+ "masked_hunter.attack": {
+  "subtitle": "subtitles.friendlyhorror.masked_hunter",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.screaming.prepare_ram",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:entity.ravager.attack",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "masked_hunter.hurt": {
+  "subtitle": "subtitles.friendlyhorror.masked_hunter",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.screaming.hurt",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "masked_hunter.death": {
+  "subtitle": "subtitles.friendlyhorror.masked_hunter",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.screaming.death",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 1.0
+   }
+  ]
+ },
+ "masked_hunter.vanish": {
+  "subtitle": "subtitles.friendlyhorror.masked_hunter",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea_leaves.break",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "false_hydra.ambient": {
+  "subtitle": "subtitles.friendlyhorror.false_hydra",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.flute",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   },
+   {
+    "name": "minecraft:entity.allay.ambient_without_item",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.6
+   }
+  ]
+ },
+ "false_hydra.omen": {
+  "subtitle": "subtitles.friendlyhorror.false_hydra",
+  "sounds": [
+   {
+    "name": "minecraft:block.note_block.flute",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 0.7
+   },
+   {
+    "name": "minecraft:entity.villager.ambient",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.5
+   }
+  ]
+ },
+ "false_hydra.attack": {
+  "subtitle": "subtitles.friendlyhorror.false_hydra",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ghast.scream",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.8
+   },
+   {
+    "name": "minecraft:entity.villager.no",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "false_hydra.hurt": {
+  "subtitle": "subtitles.friendlyhorror.false_hydra",
+  "sounds": [
+   {
+    "name": "minecraft:entity.villager.hurt",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "false_hydra.death": {
+  "subtitle": "subtitles.friendlyhorror.false_hydra",
+  "sounds": [
+   {
+    "name": "minecraft:entity.villager.death",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 1.0
+   }
+  ]
+ },
+ "false_hydra.vanish": {
+  "subtitle": "subtitles.friendlyhorror.false_hydra",
+  "sounds": [
+   {
+    "name": "minecraft:block.rooted_dirt.break",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "maniac.ambient": {
+  "subtitle": "subtitles.friendlyhorror.maniac",
+  "sounds": [
+   {
+    "name": "minecraft:entity.pillager.ambient",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.6
+   },
+   {
+    "name": "minecraft:block.lantern.hit",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.5
+   }
+  ]
+ },
+ "maniac.omen": {
+  "subtitle": "subtitles.friendlyhorror.maniac",
+  "sounds": [
+   {
+    "name": "minecraft:block.lever.click",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:block.lantern.place",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "maniac.attack": {
+  "subtitle": "subtitles.friendlyhorror.maniac",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.celebrate",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:entity.vindicator.ambient",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "maniac.hurt": {
+  "subtitle": "subtitles.friendlyhorror.maniac",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.hurt",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "maniac.death": {
+  "subtitle": "subtitles.friendlyhorror.maniac",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.death",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "maniac.vanish": {
+  "subtitle": "subtitles.friendlyhorror.maniac",
+  "sounds": [
+   {
+    "name": "minecraft:block.candle.extinguish",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "death_maw.ambient": {
+  "subtitle": "subtitles.friendlyhorror.death_maw",
+  "sounds": [
+   {
+    "name": "minecraft:entity.hoglin.ambient",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.5
+   },
+   {
+    "name": "minecraft:block.rooted_dirt.step",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.7
+   }
+  ]
+ },
+ "death_maw.omen": {
+  "subtitle": "subtitles.friendlyhorror.death_maw",
+  "sounds": [
+   {
+    "name": "minecraft:block.rooted_dirt.break",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "death_maw.attack": {
+  "subtitle": "subtitles.friendlyhorror.death_maw",
+  "sounds": [
+   {
+    "name": "minecraft:entity.phantom.bite",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:entity.hoglin.angry",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "death_maw.hurt": {
+  "subtitle": "subtitles.friendlyhorror.death_maw",
+  "sounds": [
+   {
+    "name": "minecraft:entity.hoglin.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "death_maw.death": {
+  "subtitle": "subtitles.friendlyhorror.death_maw",
+  "sounds": [
+   {
+    "name": "minecraft:entity.hoglin.death",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "death_maw.vanish": {
+  "subtitle": "subtitles.friendlyhorror.death_maw",
+  "sounds": [
+   {
+    "name": "minecraft:block.sand.break",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "hollowed.ambient": {
+  "subtitle": "subtitles.friendlyhorror.hollowed",
+  "sounds": [
+   {
+    "name": "minecraft:block.wooden_door.open",
+    "type": "event",
+    "pitch": 0.3,
+    "volume": 0.5
+   },
+   {
+    "name": "minecraft:entity.ghast.ambient",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.3
+   }
+  ]
+ },
+ "hollowed.omen": {
+  "subtitle": "subtitles.friendlyhorror.hollowed",
+  "sounds": [
+   {
+    "name": "minecraft:block.wooden_door.open",
+    "type": "event",
+    "pitch": 0.25,
+    "volume": 0.8
+   }
+  ]
+ },
+ "hollowed.attack": {
+  "subtitle": "subtitles.friendlyhorror.hollowed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ghast.scream",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 0.8
+   },
+   {
+    "name": "minecraft:entity.zombie.break_wooden_door",
+    "type": "event",
+    "pitch": 0.3,
+    "volume": 0.6
+   }
+  ]
+ },
+ "hollowed.hurt": {
+  "subtitle": "subtitles.friendlyhorror.hollowed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.zombie.attack_wooden_door",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.7
+   }
+  ]
+ },
+ "hollowed.death": {
+  "subtitle": "subtitles.friendlyhorror.hollowed",
+  "sounds": [
+   {
+    "name": "minecraft:entity.zombie.break_wooden_door",
+    "type": "event",
+    "pitch": 0.3,
+    "volume": 1.0
+   }
+  ]
+ },
+ "hollowed.vanish": {
+  "subtitle": "subtitles.friendlyhorror.hollowed",
+  "sounds": [
+   {
+    "name": "minecraft:block.vine.break",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "forsaken.ambient": {
+  "subtitle": "subtitles.friendlyhorror.forsaken",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ghast.ambient",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 0.4
+   },
+   {
+    "name": "minecraft:entity.skeleton.ambient",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.5
+   }
+  ]
+ },
+ "forsaken.omen": {
+  "subtitle": "subtitles.friendlyhorror.forsaken",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ghast.ambient",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.7
+   }
+  ]
+ },
+ "forsaken.attack": {
+  "subtitle": "subtitles.friendlyhorror.forsaken",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ghast.scream",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.6
+   },
+   {
+    "name": "minecraft:entity.skeleton.hurt",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "forsaken.hurt": {
+  "subtitle": "subtitles.friendlyhorror.forsaken",
+  "sounds": [
+   {
+    "name": "minecraft:entity.skeleton.hurt",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "forsaken.death": {
+  "subtitle": "subtitles.friendlyhorror.forsaken",
+  "sounds": [
+   {
+    "name": "minecraft:entity.skeleton.death",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "forsaken.vanish": {
+  "subtitle": "subtitles.friendlyhorror.forsaken",
+  "sounds": [
+   {
+    "name": "minecraft:block.gravel.break",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "wood_shade.ambient": {
+  "subtitle": "subtitles.friendlyhorror.wood_shade",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea_leaves.step",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 0.6
+   },
+   {
+    "name": "minecraft:block.wooden_trapdoor.open",
+    "type": "event",
+    "pitch": 0.3,
+    "volume": 0.4
+   }
+  ]
+ },
+ "wood_shade.omen": {
+  "subtitle": "subtitles.friendlyhorror.wood_shade",
+  "sounds": [
+   {
+    "name": "minecraft:block.wooden_door.open",
+    "type": "event",
+    "pitch": 0.35,
+    "volume": 0.7
+   }
+  ]
+ },
+ "wood_shade.attack": {
+  "subtitle": "subtitles.friendlyhorror.wood_shade",
+  "sounds": [
+   {
+    "name": "minecraft:entity.zombie.break_wooden_door",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 0.6
+   },
+   {
+    "name": "minecraft:entity.ravager.roar",
+    "type": "event",
+    "pitch": 0.8,
+    "volume": 0.5
+   }
+  ]
+ },
+ "wood_shade.hurt": {
+  "subtitle": "subtitles.friendlyhorror.wood_shade",
+  "sounds": [
+   {
+    "name": "minecraft:block.wood.hit",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "wood_shade.death": {
+  "subtitle": "subtitles.friendlyhorror.wood_shade",
+  "sounds": [
+   {
+    "name": "minecraft:entity.zombie.break_wooden_door",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "wood_shade.vanish": {
+  "subtitle": "subtitles.friendlyhorror.wood_shade",
+  "sounds": [
+   {
+    "name": "minecraft:block.rooted_dirt.break",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
  "rift_evil.ambient": {
   "subtitle": "subtitles.friendlyhorror.rift_evil",
   "sounds": [

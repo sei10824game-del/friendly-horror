@@ -1,7 +1,7 @@
 """全モーションの生成。姿勢は (前後pitch, ひねりyaw, 開きroll)。腕脚は pitch が負で前へ上がる。
    ここの打撃時刻(秒)は Kind.java の hits(tick/20) と対応させている。"""
 import json, math, os, re
-import extra, known, cruel, life, prey, dread
+import extra, known, cruel, life, prey, dread, deep
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../src/main/resources/assets/friendlyhorror/animations')
 STD = {k: k for k in ('root body head jaw ra rf rh la lf lh rl rs ll ls mask sciss blade_a blade_b sickle hat skirt t1 t2 b1 tongue block').split()}
 CAVE = dict(root='base', hip='lowerbody', body='upperbody', neck='neck', head='head', jaw='jaw', ra='rightupperarm', rf='rightlowerarm', rh='righthand', la='leftupperarm', lf='leftlowerarm', lh='lefthand', rl='upperrightleg', rs='lowerrightleg', ll='upperleftleg', ls='lowerleftleg')
@@ -416,5 +416,5 @@ def rifts():
 
 if __name__ == '__main__':
     for f in (e303, sdw, nul, green, alex, ender, herobrine, cave, goat, fog, verity, demon, stalker, kuchi, teke, hachi, kune, rifts): f()
-    for f in extra.NEW + known.ALL + dread.NEW: f(Rig)
+    for f in extra.NEW + known.ALL + dread.NEW + deep.NEW: f(Rig)
     known.pale_hound(Rig, CAVE)

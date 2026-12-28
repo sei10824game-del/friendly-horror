@@ -158,7 +158,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         if (doomed != null) { doomStep(); return; }
         carry();
         if (tickCount % 10 == 0 && stalk == 0) provoke();
-        if (kind == Kind.TRUE_FORM && tickCount % 20 == 0 && ward() != null && (inside = Kind.outdoors(ward()) ? 0 : inside + 1) > 4) { depart(); return; } // 山のような体は、家や洞窟まで付いて来ない
+        if ((kind == Kind.TRUE_FORM || kind == Kind.FALSE_HYDRA) && tickCount % 20 == 0 && ward() != null && (inside = Kind.outdoors(ward()) ? 0 : inside + 1) > 4) { depart(); return; } // 山のような体は、家や洞窟まで付いて来ない
         if (current != null) { attackStep(); return; }
         if (tickCount % 10 == 0) { Entity u = findUntouchable(); if (u != null) { condemn(u, false); return; } }
         if (gloat()) return;
@@ -198,7 +198,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         appear = 0; entityData.set(APPEARING, false); triggerAnim("act", "startled"); playSound(FriendlyHorror.sound(kind, "hurt"), 1.4f, 1);
         super.hurt(damageSources().magic(), Math.min(getMaxHealth() * .3f, getHealth() - 1));
     }
-    private Vec3 grip(Entity e) { return position().add(Moves.facing(this).scale(1.3 + Math.min(2, e.getBbWidth()) / 2)); }
+    private Vec3 grip(Entity e) { return position().add(Moves.facing(this).scale((kind == Kind.FALSE_HYDRA ? 3.2 : 1.3) + Math.min(2, e.getBbWidth()) / 2)); }
     private boolean roomAhead(Entity e) { return level().noCollision(this, AABB.ofSize(grip(e).add(0, 1, 0), .6, 1.8, .6)); }
     private void pin() {
         Vec3 g = grip(doomed); float y = getYRot() + 180; double shake = doom < 0 || doom > 14 ? (random.nextDouble() - .5) * .12 : 0;

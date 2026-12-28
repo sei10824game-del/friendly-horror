@@ -10,7 +10,7 @@ HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.findite
 MORE = {}
 for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA + CRUEL + COUNTER + PREY): MORE.setdefault(m[1], []).extend(x.strip().lower() for x in m[2].split(','))
 K = lambda k: k.replace('_pos', '.position').replace('_scl', '.scale')
-Z0 = lambda k: (1, 1, 1) if k.endswith('_scl') else (0, 0, 0)
+Z0 = lambda k: None if k[0] == '@' else (1, 1, 1) if k.endswith('_scl') else (0, 0, 0)   # '@…' は deep.py が角度を計算する目標点
 
 def seq(nm, *fr):
     """(tick, 姿勢[, 1=叩きつける加速])。書かれていない関節は基本姿勢として補う。"""

@@ -103,6 +103,30 @@ final class CruelMoves {
                 cruel("pulled_tight", 64, at(10, 20, 30, 40, 52), WALK, 1.3, .5, false, 2.5, 7, g(ARM_R, ARM_L, STRETCH, NECK), ParticleTypes.CRIT, SoundEvents.LEASH_KNOT_BREAK, .5f, NONE));
             case "true_form" -> List.of( // 口の上に吊るし、足の方から少しずつ
                 cruel("eaten_feet_first", 78, at(16, 29, 41, 53, 65), WALK, 3, 6, false, 2.5, 8, g(LEG_R, LEG_L, null, GUT), null, SoundEvents.GENERIC_EAT, .4f, feed(1.5)));
+            case "midnight_lurker" -> List.of( // 自分のように垂れ下がるまで、顎を引き下ろす
+                cruel("jaw_like_mine", 60, at(10, 21, 32, 45), WALK, 1.3, .4, false, 3, 8, g(null, JAW, THROAT), null, SoundEvents.CROP_BREAK, .4f, NONE));
+            case "omineye" -> List.of( // 腹の口へ押し込み、腰から噛み切る
+                cruel("bitten_at_the_waist", 64, at(10, 21, 31, 41, 53), WALK, .9, .4, false, 2.5, 8, g(GUT, null, BEND, LEGS), ParticleTypes.CRIT, SoundEvents.PHANTOM_BITE, .3f, feed(1.5)));
+            case "obfuscated" -> List.of( // 声を出したので、声の出る所を引き抜く
+                cruel("where_the_sound_comes_from", 58, at(9, 20, 31, 43), 0, 1.3, .6, false, 3, 8, g(null, null, THROAT), ParticleTypes.SQUID_INK, SoundEvents.SCULK_CLICKING, .5f, NONE));
+            case "void_stalker" -> List.of( // 鎌の爪で吊るし、魂を収穫する
+                cruel("harvest_of_souls", 64, at(10, 21, 32, 43, 54), WALK, 1.8, 1.2, false, 2.5, 7, g(IMPALE, THIN, ARM_L, THIN), ParticleTypes.SCULK_SOUL, SoundEvents.SOUL_ESCAPE, .4f, feed(2)));
+            case "soul_weaver" -> List.of( // 体から糸を引き出し、ほどいていく
+                cruel("unravelled", 66, at(10, 21, 32, 43, 55), 0, 2.2, .3, false, 2.5, 8, g(null, FLAY, THIN, WRING), ParticleTypes.SOUL, SoundEvents.LEASH_KNOT_BREAK, .4f, NONE));
+            case "masked_hunter" -> List.of( // 狩った獲物を、その場でさばく
+                cruel("field_dressing", 66, at(10, 21, 32, 43, 55), WALK, 1.6, 0, true, 2.5, 7, g(null, GUT, FLAY, LEG_R), null, SoundEvents.SHEEP_SHEAR, .4f, NONE));
+            case "false_hydra" -> List.of( // 五つの頭で、一人を分け合う
+                cruel("shared_meal", 68, at(10, 20, 30, 40, 50, 60), WALK, 2.1, .5, false, 2.2, 6, g(ARM_R, ARM_L, LEG_R, LEG_L, GUT), null, SoundEvents.GENERIC_EAT, .3f, feed(1.5)));
+            case "maniac" -> List.of( // 膝を撃ち、もう片方も撃ち、弾を込め、顔の前に立つ
+                cruel("one_knee_at_a_time", 70, at(10, 22, 36, 58), WALK, 1.3, 0, true, 3.5, 9, g(LEG_R, LEG_L, FACE), ParticleTypes.SMOKE, SoundEvents.FIREWORK_ROCKET_BLAST, .4f, NONE));
+            case "death_maw" -> List.of( // 二つの口が、両側から引っ張り合う
+                cruel("a_mouth_for_each_half", 60, at(9, 20, 31, 42, 51), WALK, 2, 0, false, 2.5, 7, g(STRETCH, null, GUT, LEGS), null, SoundEvents.PHANTOM_BITE, .3f, feed(1.5)));
+            case "hollowed" -> List.of( // 自分と同じように、中を空にする
+                cruel("hollow_like_me", 64, at(10, 22, 34, 46, 55), WALK, 1.6, 1.1, false, 2.5, 7, g(EYES, GUT, THIN, THIN), ParticleTypes.SOUL, SoundEvents.SOUL_ESCAPE, .3f, feed(1.5)));
+            case "forsaken" -> List.of( // 片方の頭が押さえ、もう片方が首をねじ切る
+                cruel("two_heads_are_better", 60, at(9, 20, 31, 44), WALK, 1.5, .3, false, 3, 8, g(null, ARM_L, NECK), ParticleTypes.CRIT, SoundEvents.BONE_BLOCK_BREAK, .4f, NONE));
+            case "wood_shade" -> List.of( // 枝で貫き、四方へ伸ばして、木にする
+                cruel("grown_through", 64, at(10, 21, 32, 43, 54), 0, 1.3, .5, false, 2.5, 7, g(IMPALE, null, STRETCH, ARM_R), ParticleTypes.SPORE_BLOSSOM_AIR, SoundEvents.ROOTED_DIRT_BREAK, .4f, NONE));
             case "showman" -> List.of( // 人体切断の出し物。種も仕掛けも無い
                 cruel("sawing_in_half", 62, at(10, 18, 26, 34, 48), 0, 1, .2, false, 2, 8, g(null, null, null, LEGS), ParticleTypes.NOTE, SoundEvents.UI_STONECUTTER_TAKE_RESULT, .6f, (s, t, i) -> { if (i == 4) sfx(s, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1); }));
             case "borrowed_voice" -> List.of( // のどごと声を持ち去る

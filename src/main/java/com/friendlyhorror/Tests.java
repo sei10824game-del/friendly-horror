@@ -65,7 +65,10 @@ public class Tests {
     @GameTest(template = ARENA, batch = "size")
     public static void sizesMatchTheOriginals(GameTestHelper h) {
         for (Kind k : Kind.values()) if (k.rift != null) { float own = k == Kind.R_LUSTER ? .475f : k == Kind.R_HORNS || k == Kind.R_GOAT_BAD ? .4385f : 1; h.assertTrue(Math.abs(k.tall - k.rift.px() * own / 16) < .02, k.id + " の高さが元と違う " + k.tall); }
-        h.assertTrue(Kind.GIANT_ALEX.tall == 12 && Math.abs(Kind.PARALLEL_STALKER.tall - 6.2f) < .01 && Kind.TRUE_FORM.tall == 17 && Kind.HAULER.tall == 5.2f && Kind.PICKETT.tall == 4.4f && Kind.TANGLE.tall == 3, "身長が出典と違う"); h.succeed();
+        h.assertTrue(Kind.GIANT_ALEX.tall == 12 && Math.abs(Kind.PARALLEL_STALKER.tall - 6.2f) < .01 && Kind.TRUE_FORM.tall == 17 && Kind.HAULER.tall == 5.2f && Kind.PICKETT.tall == 4.4f && Kind.TANGLE.tall == 3, "身長が出典と違う");
+        // 同梱した12体は、元モデルの骨と寸法そのまま。立ち・歩きの間の一番高い所を測った値(ブロック)と比べる
+        java.util.Map.of(Kind.MIDNIGHT_LURKER, 2.66f, Kind.OMINEYE, 3.02f, Kind.OBFUSCATED, 2.86f, Kind.VOID_STALKER, 3.71f, Kind.SOUL_WEAVER, 5.15f, Kind.MASKED_HUNTER, 4.05f, Kind.FALSE_HYDRA, 8.76f, Kind.MANIAC, 2.92f, Kind.DEATH_MAW, 3.62f, Kind.HOLLOWED, 6.99f).forEach((k, t) -> h.assertTrue(Math.abs(k.tall - t) < .1 && k.grow() == (k == Kind.MIDNIGHT_LURKER || k == Kind.OBFUSCATED ? .975f : k == Kind.FALSE_HYDRA ? 2 : 1), k.id + " の高さが元と違う " + k.tall));
+        h.assertTrue(Math.abs(Kind.FORSAKEN.tall - 3.41f) < .1 && Math.abs(Kind.WOOD_SHADE.tall - 2.96f) < .1, "高さが元と違う"); h.succeed();
     }
 
     @GameTestGenerator
@@ -201,7 +204,7 @@ public class Tests {
         h.runAfterDelay(90, () -> { for (Husk x : v) h.assertTrue(x.isRemoved(), "遺体が残った"); sweep(h); h.succeed(); });
     }
     /** 普通に戦っている中でも、逃げる敵を走って追わず、行く手へ回り込む。 */
-    @GameTest(template = ARENA, batch = "dread_hunt", timeoutTicks = 900)
+    @GameTest(template = ARENA, batch = "dread_hunt", timeoutTicks = 4000) // つかみ続けて敵が離れない間は回り込まないので、長めに待つ
     public static void walksDownFleeingFoe(GameTestHelper h) { sweep(h);
         HorrorAlly s = ally(h, Kind.KUCHISAKE, 3, 3); Husk t = h.spawn(EntityType.HUSK, new Vec3(6, 2, 6)); while (t.getId() % 3 == 0) { t.discard(); t = h.spawn(EntityType.HUSK, new Vec3(6, 2, 6)); } // 3体に1体は、逃げずに立ちすくむ
         Husk e = t; t.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(140); t.setHealth(140);
@@ -361,6 +364,29 @@ public class Tests {
             l.getServer().getCommands().performPrefixedCommand(c, box + "minecraft:forest"); try { call.accept(Kind.CONFUSING_DWELLER, new Mob[]{side}); } finally { l.getServer().getCommands().performPrefixedCommand(c, box + "minecraft:plains"); } });
         BlockPos eye = BlockPos.containing(p.getEyePosition()); for (BlockPos b : List.of(eye.offset(1, 0, 0), eye.offset(-1, 0, 0), eye.offset(1, 0, 1), eye.offset(-1, 0, 1))) l.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
         call.accept(Kind.CLUMP, new Mob[]{side}); h.succeed();
+    }
+    /** 深淵から来た12体: それぞれの条件を満たすと来て、条件が欠けると来ない。 */
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one18")
+    public static void deepOnesAnswerTheirCalls(GameTestHelper h) { sweep(h);
+        var l = h.getLevel(); Player p = player(h, 8, 8); openSky(h, p); p.setYRot(0); p.setYHeadRot(0); p.setXRot(0); BlockPos at = p.blockPosition();
+        Husk a = dummy(h, 3, 8, 20), b = dummy(h, 8, 13, 20), c = dummy(h, 13, 8, 20), d = dummy(h, 8, 3, 20); Mob s1 = h.spawnWithNoFreeWill(EntityType.SKELETON, new Vec3(4, 2, 12)), s2 = h.spawnWithNoFreeWill(EntityType.STRAY, new Vec3(12, 2, 12));
+        java.util.function.BiPredicate<Kind, List<Mob>> comes = (k, f) -> k.call.test(Events.look(p, new ArrayList<>(f), 0, 0)); long day = l.getDayTime();
+        java.util.function.BiConsumer<Kind, List<Mob>> yes = (k, f) -> h.assertTrue(comes.test(k, f), k.id + " が条件を満たしても来ない"), no = (k, f) -> h.assertTrue(!comes.test(k, f), k.id + " が条件なしで来る");
+        java.util.function.Consumer<String> biome = n -> l.getServer().getCommands().performPrefixedCommand(l.getServer().createCommandSourceStack().withSuppressedOutput(), "fillbiome %d %d %d %d %d %d minecraft:%s".formatted(at.getX() - 4, at.getY() - 2, at.getZ() - 4, at.getX() + 4, at.getY() + 4, at.getZ() + 4, n));
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.Block> put = (q, k) -> l.setBlock(q, k.defaultBlockState(), 2);
+        try {
+            l.setDayTime(6000); l.updateSkyBrightness();
+            yes.accept(Kind.OMINEYE, List.of(a, b, c, d)); no.accept(Kind.OMINEYE, List.of(a, b, c)); yes.accept(Kind.SOUL_WEAVER, List.of(s1, s2)); no.accept(Kind.SOUL_WEAVER, List.of(s1, a));
+            p.setPose(net.minecraft.world.entity.Pose.CROUCHING); yes.accept(Kind.OBFUSCATED, List.of(a)); p.setPose(net.minecraft.world.entity.Pose.STANDING); no.accept(Kind.OBFUSCATED, List.of(a));
+            no.accept(Kind.MASKED_HUNTER, List.of(a)); put.accept(at.offset(3, 0, 3), net.minecraft.world.level.block.Blocks.CAMPFIRE); yes.accept(Kind.MASKED_HUNTER, List.of(a)); l.removeBlock(at.offset(3, 0, 3), false);
+            yes.accept(Kind.MANIAC, List.of(a, b)); p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD)); no.accept(Kind.MANIAC, List.of(a, b));
+            no.accept(Kind.FALSE_HYDRA, List.of(a, b, c)); Mob v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(12, 2, 4)); yes.accept(Kind.FALSE_HYDRA, List.of(a, b, c)); p.setHealth(p.getMaxHealth() * .4f); no.accept(Kind.FORSAKEN, List.of(a)); v.discard(); yes.accept(Kind.FORSAKEN, List.of(a)); p.setHealth(p.getMaxHealth()); no.accept(Kind.FORSAKEN, List.of(a));
+            no.accept(Kind.DEATH_MAW, List.of(a)); put.accept(p.getOnPos(), net.minecraft.world.level.block.Blocks.SAND); yes.accept(Kind.DEATH_MAW, List.of(a)); put.accept(p.getOnPos(), net.minecraft.world.level.block.Blocks.STONE);
+            try { biome.accept("forest"); yes.accept(Kind.WOOD_SHADE, List.of(a, b)); no.accept(Kind.HOLLOWED, List.of(a, b)); biome.accept("swamp"); yes.accept(Kind.HOLLOWED, List.of(a, b)); no.accept(Kind.WOOD_SHADE, List.of(a, b)); } finally { biome.accept("plains"); }
+            no.accept(Kind.MIDNIGHT_LURKER, List.of(a)); l.setDayTime(18000); l.updateSkyBrightness(); yes.accept(Kind.MIDNIGHT_LURKER, List.of(a)); l.setDayTime(14000); l.updateSkyBrightness(); no.accept(Kind.MIDNIGHT_LURKER, List.of(a)); no.accept(Kind.VOID_STALKER, List.of(a));
+            for (BlockPos q : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 2, 1))) if (q.getY() > at.getY() + 1 || q.getX() != at.getX() || q.getZ() != at.getZ()) put.accept(q.immutable(), net.minecraft.world.level.block.Blocks.STONE);
+        } finally { l.setDayTime(day); l.updateSkyBrightness(); }
+        h.runAfterDelay(20, () -> { h.assertTrue(comes.test(Kind.VOID_STALKER, List.of(a)), "真っ暗でも来ない 明るさ" + l.getMaxLocalRawBrightness(at)); h.succeed(); });
     }
     /** Crawling Dread の4体: それぞれの状況で来る。山のような体は、開けた所にしか来ず、守る相手が屋内へ入れば帰る。 */
     @GameTest(setupTicks = 20, template = ARENA, batch = "one17", timeoutTicks = 400)

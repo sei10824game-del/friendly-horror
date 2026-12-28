@@ -239,7 +239,23 @@ public enum Kind {
     HAULER("hauler", 140, 12, .29, 1.5f, 2.4f, 5.2f, 0x3a4a46, 0x84683a, h -> h.night() && h.sky() && h.hunted() >= 100 && h.count() >= 2),
     PICKETT("pickett", 125, 8, .33, 1.2f, 2.2f, 4.4f, 0x8e2822, 0xdece9e, h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.near(10) && h.unseen()),
     TANGLE("tangle", 95, 5, .35, .9f, 2.2f, 3, 0x141416, 0x801a18, h -> h.near(14) && h.window()),
-    TRUE_FORM("true_form", 200, 14, .26, 1.6f, 3f, 17, 0x4a423c, 0x96541e, h -> h.open() && (h.count() >= 7 || h.near().getMaxHealth() >= 80));
+    TRUE_FORM("true_form", 200, 14, .26, 1.6f, 3f, 17, 0x4a423c, 0x96541e, h -> h.open() && (h.count() >= 7 || h.near().getMaxHealth() >= 80)),
+
+    // --- The Midnight Lurker(MIT)の3体。元の姿のまま ---
+    MIDNIGHT_LURKER("midnight_lurker", 105, 5, .34, .7f, 2.4f, 2.6f, 0x1c1c1c, 0xb8b8b8, h -> h.midnight()),
+    OMINEYE("omineye", 150, 10, .27, 1.3f, 2.6f, 3, 0x2a2a2a, 0xe8e8e8, h -> h.seen() >= 4),
+    OBFUSCATED("obfuscated", 85, 4, .35, .6f, 2.4f, 2.9f, 0x1a1a1e, 0x5a2a7a, h -> h.p().isCrouching() && h.near(8)),
+    // --- The Deep Void(MIT)の8体。元の姿のまま ---
+    VOID_STALKER("void_stalker", 120, 6, .36, .8f, 2.6f, 3.7f, 0x0c0c0e, 0xf0f0f0, h -> !h.sky() && h.p().level().getMaxLocalRawBrightness(h.p().blockPosition()) <= 2 && h.near(16)),
+    SOUL_WEAVER("soul_weaver", 130, 8, .31, 1.3f, 2.2f, 5.2f, 0x101012, 0xb02418, h -> h.foes().stream().filter(m -> m instanceof net.minecraft.world.entity.monster.AbstractSkeleton).count() >= 2),
+    MASKED_HUNTER("masked_hunter", 115, 7, .36, 1, 2.3f, 4.1f, 0x141414, 0x8a8a70, h -> h.near(12) && h.camp()),
+    FALSE_HYDRA("false_hydra", 150, 8, .22, 2.4f, 3.4f, 8.8f, 0x8c94a4, 0x8a1414, h -> h.sky() && h.village() && h.count() >= 3),
+    MANIAC("maniac", 95, 6, .3, .6f, 1.95f, 2.9f, 0x201c1a, 0xd89a30, h -> h.p().getMainHandItem().isEmpty() && h.count() >= 2),
+    DEATH_MAW("death_maw", 110, 9, .33, 1.4f, 1.4f, 3.6f, 0x141416, 0x8c8c94, h -> h.near(10) && h.sand()),
+    HOLLOWED("hollowed", 100, 3, .28, .9f, 2.6f, 7, 0x3c3a30, 0x6e6a54, h -> h.bog() && h.count() >= 2),
+    FORSAKEN("forsaken", 90, 5, .36, .9f, 1.9f, 3.4f, 0x3a3630, 0xd8d0b8, h -> h.hp(.5f) && h.alone()),
+    // --- Creatures of Petrichor(MIT)の Shade ---
+    WOOD_SHADE("wood_shade", 100, 6, .33, .8f, 2.6f, 3, 0x3e2c20, 0xf0a020, h -> !h.night() && h.woods() && h.count() >= 2);
 
     public final String id;
     public final int hp, armor, egg1, egg2;
@@ -281,6 +297,18 @@ public enum Kind {
         boolean worn() { for (var i : p.getArmorSlots()) if (i.isDamageableItem() && i.getDamageValue() > i.getMaxDamage() * .7) return true; return false; }
         /** 近くに窓がある。 */
         boolean window() { BlockPos e = BlockPos.containing(p.getEyePosition()); return BlockPos.betweenClosedStream(e.offset(-5, -1, -5), e.offset(5, 2, 5)).anyMatch(b -> p.level().getBlockState(b).is(net.minecraftforge.common.Tags.Blocks.GLASS) || p.level().getBlockState(b).is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES)); }
+        /** 真夜中の前後。 */
+        boolean midnight() { long t = p.level().getDayTime() % 24000; return t >= 17000 && t <= 19000; }
+        /** プレイヤーが丸見えになっている敵の数。 */
+        long seen() { return foes.stream().filter(m -> m.getSensing().hasLineOfSight(p)).count(); }
+        /** 近くに焚き火か寝床がある。 */
+        boolean camp() { return BlockPos.betweenClosedStream(p.blockPosition().offset(-6, -1, -6), p.blockPosition().offset(6, 2, 6)).anyMatch(b -> { var s = p.level().getBlockState(b); return s.is(net.minecraft.tags.BlockTags.CAMPFIRES) || s.is(net.minecraft.tags.BlockTags.BEDS); }); }
+        /** 砂の上に立っている。 */
+        boolean sand() { return p.level().getBlockState(p.getOnPos()).is(net.minecraft.tags.BlockTags.SAND); }
+        /** 沼かジャングル。 */
+        boolean bog() { var b = p.level().getBiome(p.blockPosition()); return b.is(net.minecraftforge.common.Tags.Biomes.IS_SWAMP) || b.is(net.minecraft.tags.BiomeTags.IS_JUNGLE); }
+        /** 助けてくれる者が、近くに誰も居ない。 */
+        boolean alone() { return p.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, p.getBoundingBox().inflate(24, 8, 24), e -> e != p && e.isAlive() && (e instanceof Player o && !o.isSpectator() || e instanceof HorrorAlly || e instanceof net.minecraft.world.entity.npc.AbstractVillager || e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null)).isEmpty(); }
         /** 周りに背の高い物が無い、開けた地上。 */
         boolean open() { return sky && roomy(p); }
         boolean abyss() { return p.level().dimension() == Level.NETHER || !sky && p.getY() < 0; } // 平坦な世界は地表も y<0 なので、空が見えるかも見る
@@ -299,7 +327,7 @@ public enum Kind {
                 .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.KNOCKBACK_RESISTANCE, .4);
     }
     /** 元と同じ大きさにする倍率。元MODの描画倍率と、設定に書かれた身長(ジャイアント・アレックス12ブロック、八尺様の八尺、SCP-049の1.9m)から決めた。借りる怪物は tall がそのまま元の高さ。 */
-    public float grow() { return switch (this) { case CAVE_DWELLER, PALE_HOUND -> 1.3f; case GOATMAN, HOWLER, VERITY_DEMON -> 1.5f; case BANSHEE -> 1.2f; case GIANT_ALEX -> 2.36f; case HAULER -> 1.83f; case PICKETT -> 1.16f; case TANGLE -> 1.3f; case TRUE_FORM -> 1.26f; case PARALLEL_STALKER -> 2; case HACHISHAKU -> .86f; case SCP_049 -> .93f; case VERITY -> .87f; default -> 1; }; }
+    public float grow() { return switch (this) { case CAVE_DWELLER, PALE_HOUND -> 1.3f; case GOATMAN, HOWLER, VERITY_DEMON -> 1.5f; case BANSHEE -> 1.2f; case GIANT_ALEX -> 2.36f; case HAULER -> 1.83f; case PICKETT -> 1.16f; case TANGLE -> 1.3f; case TRUE_FORM -> 1.26f; case PARALLEL_STALKER, FALSE_HYDRA -> 2; case HACHISHAKU -> .86f; case SCP_049 -> .93f; case VERITY -> .87f; case MIDNIGHT_LURKER, OBFUSCATED -> .975f; default -> 1; }; }
     /** 素材を実行時に借りる元MOD。無ければ null。 */
     public String donor() { return rift != null ? "twixxel" : switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
     /** 姿を元MODに描いてもらう種類の、元の生き物の登録名。 */

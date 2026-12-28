@@ -109,8 +109,8 @@ final class Dread {
         if (Moves.light(v) && !v.isPassenger() && !(v instanceof Slime) && "minecraft".equals(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(v.getType()).getNamespace())) BODIES.add(new Body(v, a)); // スライムは体が消える時に分裂するので、沈めると子が地中に湧いてしまう
     }
     private static final List<Body> BODIES = new ArrayList<>();
-    private static final Set<Kind> SINK = EnumSet.of(Kind.NULL_ENTITY, Kind.SMILER, Kind.SCP_106, Kind.BORROWED_VOICE, Kind.CLUMP, Kind.ABADDON, Kind.FACELING, Kind.VERITY_DEMON, Kind.SHOWMAN, Kind.DOORWALKER, Kind.SCP_049),
-            RISE = EnumSet.of(Kind.HEROBRINE, Kind.ENTITY_303, Kind.WHITE_ENDERMAN, Kind.BANSHEE, Kind.KUNEKUNE, Kind.VERITY, Kind.HACHISHAKU, Kind.PARALLEL_STALKER, Kind.FOG_MAN, Kind.PEEKER, Kind.KNELL);
+    private static final Set<Kind> SINK = EnumSet.of(Kind.NULL_ENTITY, Kind.SMILER, Kind.SCP_106, Kind.BORROWED_VOICE, Kind.CLUMP, Kind.ABADDON, Kind.FACELING, Kind.VERITY_DEMON, Kind.SHOWMAN, Kind.DOORWALKER, Kind.SCP_049, Kind.MIDNIGHT_LURKER, Kind.VOID_STALKER, Kind.DEATH_MAW, Kind.FALSE_HYDRA, Kind.HOLLOWED, Kind.FORSAKEN),
+            RISE = EnumSet.of(Kind.HEROBRINE, Kind.ENTITY_303, Kind.WHITE_ENDERMAN, Kind.BANSHEE, Kind.KUNEKUNE, Kind.VERITY, Kind.HACHISHAKU, Kind.PARALLEL_STALKER, Kind.FOG_MAN, Kind.PEEKER, Kind.KNELL, Kind.SOUL_WEAVER, Kind.MASKED_HUNTER);
     /** 殺された敵の体。すぐには消えず、殺した者に応じて、闇へ引きずられる・黒い水たまりへ沈む・宙へ吸い上げられる。 */
     private static final class Body {
         final LivingEntity v; final HorrorAlly by; final int way; final Vec3 to; int age;

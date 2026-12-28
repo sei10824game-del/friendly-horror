@@ -5,6 +5,7 @@
 
 ![並び](docs/preview.png)
 ![追加された怪物](docs/preview2.png)
+![深淵から来た12体](docs/preview5.png)
 
 ## 現れる条件
 
@@ -50,6 +51,18 @@
 | Pickett ※ | 地下(海面より下)で、見えていない敵が10マス以内にいる |
 | Tangle ※ | 近く(5マス以内)に窓ガラスがあり、敵が14マス以内にいる |
 | The Hauler (True Form) ※ | 周りが開けた地上で、7体以上か、最大体力80以上の敵に狙われている |
+| The Midnight Lurker | 真夜中(17000〜19000)に狙われている |
+| Omineye | 4体以上の敵から、丸見えになっている |
+| Obfuscated | しゃがんで隠れていて、8マス以内に敵がいる |
+| Stalker (深淵) | ほぼ真っ暗(明るさ2以下)な場所で、16マス以内に敵がいる |
+| Weaver of Souls | スケルトン系の敵2体以上に狙われている |
+| Masked Hunter | 焚き火か寝床のそばで、12マス以内に敵がいる |
+| False Hydra | 村人が近くにいる屋外で、3体以上に狙われている |
+| Maniac | 素手で、2体以上に狙われている |
+| Death's Maw | 砂の上に立っていて、10マス以内に敵がいる |
+| Hollowed | 沼地かジャングルで、2体以上に狙われている |
+| Forsaken | 体力が半分以下で、近くに味方も村人もペットも居ない |
+| Shade | 昼の森で、2体以上に狙われている |
 | (どれか1体) | 8体以上に狙われている |
 
 ※ 原作の素材は再配布できないため、独自デザインです(名前だけ原作に合わせています)。原作MOD(The Knocker、Long Horse、Crawling Dread で確認)が入っていれば、原作の姿で描きます。
@@ -69,7 +82,7 @@ The Hauler、Pickett、Tangle、The Hauler (True Form) は、[Crawling Dread](ht
 
 ![Crawling Dread の4体の独自デザイン](docs/preview4.png)
 
-The Hauler (True Form) は大きすぎるので、開けた地上にしか現れません。プレイヤーが屋内や洞窟に入ると、5秒ほどで帰ります。
+The Hauler (True Form) は大きすぎるので、開けた地上にしか現れません。プレイヤーが屋内や洞窟に入ると、5秒ほどで帰ります。False Hydra も同じです。
 
 ### 離れた敵を付け回しに来る (危なくない時)
 
@@ -209,6 +222,18 @@ The Hauler (True Form) は大きすぎるので、開けた地上にしか現れ
 | Pickett | 自分と同じ所から、二つに千切る |
 | Tangle | 線を手足と首に結び、順に引く |
 | The Hauler (True Form) | 口元へ吊るし、足の方から少しずつ |
+| The Midnight Lurker | 自分のように垂れ下がるまで、顎を引き下ろす |
+| Omineye | 腹の口へ押し込み、腰から噛み切る |
+| Obfuscated | 声の出る所を、指で引き抜く |
+| Stalker (深淵) | 鎌の爪で吊るし、魂を刈り取る |
+| Weaver of Souls | 体から糸を引き出し、ほどいていく |
+| Masked Hunter | 狩った獲物を、その場でさばく |
+| False Hydra | 五つの頭で、手足を1本ずつ分け合う |
+| Maniac | 片膝ずつ撃ち、弾を込め、顔の前に立つ |
+| Death's Maw | 二つの口が、両側から引っ張り合う |
+| Hollowed | 自分と同じように、中を空にする |
+| Forsaken | 片方の頭が押さえ、もう片方が首をねじる |
+| Shade | 枝で貫き、四方へ伸ばして、木にする |
 
 元MODから借りる41種は、次の12種類から性質に合うものを2つずつ使います: 腕をちぎる / 皮をはぐ / 目をえぐる / 腹を裂く / 折りたたむ / 絞る / 顎を裂く / 首をねじる / 生きたまま食う / 引き裂く / 破裂させる / 吸い尽くす
 
@@ -273,6 +298,18 @@ The Hauler (True Form) は大きすぎるので、開けた地上にしか現れ
 | Pickett | 叩かれた木っ端が、笑い声と一緒に飛び散る |
 | Tangle | 線を1本切ると、切れた端が暴れる |
 | The Hauler (True Form) | 虫に刺されたので、払う。それから見下ろす |
+| The Midnight Lurker | ひるんだふりをして、衝撃波を返す |
+| Omineye | ゆっくり、まばたきをする。開いた時には怒っている |
+| Obfuscated | 振りかぶる音を、もう聞いている。横へ回って指で刺す |
+| Stalker (深淵) | 傷口から闇が流れ出し、相手の目をふさいで斬る |
+| Weaver of Souls | 殴った手に、もう魂の糸が結ばれている。そのまま引き寄せる |
+| Masked Hunter | 刺さった刃物を抜いて、投げ返す |
+| False Hydra | 歌で、誰を殴ったのかを忘れさせる。それから五つの頭で噛む |
+| Maniac | 銃身で受け、そのまま引き金を引く |
+| Death's Maw | 殴った腕に噛みつき、放さない |
+| Hollowed | 叩くと空洞の音がする。中から、何かが叩き返す |
+| Forsaken | 腕で顔を覆って縮こまり、隙間から噛みつく |
+| Shade | 幹に刺さった刃は抜けない。枝が左右から打つ |
 
 Parallel Stalker の41種は、体つきに合わせて次の4つから1つを使います。紙のように薄くなって消え背後から斬る、砕けて散り後ろで組み上がる、動かずににらみ返す、斬られた所から墨を吹く。
 
@@ -284,7 +321,7 @@ Parallel Stalker の41種は、体つきに合わせて次の4つから1つを�
 - **見せつけ**: 敵を倒した後に勝ち誇り、近くで見ていた敵を怯えさせます(15秒に1回まで)。
 - **倒れ方**: 体力が尽きると、その怪物らしく崩れてから消えます。
 
-しぐさ・見せつけ・倒れ方は、上の表の41種には1体ずつ専用のものがあり、Parallel Stalker の41種は4通りを分け合います。
+しぐさ・見せつけ・倒れ方は、上の表の53種には1体ずつ専用のものがあり、Parallel Stalker の41種は4通りを分け合います。
 
 ## 敵の恐怖
 
@@ -352,6 +389,18 @@ Parallel Stalker の41種は、体つきに合わせて次の4つから1つを�
 | Pickett | 獲物の前を二度通り過ぎる。三度目は、もう覗き込んでいる |
 | Tangle | 離れた所から、ただ見つめる。目を逸らした隙に、もう巻き付いている |
 | The Hauler (True Form) | どこへ逃げても、足音の間に入っている |
+| The Midnight Lurker | 現れるたびに近い。最後の段階で、顔が目の前にある |
+| Omineye | どこへ隠れても、大きな瞳がついてくる |
+| Obfuscated | 怯えた心臓の音を聞きつけ、真後ろに立つ |
+| Stalker (深淵) | 光の方へ走らせておいて、その前に立つ |
+| Weaver of Souls | ほつれた糸を引くと、獲物が一歩ずつ戻ってくる |
+| Masked Hunter | 走った先の、どの逃げ道にも罠が置いてある |
+| False Hydra | 仲間が一人ずつ、居なかったことになる |
+| Maniac | 三つ数えてやると言って、二までしか数えない |
+| Death's Maw | 逃げる足の下が沈んでいき、最後に口が開く |
+| Hollowed | 木の間を逃げる。どの木も、首をこちらへ曲げる |
+| Forsaken | 足音のすぐ後ろで、地面が盛り上がりながらついてくる |
+| Shade | 逃げ道をふさぐ木が、一本ずつ増えていく |
 
 Parallel Stalker の41種は、次の4つから1つを使います。コマ送りのように飛び飛びに近づく、手招きで目の前へ連れ戻す、四方に現れて囲む、周りの敵ごと一時停止させてゆっくり切る。
 
@@ -388,6 +437,11 @@ Parallel Stalker の41種は、次の4つから1つを使います。コマ送�
 | ヘロブライン・Entity 303・Null・スティーブ系 | 1.9 | プレイヤーと同じ |
 | The Hauler / Pickett / Tangle | 5.2 / 4.4 / 3.0 | Crawling Dread の怪物を並べて測った高さ |
 | The Hauler (True Form) | 17 | 同じMODの当たり判定の高さ。並べても同じ |
+| The Midnight Lurker / Omineye / Obfuscated | 2.6 / 3.0 / 2.9 | 元MODの描画倍率(0.975 / 1 / 0.975)。並べて確認 |
+| Stalker (深淵) / Weaver of Souls / Masked Hunter | 3.7 / 5.2 / 4.1 | 元MODの描画倍率 1。並べて確認 |
+| False Hydra | 8.8 | 元MODの描画倍率 2。並べて確認 |
+| Maniac / Death's Maw / Hollowed / Forsaken | 2.9 / 3.6 / 7.0 / 3.4 | 元MODの描画倍率 1。並べて確認 |
+| Shade | 3.0 | 元MODと同じ。並べて確認 |
 | Backrooms の怪物・混乱の住人・覗く者・霧の男 | 元MODと同じ | 元MODの描画倍率 1 |
 
 - 元MODの描画をそのまま借りる種類(ロングホース、ノッカーなど)は、元MODを入れれば高さも自動で同じになります。
@@ -415,6 +469,9 @@ Parallel Stalker の41種は、次の4つから1つを使います。コマ送�
 | コンフュージング・ドゥエラーの形・画像・一部の動き | BenniBlitz (The Confusing Dweller) | MIT | 同梱 |
 | ハウラー、バンシーの形・画像・一部の動き | TDO (Grim & Bleak) | MIT | 同梱 |
 | ザ・ピーカーの形・画像・一部の動き | DanteTheThird (The Peeker) | CC BY 4.0 | 同梱(関節を追加) |
+| The Midnight Lurker、Omineye、Obfuscated の形・画像・一部の動き | Voxla (The Midnight Lurker) | MIT | 同梱。音は他の作者の物を含むので同梱せず |
+| Stalker、Weaver of Souls、Masked Hunter、False Hydra、Maniac、Death's Maw、Hollowed、Forsaken の形・画像・一部の動き | Sombrius (The Deep Void) | MIT | 同梱。音は作者が確かめられないので同梱せず |
+| Shade の形・画像・一部の動き | Aquaila_Herik (UAVwaffle)、Tip_Mischiff、Zephyreon4、Ordana (Creatures of Petrichor) | MIT | 同梱 |
 | Backrooms の6種の設定 | The Backrooms Wiki の各作者 | CC BY-SA 3.0 | 設定をもとに制作 |
 | SCP の4種の設定 | SCP財団の各作者 | CC BY-SA 3.0 | 設定をもとに制作 |
 | GeckoLib | GeckoLib | MIT | 同梱 |
