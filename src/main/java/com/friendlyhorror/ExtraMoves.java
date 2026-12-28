@@ -45,6 +45,13 @@ final class ExtraMoves {
         return a(id, len, hits, 0, 15, 230, 2, (s, t, i) -> { if (i == 0) { ambush(s, t, hits[hits.length - 1], 0); sfx(s, snd, pitch); } else if (i == hits.length - 1) scare(s, t, dmg, p); more.run(s, t, i); });
     }
 
+    /** 自分の居ない場所から音を立てる。 */
+    private static void from(HorrorAlly s, Vec3 p, SoundEvent e, float pitch) { s.level().playSound(null, p.x, p.y, p.z, e, net.minecraft.sounds.SoundSource.NEUTRAL, 1.2f, pitch); }
+    /** 巨大な手足が落ちた場所を揺らす。 */
+    private static void quake(HorrorAlly s, Vec3 p, double r, double dmg, double kb) {
+        ring(s, p, r, dmg, kb); fx(s, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s.getBlockStateOn()), p, 60, r * .5); fx(s, ParticleTypes.CLOUD, p, 14, r * .4); sfx(s, SoundEvents.GENERIC_EXPLODE, .5f);
+    }
+
     // --- The Parallel Stalker から借りる怪物が共有する技 ---
     private static final Attack
         PIN_DOWN = bind("pin_down", 46, at(8, 16, 22, 28, 38), WALK, .5, 0, true, 3, 7, ParticleTypes.SQUID_INK, SoundEvents.PLAYER_ATTACK_KNOCKBACK, .5f, NONE),
@@ -142,6 +149,51 @@ final class ExtraMoves {
                 bind("bell_cage", 52, at(10, 20, 30, 44), WALK, .9, 0, false, 3, 8, ParticleTypes.ENCHANTED_HIT, SoundEvents.BELL_BLOCK, .6f, (s, t, i) -> { blind(t, 40); slow(t, 40, 6); }),
                 bind("clapper_noose", 48, at(8, 18, 28, 40), 0, 1.4, 1.6, false, 3, 6, ParticleTypes.CRIT, SoundEvents.CHAIN_PLACE, .4f, (s, t, i) -> { if (i == 3) { t.setDeltaMovement(0, -1.2, 0); t.hurtMarked = true; } }),
                 pop("under_the_rim", 44, at(8, 28), 10, ParticleTypes.FLAME, SoundEvents.BELL_RESONATE, .4f, NONE));
+            // --- The Hauler: 脚の無い巨体が、両腕だけで体を引きずって来る。近づく間は音を立てない ---
+            case "hauler" -> List.of(
+                a("bucket_swipe", 26, at(8, 16), 0, 4.8, 26, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 5, 60)) hit(s, e, 6, .7); dust(s, 14); sfx(s, SoundEvents.IRON_GOLEM_ATTACK, .5f + i * .1f); }),
+                a("dead_weight", 38, at(16, 26), 0, 5.4, 120, 3, (s, t, i) -> { Vec3 p = ahead(s, 2.4); ring(s, p, 3.4, i == 0 ? 8 : 5, i == 0 ? .1 : .8); if (i == 0) for (LivingEntity e : foes(s, p, 3.4)) slow(e, 40, 4); dust(s, 40); sfx(s, SoundEvents.ANVIL_LAND, .4f); }),
+                a("haul_in", 34, at(12, 22), 3, 13, 90, 3, (s, t, i) -> { if (i == 0) { hit(s, t, 3, 0); pull(s, t, .24); sfx(s, SoundEvents.CHAIN_PLACE, .4f); } else { for (LivingEntity e : foes(s, ahead(s, 2), 2.8)) hit(s, e, 8, .4); dust(s, 20); sfx(s, SoundEvents.IRON_GOLEM_DAMAGE, .5f); } }),
+                a("plow_through", 40, at(8, 13, 18, 23, 28), 4, 15, 130, 3, (s, t, i) -> { push(s, dir(s, t).scale(.95)); for (LivingEntity e : foes(s, s.position(), 2.6)) if (s.firstHit(e)) { hit(s, e, 9, 1.2); toss(e, .45); } dust(s, 22); sfx(s, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, .5f + i * .05f); }),
+                a("thud_behind_you", 48, at(8, 17, 26, 38), 4, 16, 200, 2, (s, t, i) -> { if (i < 3) { from(s, around(t, 5 - i, 100 + 130 * i), SoundEvents.ANVIL_LAND, .35f); slow(t, 16, 2 + i); terror(s, t, 30); } else { teleport(s, behind(t, .9), t); ring(s, t.position(), 2.8, 10, .6); dust(s, 40); sfx(s, SoundEvents.ANVIL_LAND, .5f); } }),
+                a("steam_vent", 36, at(12, 18, 24), 0, 6, 150, 3, (s, t, i) -> { for (LivingEntity e : cone(s, 6.5, 50)) { hit(s, e, 4, .2); blind(e, 40); } for (int k = 1; k < 6; k++) fx(s, ParticleTypes.CLOUD, ahead(s, k * 1.1).add(0, 1.2, 0), 8, .3 + k * .1); sfx(s, SoundEvents.FIRE_EXTINGUISH, .5f); }),
+                bind("slow_crush", 62, at(10, 22, 32, 42, 52), WALK, 2.2, 1.2, false, 2.5, 7, ParticleTypes.CRIT, SoundEvents.IRON_GOLEM_DAMAGE, .4f, (s, t, i) -> { if (i > 0) weak(t, 60); }),
+                bind("under_the_bulk", 50, at(8, 18, 28, 40), WALK, 1.8, 0, true, 3, 7, ParticleTypes.LARGE_SMOKE, SoundEvents.ANVIL_STEP, .5f, (s, t, i) -> dust(s, 12)),
+                pop("porthole", 44, at(8, 30), 10, ParticleTypes.BUBBLE_POP, SoundEvents.CONDUIT_AMBIENT, .5f, (s, t, i) -> { if (i == 0) fx(s, ParticleTypes.SPLASH, t.getEyePosition(), 30, .5); }));
+            // --- Pickett: 腰から千切れた看板のマスコット。洞窟の奥から、穴も岩も抜けて来る ---
+            case "pickett" -> List.of(
+                a("mallet_hands", 26, at(7, 12, 18), 0, 3.8, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 4, 55)) hit(s, e, i == 2 ? 6 : 3, i == 2 ? .7 : 0); if (i == 2) dust(s, 20); sfx(s, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, .5f + i * .1f); }),
+                a("open_cave_charge", 38, at(6, 10, 14, 18, 26), 3, 15, 110, 3, (s, t, i) -> { if (i < 4) { push(s, dir(s, t).scale(.9)); for (LivingEntity e : foes(s, s.position(), 2.1)) if (s.firstHit(e)) hit(s, e, 5, .3); dust(s, 10); } else for (LivingEntity e : foes(s, ahead(s, 1.6), 2.4)) { hit(s, e, 7, .9); toss(e, .4); } sfx(s, SoundEvents.RAVAGER_STEP, 1.2f - i * .1f); }),
+                a("out_of_the_rock", 40, at(14, 23), 2, 14, 150, 3, (s, t, i) -> { if (i == 0) { teleport(s, around(t, .9, 160), t); hit(s, t, 6, 0); toss(t, .6); dust(s, 50); sfx(s, SoundEvents.GRAVEL_BREAK, .4f); } else { ring(s, ahead(s, 1.2), 2.8, 6, .6); dust(s, 24); sfx(s, SoundEvents.DEEPSLATE_BREAK, .5f); } }),
+                a("sniff_sniff", 44, at(9, 18, 27, 35), 0, 9, 180, 2, (s, t, i) -> { if (i < 3) { slow(t, 14, 3 + i * 2); terror(s, t, 30); hit(s, t, 1, 0); sfx(s, SoundEvents.SNIFFER_SNIFFING, .5f); } else { if (s.distanceTo(t) > 2.8) teleport(s, around(t, 1.2, 0), t); hit(s, t, 9, .3); sfx(s, SoundEvents.RAVAGER_ATTACK, .7f); } }),
+                a("trailing_rope", 34, at(10, 21), 0, 4.6, 120, 3, (s, t, i) -> { for (LivingEntity e : foes(s, s.position(), 4.6)) { hit(s, e, 6, .4); slow(e, 40, 2); } wave(s, 3.4, ParticleTypes.SWEEP_ATTACK); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .5f + i * .2f); }),
+                a("wrong_voice", 46, at(12, 24, 36), 2, 14, 240, 2, (s, t, i) -> { from(s, around(t, 4, 110 * (i + 1)), FriendlyHorror.sound(s.kind, "ambient"), .7f + i * .2f); for (LivingEntity e : foes(s, t.position(), 7)) if (i < 2) { slow(e, 16, 3); hit(s, e, 1, 0); } else { madness(s, e, 140); hit(s, e, 3, 0); fx(s, ParticleTypes.WITCH, e.getEyePosition(), 8, .3); } }),
+                bind("hole_too_small", 52, at(8, 18, 28, 40), WALK, 1.5, 0, true, 3, 7, ParticleTypes.SMOKE, SoundEvents.GRAVEL_BREAK, .5f, (s, t, i) -> { blind(t, 40); dust(s, 14); }),
+                bind("big_smile", 48, at(8, 20, 34), 0, 1.4, .5, false, 4, 8, ParticleTypes.CRIT, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, .4f, (s, t, i) -> { if (i > 0) weak(t, 80); }),
+                pop("behind_the_sign", 42, at(8, 28), 10, ParticleTypes.SMOKE, SoundEvents.BARREL_CLOSE, .4f, NONE));
+            // --- Tangle: 電線の塊。壁や天井に張り付き、窓の外から見つめ、巻き付いて締め上げる ---
+            case "tangle" -> List.of(
+                a("wire_whip", 28, at(6, 11, 16, 21), 0, 5.4, 26, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 5.6, 40)) hit(s, e, 3, i == 3 ? .6 : 0); sfx(s, SoundEvents.FISHING_BOBBER_THROW, .5f + i * .1f); }),
+                a("cymbal_crash", 38, at(14, 22), 0, 6, 140, 3, (s, t, i) -> { wave(s, 2.5 + i * 2.5, ParticleTypes.NOTE); for (LivingEntity e : foes(s, s.position(), 4 + i * 2.5)) { hit(s, e, 5, .5); effect(e, MobEffects.CONFUSION, 100, 0); slow(e, 40, 2); } sfx(s, SoundEvents.BELL_BLOCK, 1.9f - i * .3f); }),
+                a("glitch_step", 38, at(6, 12, 18, 27), 2, 15, 120, 3, (s, t, i) -> { fx(s, ParticleTypes.ELECTRIC_SPARK, s.position().add(0, 1.4, 0), 14, .5); if (i < 3) { teleport(s, around(t, 4.5 - i * 1.4, i % 2 == 0 ? 50 : -50), t); slow(t, 12, 2); sfx(s, SoundEvents.NOTE_BLOCK_BIT.value(), .5f + i * .4f); } else for (LivingEntity e : foes(s, ahead(s, 1.4), 2.4)) { hit(s, e, 10, .5); sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .6f); } }),
+                a("ceiling_drop", 40, at(8, 24), 2, 13, 150, 3, (s, t, i) -> { if (i == 0) { s.setDeltaMovement(dir(s, t).scale(Math.min(1.5, s.distanceTo(t) * .125)).add(0, .62, 0)); s.hasImpulse = true; sfx(s, SoundEvents.PHANTOM_FLAP, .5f); } else { ring(s, s.position(), 3.2, 9, .3); for (LivingEntity e : foes(s, s.position(), 3.2)) slow(e, 50, 5); dust(s, 24); sfx(s, SoundEvents.CHAIN_FALL, .4f); } }),
+                a("live_wire", 42, at(10, 17, 24, 32), 1, 10, 170, 3, (s, t, i) -> { for (LivingEntity e : foes(s, t.position(), i == 3 ? 4 : 1)) { hit(s, e, 3, 0); slow(e, 14, 6); fx(s, ParticleTypes.ELECTRIC_SPARK, e.position().add(0, 1, 0), 16, .4); } sfx(s, SoundEvents.REDSTONE_TORCH_BURNOUT, .6f + i * .2f); }),
+                a("no_signal", 42, at(12, 28), 0, 12, 230, 2, (s, t, i) -> { for (LivingEntity e : cone(s, 12, 60)) if (i == 0) { slow(e, 24, 9); weak(e, 60); terror(s, e, 60); } else { hit(s, e, 6, 0); blind(e, 50); fx(s, ParticleTypes.ELECTRIC_SPARK, e.getEyePosition(), 10, .3); } sfx(s, SoundEvents.ELYTRA_FLYING, i == 0 ? 1.6f : 2); }),
+                bind("constrict", 64, at(8, 18, 27, 35, 43, 54), WALK, 1.4, .8, false, 2.2, 6, ParticleTypes.CRIT, SoundEvents.LEASH_KNOT_PLACE, .4f, (s, t, i) -> { if (i > 0) weak(t, 80); }),
+                bind("hung_by_the_neck", 50, at(8, 20, 30, 41), 0, 1, 1.9, false, 3, 7, ParticleTypes.ELECTRIC_SPARK, SoundEvents.LEASH_KNOT_PLACE, .6f, (s, t, i) -> { if (i == 3) { t.setDeltaMovement(0, -1, 0); t.hurtMarked = true; } }),
+                pop("on_every_channel", 44, at(8, 28), 10, ParticleTypes.ELECTRIC_SPARK, SoundEvents.UI_BUTTON_CLICK.value(), .6f, (s, t, i) -> { if (i == 0) blind(t, 16); }));
+            // --- The Hauler (True Form): 山のような四つ足。踏み潰し、地面ごと掘り出し、口元へ吊り上げる ---
+            case "true_form" -> List.of(
+                a("mountain_step", 42, at(14, 29), 0, 7, 50, 4, (s, t, i) -> quake(s, t.position(), 3.2, 7, .5)),
+                a("palm_from_the_sky", 46, at(22, 35), 0, 10, 110, 3, (s, t, i) -> { if (i == 0) for (LivingEntity e : foes(s, t.position(), 3.4)) pinned(e, 20); quake(s, t.position(), 3.4, i == 0 ? 8 : 6, i == 0 ? 0 : .8); }),
+                a("scoop", 46, at(20, 33), 0, 10, 140, 3, (s, t, i) -> { for (LivingEntity e : foes(s, t.position(), 3)) { hit(s, e, i == 0 ? 5 : 7, i == 0 ? 0 : 1.2); toss(e, i == 0 ? .9 : .5); } dust(s, 40); sfx(s, i == 0 ? SoundEvents.ROOTED_DIRT_BREAK : SoundEvents.PLAYER_ATTACK_SWEEP, .4f); }),
+                a("dig_them_out", 56, at(16, 29, 43), 0, 13, 190, 3, (s, t, i) -> { for (LivingEntity e : foes(s, t.position(), 3 + i)) if (i < 2) { slow(e, 18, 5); hit(s, e, 3, 0); terror(s, e, 40); } else { hit(s, e, 7, 0); toss(e, .9); } fx(s, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, t.getBlockStateOn()), t.position(), 50, 1.4); sfx(s, SoundEvents.GRAVEL_BREAK, .3f); }),
+                a("ground_boom", 46, at(16, 24, 32), 0, 12, 170, 3, (s, t, i) -> { double r = 4 + i * 4; wave(s, r, ParticleTypes.CLOUD); for (LivingEntity e : foes(s, s.position(), r)) if (s.firstHit(e)) { hit(s, e, 8, .4); toss(e, .5); slow(e, 40, 2); } dust(s, 40); sfx(s, SoundEvents.GENERIC_EXPLODE, .4f + i * .1f); }),
+                a("roar_over_the_hills", 46, at(14, 27), 0, 20, 260, 2, (s, t, i) -> { if (i == 0) voice(s); for (LivingEntity e : foes(s, s.position(), 20)) if (i == 0) { terror(s, e, 100); weak(e, 140); } else if (s.distanceTo(e) < 10) { hit(s, e, 5, 1.4); toss(e, .3); } wave(s, 6 + i * 4, ParticleTypes.POOF); }),
+                a("stride_over", 46, at(10, 18, 26, 34), 4, 18, 130, 3, (s, t, i) -> { push(s, dir(s, t).scale(.85)); quake(s, s.position().add(facing(s).yRot(i % 2 == 0 ? .7f : -.7f).scale(1.6)), 3, 4, .5); }),
+                bind("lifted_to_the_mouth", 70, at(16, 30, 43, 57), WALK, 3, 6, false, 3, 8, ParticleTypes.CRIT, SoundEvents.RAVAGER_STEP, .4f, (s, t, i) -> { if (i > 0) weak(t, 80); }),
+                bind("shoe_sized", 56, at(14, 25, 36, 46), WALK, 2, 0, true, 3, 8, ParticleTypes.POOF, SoundEvents.GENERIC_EXPLODE, .5f, (s, t, i) -> dust(s, 30)),
+                pop("sky_goes_dark", 50, at(10, 35), 10, ParticleTypes.LARGE_SMOKE, SoundEvents.AMBIENT_CAVE.value(), .5f, (s, t, i) -> { if (i == 0) for (LivingEntity e : foes(s, t.position(), 6)) blind(e, 50); }));
             // --- 幕間の主人: 頭が人形劇の舞台。敵を無理やり舞台に上げる ---
             case "showman" -> List.of(
                 a("cane_flourish", 24, at(7, 12, 18), 0, 3.4, 24, 4, (s, t, i) -> { for (LivingEntity e : cone(s, 3.6, 60)) hit(s, e, i == 2 ? 5 : 3, i == 2 ? .6 : 0); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1 + i * .15f); }),

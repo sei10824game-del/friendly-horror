@@ -65,7 +65,7 @@ public class Tests {
     @GameTest(template = ARENA, batch = "size")
     public static void sizesMatchTheOriginals(GameTestHelper h) {
         for (Kind k : Kind.values()) if (k.rift != null) { float own = k == Kind.R_LUSTER ? .475f : k == Kind.R_HORNS || k == Kind.R_GOAT_BAD ? .4385f : 1; h.assertTrue(Math.abs(k.tall - k.rift.px() * own / 16) < .02, k.id + " の高さが元と違う " + k.tall); }
-        h.assertTrue(Kind.GIANT_ALEX.tall == 12 && Math.abs(Kind.PARALLEL_STALKER.tall - 6.2f) < .01, "身長が出典と違う"); h.succeed();
+        h.assertTrue(Kind.GIANT_ALEX.tall == 12 && Math.abs(Kind.PARALLEL_STALKER.tall - 6.2f) < .01 && Kind.TRUE_FORM.tall == 17 && Kind.HAULER.tall == 5.2f && Kind.PICKETT.tall == 4.4f && Kind.TANGLE.tall == 3, "身長が出典と違う"); h.succeed();
     }
 
     @GameTestGenerator
@@ -85,14 +85,16 @@ public class Tests {
         }
         h.runAfterDelay(4, () -> s.begin(a, t));
         boolean[] acted = {false};
-        double[] top = {0}; h.onEachTick(() -> { if (s.held() != t) top[0] = Math.max(top[0], h.relativeVec(t.position()).y - 2); });
-        int[] kept = {0}; h.onEachTick(() -> { if (s.held() == t && t.distanceTo(s) < 4.5 * Math.max(1, k.grow())) kept[0]++; });
+        double[] top = {0}, reach = {0}; h.onEachTick(() -> { reach[0] = Math.max(reach[0], s.holdReach()); if (s.held() != t) top[0] = Math.max(top[0], h.relativeVec(t.position()).y - 2); });
+        int[] kept = {0}; h.onEachTick(() -> { if (s.held() == t && t.distanceTo(s) < Math.max(4.5 * Math.max(1, k.grow()), s.holdReach() + 1.5)) kept[0]++; });
+        float[] aside = {0}; int[] since = {0}; h.onEachTick(() -> { since[0] = s.held() == t ? since[0] + 1 : 0; if (since[0] > 5) aside[0] = Math.max(aside[0], Math.abs(net.minecraft.util.Mth.wrapDegrees(s.yHeadRot - s.getYRot()))); });
         h.onEachTick(() -> acted[0] |= t.getHealth() < 60 || t.hasEffect(FriendlyHorror.TERROR.get()) || t.hasEffect(FriendlyHorror.MADNESS.get()) || !t.getActiveEffects().isEmpty());
         h.runAfterDelay(4 + a.len() + 4, () -> {
             h.assertTrue(acted[0], "敵に何の効果も無かった"); h.assertTrue(t.isAlive(), "体力60の敵が1回の攻撃で倒れた");
             h.assertTrue(v.getHealth() == v.getMaxHealth(), "村人に当たった " + v.getHealth() + " " + v.getLastDamageSource() + " 位置" + h.relativeVec(v.position()) + " " + h.getLevel().getBlockState(BlockPos.containing(v.getEyePosition()))); h.assertTrue(s.held() == null && !s.isPassenger(), "つかんだまま");
+            h.assertTrue(aside[0] < 20, "捕まえたままよそ見をした " + aside[0] + "度");
             int need = a.hits()[a.hits().length - 1] - a.hits()[0] - 2; h.assertTrue(kept[0] >= need || !ExtraMoves.BINDS.contains(a.id()), "拘束が続いていない " + kept[0] + "/" + need + "tick"); h.assertTrue(t.getPose() == net.minecraft.world.entity.Pose.STANDING, "倒れたまま放した " + t.getPose());
-            h.assertTrue(top[0] < 6 * Math.max(1, k.grow()) || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0] + " " + t.getActiveEffects() + " 周り" + h.getLevel().getEntitiesOfClass(LivingEntity.class, t.getBoundingBox().inflate(14)).stream().map(e -> e.getName().getString() + h.relativeVec(e.position())).toList());
+            h.assertTrue(top[0] < Math.max(6 * Math.max(1, k.grow()), reach[0] + 2) || a.id().equals("antler_toss") || a.id().equals("empty_floor"), "高く放る技ではないのに浮き上がった " + top[0] + " " + t.getActiveEffects() + " 周り" + h.getLevel().getEntitiesOfClass(LivingEntity.class, t.getBoundingBox().inflate(14)).stream().map(e -> e.getName().getString() + h.relativeVec(e.position())).toList());
             s.discard(); t.discard(); v.discard(); h.succeed();
         });
     }
@@ -359,6 +361,25 @@ public class Tests {
             l.getServer().getCommands().performPrefixedCommand(c, box + "minecraft:forest"); try { call.accept(Kind.CONFUSING_DWELLER, new Mob[]{side}); } finally { l.getServer().getCommands().performPrefixedCommand(c, box + "minecraft:plains"); } });
         BlockPos eye = BlockPos.containing(p.getEyePosition()); for (BlockPos b : List.of(eye.offset(1, 0, 0), eye.offset(-1, 0, 0), eye.offset(1, 0, 1), eye.offset(-1, 0, 1))) l.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
         call.accept(Kind.CLUMP, new Mob[]{side}); h.succeed();
+    }
+    /** Crawling Dread の4体: それぞれの状況で来る。山のような体は、開けた所にしか来ず、守る相手が屋内へ入れば帰る。 */
+    @GameTest(setupTicks = 20, template = ARENA, batch = "one17", timeoutTicks = 400)
+    public static void crawlingDreadAnswersItsCalls(GameTestHelper h) { sweep(h);
+        var l = h.getLevel(); ServerPlayer p = join(h, 8, 8);
+        try {
+            Husk side = dummy(h, 1, 8, 20), front = dummy(h, 8, 13, 20), boss = dummy(h, 3, 13, 90); p.setYRot(0); p.setYHeadRot(0); side.setPos(p.getX(), p.getY(), p.getZ() - 6);
+            java.util.function.BiPredicate<Kind, List<Mob>> comes = (k, f) -> k.call.test(Events.look(p, new ArrayList<>(f), 200, 0));
+            Runnable roof = () -> { for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) l.setBlock(p.blockPosition().offset(x, 9, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2); }; roof.run(); // 試験場の場所は毎回変わるので、屋根は自分で作る
+            h.assertTrue(!comes.test(Kind.TRUE_FORM, List.of(boss)), "頭上が塞がっているのに巨体が来る"); h.assertTrue(!comes.test(Kind.PICKETT, List.of(front)), "目の前に見えている敵なのに来る");
+            h.assertTrue(comes.test(Kind.PICKETT, List.of(side)) == p.getY() < l.getSeaLevel(), "地下の死角で来ない 高さ" + p.getY());
+            h.assertTrue(!comes.test(Kind.TANGLE, List.of(front)), "窓が無いのに来る"); BlockPos w = p.blockPosition().offset(3, 1, 0); l.setBlock(w, net.minecraft.world.level.block.Blocks.GLASS_PANE.defaultBlockState(), 3); h.assertTrue(comes.test(Kind.TANGLE, List.of(front)), "窓があるのに来ない"); l.removeBlock(w, false);
+            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int y = l.getMaxBuildHeight() - 1; y > p.getY() + 1; y--) { BlockPos b = new BlockPos(p.getBlockX() + x, y, p.getBlockZ() + z); if (!l.isEmptyBlock(b)) l.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); }
+            h.assertTrue(comes.test(Kind.TRUE_FORM, List.of(boss)), "開けた所に大物が居るのに来ない"); h.assertTrue(!comes.test(Kind.TRUE_FORM, List.of(front)), "小物1体に巨体が来る");
+            long d = l.getDayTime(); try { l.setDayTime(18000); l.updateSkyBrightness(); h.assertTrue(comes.test(Kind.HAULER, List.of(side, front)), "夜に追われ続けても来ない"); l.setDayTime(6000); l.updateSkyBrightness(); h.assertTrue(!comes.test(Kind.HAULER, List.of(side, front)), "昼に来る"); } finally { l.setDayTime(d); l.updateSkyBrightness(); }
+            HorrorAlly a = ally(h, Kind.TRUE_FORM, 8, 5); a.arrive(p, null); h.assertTrue(Kind.roomy(p), "開けているはず"); roof.run();
+            h.assertTrue(!Kind.roomy(p), "屋根があるのに開けている扱い");
+            h.runAfterDelay(200, () -> { try { h.assertTrue(a.isRemoved(), "屋内まで付いて来た"); h.succeed(); } finally { quit(p); } });
+        } catch (RuntimeException e) { quit(p); throw e; }
     }
     /** ジャンプスケア: どの種類も3つ以上の型を持つ。顔は敵の目の前に出てから引っ込み、敵は目をそらせない。向き直るだけの時に、相手を跳ね上げない。 */
     @GameTest(setupTicks = 20, template = ARENA, batch = "one16")

@@ -89,6 +89,7 @@ public class FriendlyHorror {
 
     public static ResourceLocation rl(String path) { return new ResourceLocation(ID, path); }
     public static SoundEvent sound(Kind k, String e) {
+        String own = k.cry(e); if (own != null) return SoundEvent.createVariableRangeEvent(new ResourceLocation("animhorror", own));
         return k.rift != null && (e.equals("attack") || e.equals("omen")) ? SoundEvent.createVariableRangeEvent(new ResourceLocation("twixxel", e.equals("attack") ? k.rift.voice() : "stalker.js_crack1")) : SOUND.get(k.id + "." + e).get();
     }
 }

@@ -233,7 +233,13 @@ public enum Kind {
     R_PEEKER("rift_peeker", new Rift("stalker_peeker", "stalker_peeker", false, 43, "stalker.peeker_scream", h -> h.hiding() >= 40), 85, 4, 0.34, 2.69f, 0x0a0a0a, 0x9a9080, List.of(BEHIND, LONG_ARM, GIANT_BITE, REND, JUMPSCARE)),
     R_OBSERVED("rift_observed", new Rift("stalker_observado", "stalker_observado", false, 99, "stalker.js_run", h -> h.hunted() >= 240), 100, 5, 0.32, 6.19f, 0x0a0a0a, 0x883018, List.of(GAZE, REND, DRAG, BEHIND, JUMPSCARE)),
     R_CRACK("rift_crack", new Rift("stalker_crack1", "stalker_crack1", false, 24, "stalker.js_crack1", h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.count() >= 2), 75, 8, 0.33, 1.5f, 0x181818, 0x888888, List.of(GIANT_BITE, GAZE, BLINK, HOWL, JUMPSCARE)),
-    R_GRIN("rift_grin", new Rift("stalker_crack2", "stalker_crack2", false, 24, "stalker.js_crack2", h -> !h.sky() && h.p().getY() >= h.p().level().getSeaLevel()), 75, 8, 0.34, 1.5f, 0x101010, 0xf8f8f8, List.of(GIANT_BITE, FRENZY, DANCE, BEHIND, JUMPSCARE));
+    R_GRIN("rift_grin", new Rift("stalker_crack2", "stalker_crack2", false, 24, "stalker.js_crack2", h -> !h.sky() && h.p().getY() >= h.p().level().getSeaLevel()), 75, 8, 0.34, 1.5f, 0x101010, 0xf8f8f8, List.of(GIANT_BITE, FRENZY, DANCE, BEHIND, JUMPSCARE)),
+
+    // --- Crawling Dread の4体。元MODがあれば姿も動きも元MODのもの、無ければ独自デザイン ---
+    HAULER("hauler", 140, 12, .29, 1.5f, 2.4f, 5.2f, 0x3a4a46, 0x84683a, h -> h.night() && h.sky() && h.hunted() >= 100 && h.count() >= 2),
+    PICKETT("pickett", 125, 8, .33, 1.2f, 2.2f, 4.4f, 0x8e2822, 0xdece9e, h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.near(10) && h.unseen()),
+    TANGLE("tangle", 95, 5, .35, .9f, 2.2f, 3, 0x141416, 0x801a18, h -> h.near(14) && h.window()),
+    TRUE_FORM("true_form", 200, 14, .26, 1.6f, 3f, 17, 0x4a423c, 0x96541e, h -> h.open() && (h.count() >= 7 || h.near().getMaxHealth() >= 80));
 
     public final String id;
     public final int hp, armor, egg1, egg2;
@@ -273,6 +279,10 @@ public enum Kind {
         boolean woods() { return p.level().getBiome(p.blockPosition()).is(net.minecraft.tags.BiomeTags.IS_FOREST); }
         /** 壊れかけの防具を着ている。 */
         boolean worn() { for (var i : p.getArmorSlots()) if (i.isDamageableItem() && i.getDamageValue() > i.getMaxDamage() * .7) return true; return false; }
+        /** 近くに窓がある。 */
+        boolean window() { BlockPos e = BlockPos.containing(p.getEyePosition()); return BlockPos.betweenClosedStream(e.offset(-5, -1, -5), e.offset(5, 2, 5)).anyMatch(b -> p.level().getBlockState(b).is(net.minecraftforge.common.Tags.Blocks.GLASS) || p.level().getBlockState(b).is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES)); }
+        /** 周りに背の高い物が無い、開けた地上。 */
+        boolean open() { return sky && roomy(p); }
         boolean abyss() { return p.level().dimension() == Level.NETHER || !sky && p.getY() < 0; } // 平坦な世界は地表も y<0 なので、空が見えるかも見る
     }
 
@@ -289,13 +299,29 @@ public enum Kind {
                 .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.KNOCKBACK_RESISTANCE, .4);
     }
     /** 元と同じ大きさにする倍率。元MODの描画倍率と、設定に書かれた身長(ジャイアント・アレックス12ブロック、八尺様の八尺、SCP-049の1.9m)から決めた。借りる怪物は tall がそのまま元の高さ。 */
-    public float grow() { return switch (this) { case CAVE_DWELLER, PALE_HOUND -> 1.3f; case GOATMAN, HOWLER, VERITY_DEMON -> 1.5f; case BANSHEE -> 1.2f; case GIANT_ALEX -> 2.36f; case PARALLEL_STALKER -> 2; case HACHISHAKU -> .86f; case SCP_049 -> .93f; case VERITY -> .87f; default -> 1; }; }
+    public float grow() { return switch (this) { case CAVE_DWELLER, PALE_HOUND -> 1.3f; case GOATMAN, HOWLER, VERITY_DEMON -> 1.5f; case BANSHEE -> 1.2f; case GIANT_ALEX -> 2.36f; case HAULER -> 1.83f; case PICKETT -> 1.16f; case TANGLE -> 1.3f; case TRUE_FORM -> 1.26f; case PARALLEL_STALKER -> 2; case HACHISHAKU -> .86f; case SCP_049 -> .93f; case VERITY -> .87f; default -> 1; }; }
     /** 素材を実行時に借りる元MOD。無ければ null。 */
     public String donor() { return rift != null ? "twixxel" : switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
     /** 姿を元MODに描いてもらう種類の、元の生き物の登録名。 */
     private String originalId() { return switch (this) {
         case KNELL -> "long_horse:long_horse"; case DOORWALKER -> "the_knocker:knocker"; case BORROWED_VOICE -> ".*mimicer.*";
-        case SHOWMAN -> ".*(hatted_?guest|cat_?in_?the_?hat).*"; case ABADDON -> "[^:]*apollyon[^:]*:.*(damned|fallen|infector|apollyon).*"; default -> null; }; }
+        case SHOWMAN -> ".*(hatted_?guest|cat_?in_?the_?hat).*"; case HAULER -> "animhorror:hauler"; case PICKETT -> "animhorror:pickett"; case TANGLE -> "animhorror:silverback"; case TRUE_FORM -> "animhorror:true_form"; case ABADDON -> "[^:]*apollyon[^:]*:.*(damned|fallen|infector|apollyon).*"; default -> null; }; }
+    /** 元MODの骨組みに状態を渡せば、技まで元の動きで見せられる種類(Crawling Dread)。 */
+    public boolean puppet() { return originalId() != null && originalId().startsWith("animhorror:"); }
+    /** Crawling Dread が入っている時に鳴らす、その怪物自身の声。無ければ null。順は ambient, omen, attack, hurt, death, vanish。 */
+    String cry(String e) {
+        if (!puppet() || original() == null) return null;
+        String[] s = (switch (this) { case HAULER -> "idle distant screech hurt death hiss_big"; case PICKETT -> "cave_oink cave_oink oink_yes hurt death rattle"; case TANGLE -> "chatter tangle_howl tangle_howl tangle_squeak glitch tangle_scrape"; default -> "tf_servo tf_roar tf_roar hurt death tf_step"; }).split(" ");
+        return "greeter." + s[List.of("ambient", "omen", "attack", "hurt", "death", "vanish").indexOf(e)];
+    }
+    /** 頭上に屋根が無い(木の葉は数えない)。 */
+    static boolean outdoors(Player p) { return p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) <= p.getEyeY(); }
+    /** 山のような体が立てる場所か。半径6マスの8方向とも、頭上が開けている。 */
+    static boolean roomy(Player p) {
+        if (!outdoors(p)) return false;
+        for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; if (p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.getX() + Math.cos(a) * 6), (int) Math.floor(p.getZ() + Math.sin(a) * 6)) > p.getY() + 3) return false; }
+        return true;
+    }
     private Optional<EntityType<?>> original;
     /** 元の生き物の種類。元MODが無い、または当てはまるものが無ければ null。 */
     // ponytail: 登録名の文字で探す。Mimicer/Hatted Guest/Apollyon は実物の登録名を未確認なので、違っていたら originalId に足す

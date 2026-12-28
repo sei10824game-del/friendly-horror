@@ -29,7 +29,6 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -54,7 +53,7 @@ public final class Events {
     }
     private static boolean free(Player p, Kind k) {
         Level l = p.level(); CompoundTag d = p.getPersistentData(); long now = l.getGameTime();
-        if (l.isClientSide || !p.isAlive() || p.isSpectator() || !k.present() || FriendlyHorror.DISABLED.get().contains(k.id)) return false;
+        if (l.isClientSide || !p.isAlive() || p.isSpectator() || !k.present() || k == Kind.TRUE_FORM && !Kind.roomy(p) || FriendlyHorror.DISABLED.get().contains(k.id)) return false;
         if (now < d.getLong("fh_" + k.id) || k != Kind.HEROBRINE && now < d.getLong("fh_any")) return false; // 瀕死の救援だけは待たない
         List<HorrorAlly> here = l.getEntitiesOfClass(HorrorAlly.class, p.getBoundingBox().inflate(64), a -> a.isAlive());
         if (here.stream().filter(a -> p.getUUID().equals(a.ownerId())).count() >= FriendlyHorror.MAX_ALLIES.get()) return false;
@@ -174,7 +173,7 @@ public final class Events {
     static Kind.Hunt look(Player p, List<Mob> hunters, int hunted, int hiding) {
         if (hunters.isEmpty()) return null;
         hunters.sort((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p)));
-        return new Kind.Hunt(p, hunters, hunters.get(0), hunted, hiding, p.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) <= p.getEyeY()); // 木の葉の下は屋外扱い
+        return new Kind.Hunt(p, hunters, hunters.get(0), hunted, hiding, Kind.outdoors(p));
     }
     /** 元MODから借りた怪物と実在のキャラクターたちは、条件に合うものの中から無作為に1体。 */
     private static void rifts(Kind.Hunt h) {

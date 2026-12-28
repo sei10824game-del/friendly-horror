@@ -106,17 +106,25 @@ public final class Client {
         /** 元MODの怪物の代役。毎フレーム位置と動きだけ写して、元MOD自身の描画に任せる(素材は持ち出さない)。 */
         private final Map<HorrorAlly, LivingEntity> bodies = new WeakHashMap<>(); private boolean broken;
         @Override public void render(HorrorAlly a, float yaw, float pt, PoseStack ps, MultiBufferSource b, int light) {
+            if (kind.puppet() && bodies.containsKey(a) && a.tickCount - bodies.get(a).tickCount > 20) bodies.remove(a); // しばらく見えなかった体は、手足の位置が古い
             LivingEntity o = broken || kind.original() == null ? null : bodies.computeIfAbsent(a, x -> kind.original().create(a.level()) instanceof LivingEntity l ? l : null);
             if (o == null) { super.render(a, yaw, pt, ps, b, light); ghosts(a, pt, ps, b, light); return; }
-            if (o.tickCount != a.tickCount) o.walkAnimation.update(a.walkAnimation.speed(), 1);
-            o.setPos(a.position()); o.xo = a.xo; o.yo = a.yo; o.zo = a.zo; o.setDeltaMovement(a.getDeltaMovement()); o.setOnGround(a.onGround()); o.tickCount = a.tickCount;
+            boolean puppet = kind.puppet();
+            if (o.tickCount != a.tickCount) { o.walkAnimation.update(a.walkAnimation.speed(), 1); if (puppet) { copy(a, o); try { Puppet.calm(() -> Puppet.tick(o, a)); } catch (RuntimeException e) { lost(e); return; } } }
+            copy(a, o);
+            float k = puppet ? 0 : Mth.sin(a.getAttackAnim(pt) * Mth.PI); Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot).scale(k * .5), at = o.getPosition(pt).subtract(a.getPosition(pt));
+            PoseStack q = new PoseStack(); q.last().pose().set(ps.last().pose()); q.last().normal().set(ps.last().normal()); // 失敗しても元の積み重ねを壊さない
+            Vector3f u = kind == Kind.TRUE_FORM ? new Vector3f() : carried(a, pt, true); q.translate(f.x + u.x + at.x, u.y + at.y, f.z + u.z + at.z); q.mulPose(Axis.YP.rotationDegrees(-a.yBodyRot)); q.mulPose(Axis.XP.rotationDegrees(k * 22)); q.mulPose(Axis.YP.rotationDegrees(a.yBodyRot)); // 攻撃のたびに覆いかぶさる
+            Runnable draw = () -> Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(o).render(o, yaw, pt, q, b, light);
+            try { if (puppet) Puppet.calm(draw); else draw.run(); } catch (RuntimeException e) { lost(e); }
+        }
+        private void lost(RuntimeException e) { broken = true; LogUtils.getLogger().warn("{} の描画を借りられないため、独自デザインに切り替えます", kind.original(), e); }
+        /** 位置・向き・様子を、元の体へ写す。 */
+        private static void copy(HorrorAlly a, LivingEntity o) {
+            Vec3 p = a.position().add(Puppet.back(a, a.yBodyRot)), was = new Vec3(a.xo, a.yo, a.zo).add(Puppet.back(a, a.yBodyRotO)); o.setPos(p); o.xo = was.x; o.yo = was.y; o.zo = was.z; o.xOld = was.x; o.yOld = was.y; o.zOld = was.z; o.setDeltaMovement(a.kind.puppet() ? p.subtract(was) : a.getDeltaMovement());
+            o.setOnGround(a.onGround()); o.tickCount = a.tickCount;
             o.setYRot(a.getYRot()); o.yRotO = a.yRotO; o.setXRot(a.getXRot()); o.xRotO = a.xRotO; o.yBodyRot = a.yBodyRot; o.yBodyRotO = a.yBodyRotO; o.yHeadRot = a.yHeadRot; o.yHeadRotO = a.yHeadRotO;
             o.hurtTime = a.hurtTime; o.hurtDuration = a.hurtDuration; o.deathTime = a.deathTime; o.attackAnim = a.attackAnim; o.oAttackAnim = a.oAttackAnim; o.setPose(a.getPose()); o.setInvisible(a.isInvisible()); o.setSprinting(a.isSprinting());
-            float k = Mth.sin(a.getAttackAnim(pt) * Mth.PI); Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot).scale(k * .5);
-            PoseStack q = new PoseStack(); q.last().pose().set(ps.last().pose()); q.last().normal().set(ps.last().normal()); // 失敗しても元の積み重ねを壊さない
-            Vector3f u = carried(a, pt, true); q.translate(f.x + u.x, u.y, f.z + u.z); q.mulPose(Axis.YP.rotationDegrees(-a.yBodyRot)); q.mulPose(Axis.XP.rotationDegrees(k * 22)); q.mulPose(Axis.YP.rotationDegrees(a.yBodyRot)); // 攻撃のたびに覆いかぶさる
-            try { Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(o).render(o, yaw, pt, q, b, light); }
-            catch (RuntimeException e) { broken = true; LogUtils.getLogger().warn("{} の描画を借りられないため、独自デザインに切り替えます", kind.original(), e); }
         }
         /** 描いている影の濃さ(0=本体)と、影の向き。 */
         private float ghost, turn;

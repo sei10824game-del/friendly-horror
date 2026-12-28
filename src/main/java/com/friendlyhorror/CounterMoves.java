@@ -74,6 +74,14 @@ final class CounterMoves {
                 riposte("boneless", 38, at(6, 14, 21, 28), (s, t, i) -> { if (i == 0) sfx(s, SoundEvents.SLIME_SQUISH, .5f); else { for (LivingEntity e : foes(s, s.position(), 3.4)) { hit(s, e, i == 3 ? 6 : 3, i == 3 ? 1 : 0); if (i == 3) madness(s, e, 60); } sfx(s, SoundEvents.PHANTOM_FLAP, .8f + i * .2f); } }));
             case "knell" -> List.of( // 鐘を打てば、鳴る。打った者から順に膝をつく
                 riposte("struck_bell", 42, at(4, 16, 28), (s, t, i) -> { double r = 3.5 + i * 1.5; wave(s, r, ParticleTypes.NOTE); for (LivingEntity e : foes(s, s.position(), r)) { hit(s, e, i == 2 ? 6 : 3, i == 2 ? .8 : 0); slow(e, 40, 3); } sfx(s, SoundEvents.BELL_BLOCK, .7f - i * .12f); }));
+            case "hauler" -> List.of( // 殴られても、へこみもしない。両腕を順に落とす
+                riposte("dents_nothing", 42, at(5, 17, 30), (s, t, i) -> { if (i == 0) { fx(s, ParticleTypes.CRIT, mid(s), 24, .6); sfx(s, SoundEvents.SHIELD_BLOCK, .5f); hit(s, t, 2, 0); } else { ring(s, ahead(s, 1.8), 3.2, i == 1 ? 5 : 8, i == 1 ? .2 : 1); dust(s, 30); sfx(s, SoundEvents.ANVIL_LAND, .5f - i * .05f); } }));
+            case "pickett" -> List.of( // 叩かれた木っ端が、笑い声と一緒に飛び散る
+                riposte("splinter_laugh", 38, at(4, 14, 25), (s, t, i) -> { if (i < 2) { burst(s, 3.2 + i, 3, 0); for (LivingEntity e : foes(s, s.position(), 3.2 + i)) bleed(e, false); fx(s, ParticleTypes.CRIT, mid(s), 36, 1); sfx(s, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.2f); } else { hit(s, t, 9, .9); dust(s, 20); sfx(s, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, .4f); } }));
+            case "tangle" -> List.of( // 線を1本切ると、切れた端が暴れる
+                riposte("cut_one_wire", 38, at(4, 12, 20, 29), (s, t, i) -> { fx(s, ParticleTypes.ELECTRIC_SPARK, mid(s), 20, .7); if (i == 0) { hit(s, t, 2, 0); slow(t, 26, 5); } else burst(s, 3.6, i == 3 ? 7 : 3, i == 3 ? .8 : 0); sfx(s, i == 0 ? SoundEvents.LEASH_KNOT_BREAK : SoundEvents.REDSTONE_TORCH_BURNOUT, .5f + i * .2f); }));
+            case "true_form" -> List.of( // 虫に刺されたので、払う。それから見下ろす
+                riposte("you_are_an_ant", 46, at(6, 21, 33), (s, t, i) -> { if (i == 0) { hit(s, t, 2, 0); pinned(t, 16); terror(s, t, 60); } else for (LivingEntity e : foes(s, t.position(), 3.4)) { hit(s, e, i == 1 ? 5 : 8, i == 1 ? 0 : 1.6); if (i == 2) toss(e, .6); } dust(s, 40); sfx(s, SoundEvents.GENERIC_EXPLODE, .7f - i * .12f); }));
             case "showman" -> List.of( // 幕を閉じると中は空。客席の後ろから現れる
                 riposte("empty_stage", 40, at(8, 20, 30), (s, t, i) -> { if (i == 0) { fx(s, ParticleTypes.POOF, mid(s), 30, .5); sfx(s, SoundEvents.WOOL_BREAK, .5f); slow(t, 20, 3); } else { if (i == 1) teleport(s, behind(t, 1), t); hit(s, t, i == 1 ? 4 : 8, i == 1 ? 0 : .9); fx(s, ParticleTypes.FIREWORK, mid(t), 10, .3); sfx(s, SoundEvents.WOOD_HIT, 1.2f); } }));
             case "borrowed_voice" -> List.of( // 殴った相手の声を、口という口から叫び返す

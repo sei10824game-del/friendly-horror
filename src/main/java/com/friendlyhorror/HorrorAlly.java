@@ -67,6 +67,10 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> GORE = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     /** 影の輪に囲ませている敵。-1=なし */
     private static final EntityDataAccessor<Integer> HAUNT = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
+    /** 今出している技(通し番号 << 6 | 技の番号+1)。下6桁が0なら無し。元MODの体を動かす時に使う */
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
+    /** 技の相手。正=つかんでいる, 負=狙っている, 0=なし(どちらも番号+1) */
+    private static final EntityDataAccessor<Integer> PREY = SynchedEntityData.defineId(HorrorAlly.class, EntityDataSerializers.INT);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle"), WALK = RawAnimation.begin().thenLoop("walk"), RUN = RawAnimation.begin().thenLoop("run"),
             CRAWL = RawAnimation.begin().thenLoop("crawl"), APPEAR = RawAnimation.begin().thenPlayAndHold("appear"), PEEK_L = RawAnimation.begin().thenLoop("peek_l"), PEEK_R = RawAnimation.begin().thenLoop("peek_r"),
             STALK = RawAnimation.begin().thenLoop("stalk"), FREEZE = RawAnimation.begin().thenLoop("freeze");
@@ -85,6 +89,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private Attack current, last;
     private LivingEntity victim, held;
     private double holdForward, holdUp;
+    private int inside;
     private boolean floored;
     private final Set<UUID> struck = new HashSet<>();
     /** 投擲などで狙いを付けた地点。 */
@@ -106,7 +111,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private int gloat, nextGloat, nextFidget, nextFlinch, nextDodge;
     private Vec3 slain;
     private static final int GLOAT_TICKS = 40, FALL_TICKS = 34;
-    private boolean low; // クライアント: 頭上が低くて立てない
+    boolean low; // クライアント: 頭上が低くて立てない
 
     public HorrorAlly(EntityType<? extends HorrorAlly> type, Level level, Kind kind) {
         super(type, level);
@@ -153,6 +158,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         if (doomed != null) { doomStep(); return; }
         carry();
         if (tickCount % 10 == 0 && stalk == 0) provoke();
+        if (kind == Kind.TRUE_FORM && tickCount % 20 == 0 && ward() != null && (inside = Kind.outdoors(ward()) ? 0 : inside + 1) > 4) { depart(); return; } // 山のような体は、家や洞窟まで付いて来ない
         if (current != null) { attackStep(); return; }
         if (tickCount % 10 == 0) { Entity u = findUntouchable(); if (u != null) { condemn(u, false); return; } }
         if (gloat()) return;
@@ -384,7 +390,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     void begin(Attack a, LivingEntity t) {
         appear = 0; entityData.set(APPEARING, false); omen = 0; met = true;
         current = last = a; victim = t; attackTick = 0; mark = null; struck.clear(); readyAt[kind.attacks.indexOf(a)] = tickCount + a.cd();
-        navigation.stop(); setSprinting(false); Moves.face(this, t); triggerAnim("act", a.id());
+        navigation.stop(); setSprinting(false); Moves.face(this, t); triggerAnim("act", a.id()); entityData.set(ACT, (entityData.get(ACT) >> 6) + 1 << 6 | kind.attacks.indexOf(a) + 1);
     }
     private void attackStep() {
         attackTick++; navigation.stop();
@@ -403,10 +409,11 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     /** つかんだ相手を仰向けに押し倒す。放すと起き上がる。 */
     void floor() { if (held != null && held.getPose() == Pose.STANDING) { floored = true; held.setPose(Pose.SLEEPING); } }
     void release() { if (held != null) { if (floored) held.setPose(Pose.STANDING); floored = false; held.fallDistance = (float) Math.min(0, 3 - holdUp); held = null; } } // 背の高い体から落としても、落下の痛みは増やさない
+    double holdReach() { return Math.hypot(holdForward, holdUp); }
     /** つかんだ敵を手元に留める。壁の中へは押し込まない。 */
     private void carry() {
         if (held == null) return;
-        if (!held.isAlive() || held.distanceToSqr(this) > 49 * kind.grow() * kind.grow()) { release(); return; }
+        double far = Math.max(7 * kind.grow(), holdReach() + 4); if (!held.isAlive() || held.distanceToSqr(this) > far * far) { release(); return; }
         double f = holdForward + Math.signum(holdForward) * held.getBbWidth() / 2;
         Vec3 to = position().add(Moves.facing(this).scale(f)).add(0, holdUp, 0);
         Vec3 way = to.subtract(held.position()); if (way.length() > 1.5) to = held.position().add(way.normalize().scale(1.5)); // 一瞬で手元へ飛ばさず、持ち上げていく
@@ -507,10 +514,14 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     @Override protected boolean shouldDropLoot() { return false; }
     @Override public boolean canBeLeashed(Player p) { return false; }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(APPEARING, false); entityData.define(PEEK, 0); entityData.define(FACE, -1); entityData.define(GORE, -1); entityData.define(HAUNT, -1); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(APPEARING, false); entityData.define(PEEK, 0); entityData.define(FACE, -1); entityData.define(GORE, -1); entityData.define(HAUNT, -1); entityData.define(ACT, 0); entityData.define(PREY, 0); }
+    int actAt;
+    Attack act() { int i = entityData.get(ACT) & 63; return i == 0 ? null : kind.attacks.get(i - 1); }
+    LivingEntity prey() { int i = entityData.get(PREY); return i != 0 && level().getEntity(Math.abs(i) - 1) instanceof LivingEntity e ? e : null; }
+    boolean holding() { return entityData.get(PREY) > 0; }
     // --- ジャンプスケアの顔。faceAt と headAt は描画側だけが使う ---
     int hauntAt; int faceAt; org.joml.Vector3f headAt; private int faceLeft; private final java.util.Map<Runnable, Integer> later = new java.util.LinkedHashMap<>();
-    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (FACE.equals(k)) faceAt = tickCount; if (HAUNT.equals(k)) hauntAt = tickCount;
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (FACE.equals(k)) faceAt = tickCount; if (HAUNT.equals(k)) hauntAt = tickCount; if (ACT.equals(k)) actAt = tickCount;
         if (GORE.equals(k) && level().isClientSide && entityData.get(GORE) >= 0 && level().getEntity(entityData.get(GORE) >> 6) instanceof LivingEntity t) Gore.record(this, t, Gore.values()[entityData.get(GORE) & 31]);
     }
     // --- 残酷な攻撃の傷。1 tick に1つずつ、見ている人へ送る ---
@@ -540,9 +551,12 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
 
     // ---------------------------------------------------------------- アニメーション
     @Override public void aiStep() {
-        super.aiStep(); updateSwingTime(); if (hauntLeft > 0 && --hauntLeft == 0) entityData.set(HAUNT, -1);
+        super.aiStep(); updateSwingTime();
+        if (!level().isClientSide && current != null && (held != null || isPassenger())) { yBodyRot = yHeadRot = getYRot(); setXRot(0); } // 捕まえている間に、よそ見をして体ごと横を向かない
+        if (!level().isClientSide) { int i = entityData.get(ACT); if (current == null && (i & 63) != 0) entityData.set(ACT, i & ~63); entityData.set(PREY, held != null ? held.getId() + 1 : current != null && victim != null ? -victim.getId() - 1 : 0); }
+        if (hauntLeft > 0 && --hauntLeft == 0) entityData.set(HAUNT, -1);
         if (level().isClientSide && kind.tall > 2.5f && tickCount % 4 == 0)
-            low = BlockPos.betweenClosedStream(BlockPos.containing(getX(), getY() + getBbHeight() + .1, getZ()), BlockPos.containing(getX(), getY() + kind.tall - .1, getZ())).anyMatch(q -> !level().getBlockState(q).is(net.minecraft.tags.BlockTags.LEAVES) && !level().getBlockState(q).getCollisionShape(level(), q).isEmpty()); // 木の葉は押し分けて立つ
+            low = BlockPos.betweenClosedStream(BlockPos.containing(getX(), getY() + getBbHeight() + .1, getZ()), BlockPos.containing(getX(), getY() + kind.tall + (kind == Kind.TANGLE ? .9 : -.1), getZ())).anyMatch(q -> !level().getBlockState(q).is(net.minecraft.tags.BlockTags.LEAVES) && !level().getBlockState(q).getCollisionShape(level(), q).isEmpty()); // 木の葉は押し分けて立つ
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar r) {
         r.add(new AnimationController<>(this, "move", 4, s -> s.setAndContinue(entityData.get(APPEARING) ? APPEAR : low ? CRAWL : entityData.get(PEEK) == 1 ? PEEK_L : entityData.get(PEEK) == 2 ? PEEK_R : entityData.get(PEEK) == 3 ? s.isMoving() ? STALK : FREEZE : !s.isMoving() ? IDLE : isSprinting() ? RUN : WALK)));

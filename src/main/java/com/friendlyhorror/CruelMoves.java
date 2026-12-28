@@ -95,6 +95,14 @@ final class CruelMoves {
                 cruel("wring_you_out", 56, at(10, 22, 34, 46), WALK, .8, .4, false, 3, 7, g(WRING, null, WRING), null, SoundEvents.HONEY_BLOCK_SLIDE, .5f, (s, t, i) -> { if (i > 0) blood(s, t, 34); }));
             case "knell" -> List.of( // 全身の骨を、順に鳴らしながら折る
                 cruel("every_bone", 58, at(8, 15, 22, 29, 36, 48), WALK, 1.3, .6, false, 2, 7, g(BEND, null, WRING, null, CRUSH), ParticleTypes.CRIT, SoundEvents.BONE_BLOCK_BREAK, .6f, NONE));
+            case "hauler" -> List.of( // 木の枝を払うように、手足をもいでいく
+                cruel("limbs_like_branches", 66, at(10, 21, 32, 43, 54), WALK, 2, 1, false, 2.5, 7, g(ARM_R, ARM_L, null, LEGS), null, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, .6f, NONE));
+            case "pickett" -> List.of( // 自分と同じ所から、二つに千切る
+                cruel("half_like_me", 60, at(10, 21, 32, 45), WALK, 1.4, .3, false, 3, 8, g(STRETCH, null, LEGS), null, SoundEvents.SLIME_BLOCK_PLACE, .4f, NONE));
+            case "tangle" -> List.of( // 四本の線を手足と首に結び、順に引く
+                cruel("pulled_tight", 64, at(10, 20, 30, 40, 52), WALK, 1.3, .5, false, 2.5, 7, g(ARM_R, ARM_L, STRETCH, NECK), ParticleTypes.CRIT, SoundEvents.LEASH_KNOT_BREAK, .5f, NONE));
+            case "true_form" -> List.of( // 口の上に吊るし、足の方から少しずつ
+                cruel("eaten_feet_first", 78, at(16, 29, 41, 53, 65), WALK, 3, 6, false, 2.5, 8, g(LEG_R, LEG_L, null, GUT), null, SoundEvents.GENERIC_EAT, .4f, feed(1.5)));
             case "showman" -> List.of( // 人体切断の出し物。種も仕掛けも無い
                 cruel("sawing_in_half", 62, at(10, 18, 26, 34, 48), 0, 1, .2, false, 2, 8, g(null, null, null, LEGS), ParticleTypes.NOTE, SoundEvents.UI_STONECUTTER_TAKE_RESULT, .6f, (s, t, i) -> { if (i == 4) sfx(s, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1); }));
             case "borrowed_voice" -> List.of( // のどごと声を持ち去る

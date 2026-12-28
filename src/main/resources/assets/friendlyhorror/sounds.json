@@ -2663,6 +2663,285 @@
    }
   ]
  },
+ "hauler.ambient": {
+  "subtitle": "subtitles.friendlyhorror.hauler",
+  "sounds": [
+   {
+    "name": "friendlyhorror:hauler/drag_0",
+    "pitch": 1,
+    "volume": 0.7
+   },
+   {
+    "name": "friendlyhorror:hauler/drag_0",
+    "pitch": 0.85,
+    "volume": 0.7
+   }
+  ]
+ },
+ "hauler.omen": {
+  "subtitle": "subtitles.friendlyhorror.hauler",
+  "sounds": [
+   {
+    "name": "friendlyhorror:hauler/thud_0",
+    "pitch": 0.9,
+    "volume": 1.0
+   }
+  ]
+ },
+ "hauler.attack": {
+  "subtitle": "subtitles.friendlyhorror.hauler",
+  "sounds": [
+   {
+    "name": "friendlyhorror:hauler/bellow_0",
+    "pitch": 1.0,
+    "volume": 1.0
+   },
+   {
+    "name": "friendlyhorror:hauler/bellow_0",
+    "pitch": 0.88,
+    "volume": 1.0
+   }
+  ]
+ },
+ "hauler.hurt": {
+  "subtitle": "subtitles.friendlyhorror.hauler",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.damage",
+    "type": "event",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "hauler.death": {
+  "subtitle": "subtitles.friendlyhorror.hauler",
+  "sounds": [
+   {
+    "name": "friendlyhorror:hauler/bellow_0",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "hauler.vanish": {
+  "subtitle": "subtitles.friendlyhorror.hauler",
+  "sounds": [
+   {
+    "name": "friendlyhorror:hauler/drag_0",
+    "pitch": 0.7,
+    "volume": 1.0
+   }
+  ]
+ },
+ "pickett.ambient": {
+  "subtitle": "subtitles.friendlyhorror.pickett",
+  "sounds": [
+   {
+    "name": "friendlyhorror:pickett/jingle_0",
+    "pitch": 1,
+    "volume": 0.5
+   },
+   {
+    "name": "friendlyhorror:pickett/creak_0",
+    "pitch": 1,
+    "volume": 0.7
+   }
+  ]
+ },
+ "pickett.omen": {
+  "subtitle": "subtitles.friendlyhorror.pickett",
+  "sounds": [
+   {
+    "name": "friendlyhorror:pickett/jingle_0",
+    "pitch": 0.8,
+    "volume": 1.0
+   }
+  ]
+ },
+ "pickett.attack": {
+  "subtitle": "subtitles.friendlyhorror.pickett",
+  "sounds": [
+   {
+    "name": "friendlyhorror:pickett/laugh_0",
+    "pitch": 1.0,
+    "volume": 1.0
+   },
+   {
+    "name": "friendlyhorror:pickett/laugh_0",
+    "pitch": 0.85,
+    "volume": 1.0
+   }
+  ]
+ },
+ "pickett.hurt": {
+  "subtitle": "subtitles.friendlyhorror.pickett",
+  "sounds": [
+   {
+    "name": "minecraft:entity.zombie.attack_wooden_door",
+    "type": "event",
+    "pitch": 0.9,
+    "volume": 0.7
+   }
+  ]
+ },
+ "pickett.death": {
+  "subtitle": "subtitles.friendlyhorror.pickett",
+  "sounds": [
+   {
+    "name": "friendlyhorror:pickett/jingle_0",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "pickett.vanish": {
+  "subtitle": "subtitles.friendlyhorror.pickett",
+  "sounds": [
+   {
+    "name": "friendlyhorror:pickett/creak_0",
+    "pitch": 0.8,
+    "volume": 1.0
+   }
+  ]
+ },
+ "tangle.ambient": {
+  "subtitle": "subtitles.friendlyhorror.tangle",
+  "sounds": [
+   {
+    "name": "friendlyhorror:tangle/static_0",
+    "pitch": 1,
+    "volume": 0.4
+   },
+   {
+    "name": "friendlyhorror:tangle/tone_0",
+    "pitch": 0.7,
+    "volume": 0.25
+   }
+  ]
+ },
+ "tangle.omen": {
+  "subtitle": "subtitles.friendlyhorror.tangle",
+  "sounds": [
+   {
+    "name": "friendlyhorror:tangle/tone_0",
+    "pitch": 1,
+    "volume": 0.6
+   }
+  ]
+ },
+ "tangle.attack": {
+  "subtitle": "subtitles.friendlyhorror.tangle",
+  "sounds": [
+   {
+    "name": "friendlyhorror:tangle/howl_0",
+    "pitch": 1,
+    "volume": 0.8
+   },
+   {
+    "name": "friendlyhorror:tangle/howl_0",
+    "pitch": 0.8,
+    "volume": 0.8
+   }
+  ]
+ },
+ "tangle.hurt": {
+  "subtitle": "subtitles.friendlyhorror.tangle",
+  "sounds": [
+   {
+    "name": "minecraft:block.redstone_torch.burnout",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 1.0
+   }
+  ]
+ },
+ "tangle.death": {
+  "subtitle": "subtitles.friendlyhorror.tangle",
+  "sounds": [
+   {
+    "name": "friendlyhorror:tangle/howl_0",
+    "pitch": 0.5,
+    "volume": 1.0
+   }
+  ]
+ },
+ "tangle.vanish": {
+  "subtitle": "subtitles.friendlyhorror.tangle",
+  "sounds": [
+   {
+    "name": "friendlyhorror:tangle/static_0",
+    "pitch": 1.4,
+    "volume": 0.6
+   }
+  ]
+ },
+ "true_form.ambient": {
+  "subtitle": "subtitles.friendlyhorror.true_form",
+  "sounds": [
+   {
+    "name": "friendlyhorror:true_form/groan_0",
+    "pitch": 1,
+    "volume": 0.9
+   }
+  ]
+ },
+ "true_form.omen": {
+  "subtitle": "subtitles.friendlyhorror.true_form",
+  "sounds": [
+   {
+    "name": "friendlyhorror:true_form/step_0",
+    "pitch": 0.9,
+    "volume": 1.0
+   }
+  ]
+ },
+ "true_form.attack": {
+  "subtitle": "subtitles.friendlyhorror.true_form",
+  "sounds": [
+   {
+    "name": "friendlyhorror:true_form/horn_0",
+    "pitch": 1.0,
+    "volume": 1.0
+   },
+   {
+    "name": "friendlyhorror:true_form/horn_0",
+    "pitch": 0.88,
+    "volume": 1.0
+   }
+  ]
+ },
+ "true_form.hurt": {
+  "subtitle": "subtitles.friendlyhorror.true_form",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.damage",
+    "type": "event",
+    "pitch": 0.4,
+    "volume": 1.0
+   }
+  ]
+ },
+ "true_form.death": {
+  "subtitle": "subtitles.friendlyhorror.true_form",
+  "sounds": [
+   {
+    "name": "friendlyhorror:true_form/horn_0",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "true_form.vanish": {
+  "subtitle": "subtitles.friendlyhorror.true_form",
+  "sounds": [
+   {
+    "name": "friendlyhorror:true_form/groan_0",
+    "pitch": 0.8,
+    "volume": 1.0
+   }
+  ]
+ },
  "rift_evil.ambient": {
   "subtitle": "subtitles.friendlyhorror.rift_evil",
   "sounds": [

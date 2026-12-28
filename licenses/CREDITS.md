@@ -54,4 +54,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## 4. 同梱していない物
 
-Verity JE、The Parallel Stalker Remake: Java Edition、The Knocker、Long Horse など再配布できないMODの素材は入れていません。元MODが入っている時だけ、その場で参照します。
+Verity JE、The Parallel Stalker Remake: Java Edition、The Knocker、Long Horse、Crawling Dread (zerskii) など再配布できないMODの素材は入れていません。元MODが入っている時だけ、その場で参照します。

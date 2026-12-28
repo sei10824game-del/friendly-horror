@@ -41,8 +41,22 @@ def synth3():
         ogg(f'borrowed_voice/voice_{k}', echo((v + .5 * v[::-1]) * (.35 + .65 * np.abs(np.sin(np.pi * 5.5 * t))) * np.sin(np.pi * t / 1.7) ** .5, .05, .3))
     t = T(2.0); wing = np.sign(np.sin(2 * np.pi * np.cumsum(148 + 16 * np.sin(2 * np.pi * 2.1 * t)) / SR)) + .8 * np.sign(np.sin(2 * np.pi * np.cumsum(157 + 21 * np.sin(2 * np.pi * 1.3 * t)) / SR)) + .7 * np.sin(2 * np.pi * 49 * t); ogg('abaddon/swarm_0', np.convolve(wing + rng.normal(0, .5, len(t)), np.ones(14) / 14, 'same') * np.sin(np.pi * t / 2) ** .7)
     for k in range(2): ogg(f'doorwalker/knock_{k}', echo(seq(1.5, [(j * (.34 if k == 0 else .16), knock(92 + 14 * (j % 2)) * 1.4) for j in range(3 if k == 0 else 6)]), .19, .4))
+def synth4():
+    """独自デザイン4体の声。鉄を引きずる音・店先の調子外れの呼び込み・砂嵐・山の軋み。"""
+    lp = lambda x, n: np.convolve(x, np.ones(n) / n, 'same')
+    iron = lambda f, L=1.6: sum(a * np.sin(2 * np.pi * f * m * T(L)) * np.exp(-T(L) * d) for m, a, d in ((1, 1, 3), (2.41, .6, 4), (3.89, .4, 6), (5.13, .25, 9))) + lp(rng.normal(0, 3, len(T(L))), 40) * np.exp(-T(L) * 16)
+    t = T(2.4); ogg('hauler/drag_0', (lp(rng.normal(0, 1, len(t)), 22) * 4 * (.3 + .7 * np.abs(np.sin(np.pi * 1.1 * t)) ** 3) + .35 * np.sin(2 * np.pi * np.cumsum(66 + 14 * np.sin(2 * np.pi * .9 * t) + 6 * np.sin(2 * np.pi * 7 * t)) / SR)) * np.sin(np.pi * t / 2.4) ** .5)
+    ogg('hauler/thud_0', echo(seq(2.6, [(0, iron(58)), (1.1, iron(52))]), .23, .4))
+    t = T(1.8); f = 96 + 60 * np.sin(np.pi * t / 1.8); ph = np.cumsum(f) / SR; ogg('hauler/bellow_0', echo(np.tanh(2.6 * (np.sin(2 * np.pi * ph) + .6 * np.sin(4.02 * np.pi * ph) + .4 * np.sin(6.1 * np.pi * ph) + lp(rng.normal(0, 1, len(t)), 8))) * np.sin(np.pi * t / 1.8) ** .6, .09, .4))
+    reed = lambda f, L: np.tanh(3 * np.sin(2 * np.pi * np.cumsum(f * (1 + .012 * np.sin(2 * np.pi * 6 * T(L)))) / SR)) * np.minimum(1, T(L) * 60) * np.minimum(1, (L - T(L)) * 30) + .12 * rng.normal(0, 1, len(T(L)))
+    ogg('pickett/jingle_0', echo(lp(seq(3.0, [(i * .33 + (i == 6) * .2, reed(np.full(len(T(.3)), f * (1 - .018 * i)), .3)) for i, f in enumerate((392, 392, 494, 440, 587, 554, 370))]), 6), .15, .35))
+    ogg('pickett/laugh_0', echo(seq(1.7, [(i * .17, reed(np.linspace(330 - 14 * i, 210 - 10 * i, len(T(.13))), .13)) for i in range(8)]), .07, .3)); ogg('pickett/creak_0', echo(seq(1.8, [(.1 * i + .03 * (i % 3), knock(120 + 15 * (i * 5 % 7))) for i in range(12)]), .06, .4))
+    t = T(2.0); hum = lambda t: np.sign(np.sin(2 * np.pi * 60 * t)) * .22 + .2 * np.sin(2 * np.pi * 120 * t); ogg('tangle/static_0', rng.normal(0, .5, len(t)) * (.35 + .65 * (np.sin(2 * np.pi * 2.7 * t) * np.sin(2 * np.pi * 1.1 * t) > -.2)) * np.sin(np.pi * t / 2.0) ** .4 + hum(t))
+    t = T(1.5); ogg('tangle/tone_0', np.where(np.floor(t * 9) % 4 == 3, rng.normal(0, .6, len(t)), .8 * np.sin(2 * np.pi * 1000 * t)) * np.minimum(1, (1.5 - t) * 8) + hum(t)); t = T(1.3); ogg('tangle/howl_0', np.tanh(4 * np.sin(2 * np.pi * np.cumsum(760 - 330 * t + 240 * np.sign(np.sin(2 * np.pi * 13 * t))) / SR)) * .6 + rng.normal(0, .4, len(t)) * np.minimum(1, t * 3))
+    t = T(3.4); g = sum(a * np.sin(2 * np.pi * np.cumsum(f * (1 + .06 * np.sin(2 * np.pi * r * t + f))) / SR) for f, a, r in ((37, 1, .5), (55, .8, .7), (83, .6, .9), (149, .25, 1.7), (311, .1, 2.9))); ogg('true_form/groan_0', echo((g + lp(rng.normal(0, 1, len(t)), 60) * 3) * np.sin(np.pi * t / 3.4) ** .7, .31, .4))
+    t = T(2.8); f = 62 + 30 * np.sin(np.pi * t / 2.8) ** 2; ph = np.cumsum(f) / SR; ogg('true_form/horn_0', echo(np.tanh(2.2 * sum(np.sin(2 * np.pi * h * ph + h) / h ** .7 for h in range(1, 9))) * np.sin(np.pi * t / 2.8) ** .4, .37, .45)); ogg('true_form/step_0', echo(iron(34, 1.4) + 2 * np.exp(-T(1.4) * 9) * np.sin(2 * np.pi * 31 * T(1.4)), .27, .45))
 KINDS = ['herobrine', 'entity_303', 'null_entity', 'steve_dweller', 'green_steve', 'giant_alex', 'white_enderman', 'cave_dweller', 'goatman', 'fog_man', 'verity', 'verity_demon', 'parallel_stalker', 'kuchisake', 'teketeke', 'hachishaku', 'kunekune', 'knell', 'showman', 'borrowed_voice', 'abaddon', 'doorwalker',
-         'pale_hound', 'smiler', 'hound', 'skin_stealer', 'partygoer', 'faceling', 'clump', 'confusing_dweller', 'howler', 'banshee', 'peeker', 'scp_096', 'scp_049', 'scp_106', 'scp_939']
+         'pale_hound', 'smiler', 'hound', 'skin_stealer', 'partygoer', 'faceling', 'clump', 'confusing_dweller', 'howler', 'banshee', 'peeker', 'scp_096', 'scp_049', 'scp_106', 'scp_939', 'hauler', 'pickett', 'tangle', 'true_form']
 V = lambda n, p=1.0, v=1.0: {'name': 'minecraft:' + n, 'type': 'event', 'pitch': p, 'volume': v}
 F = lambda n, p=1.0, v=1.0: {'name': 'friendlyhorror:' + n, 'pitch': p, 'volume': v}
 def files(k, e): d = f'{A}/sounds/{k}'; return [F(f'{k}/{f[:-4]}') for f in sorted(os.listdir(d)) if f.startswith(e + '_')] if os.path.isdir(d) else []
@@ -81,6 +95,10 @@ MAP = {
  'scp_049': dict(ambient=[V('entity.player.breath', .5, .6), V('entity.pillager.ambient', .5, .4)], omen=[V('entity.evoker.ambient', .5)], attack=[V('entity.evoker.prepare_wololo', .5)], hurt=[V('entity.evoker.hurt', .6)], death=[V('entity.evoker.death', .5)], vanish=[V('item.armor.equip_leather', .4)]),
  'scp_106': dict(ambient=[V('entity.villager.ambient', .35, .5), V('block.honey_block.slide', .4, .6)], omen=[V('entity.witch.celebrate', .35)], attack=[V('entity.witch.celebrate', .4), V('block.lava.extinguish', .5)], hurt=[V('entity.zombie.hurt', .5)], death=[V('entity.zombie.death', .4)], vanish=[V('block.sculk.spread', .4)]),
  'scp_939': dict(ambient=[V('entity.villager.no', .7, .5), V('entity.pillager.ambient', .7, .5), V('entity.player.hurt', .7, .4)], omen=[V('entity.villager.hurt', .6)], attack=[V('entity.ravager.attack', .7), V('entity.ravager.roar', 1.2)], hurt=[V('entity.ravager.hurt', 1.2)], death=[V('entity.ravager.death', 1.1)], vanish=[V('entity.villager.ambient', .5)]),
+ 'hauler': dict(ambient=[F('hauler/drag_0', 1, .7), F('hauler/drag_0', .85, .7)], omen=[F('hauler/thud_0', .9)], attack=[F('hauler/bellow_0'), F('hauler/bellow_0', .88)], hurt=[V('entity.iron_golem.damage', .5)], death=[F('hauler/bellow_0', .6)], vanish=[F('hauler/drag_0', .7)]),
+ 'pickett': dict(ambient=[F('pickett/jingle_0', 1, .5), F('pickett/creak_0', 1, .7)], omen=[F('pickett/jingle_0', .8)], attack=[F('pickett/laugh_0'), F('pickett/laugh_0', .85)], hurt=[V('entity.zombie.attack_wooden_door', .9, .7)], death=[F('pickett/jingle_0', .5)], vanish=[F('pickett/creak_0', .8)]),
+ 'tangle': dict(ambient=[F('tangle/static_0', 1, .4), F('tangle/tone_0', .7, .25)], omen=[F('tangle/tone_0', 1, .6)], attack=[F('tangle/howl_0', 1, .8), F('tangle/howl_0', .8, .8)], hurt=[V('block.redstone_torch.burnout', .7)], death=[F('tangle/howl_0', .5)], vanish=[F('tangle/static_0', 1.4, .6)]),
+ 'true_form': dict(ambient=[F('true_form/groan_0', 1, .9)], omen=[F('true_form/step_0', .9)], attack=[F('true_form/horn_0'), F('true_form/horn_0', .88)], hurt=[V('entity.iron_golem.damage', .4)], death=[F('true_form/horn_0', .6)], vanish=[F('true_form/groan_0', .8)]),
 }
 def sounds():
     out = {}
@@ -174,9 +192,14 @@ NAMES.update({
  'scp_049': ('SCP-049', 'SCP-049', '「悪疫の臭いだ。……案ずるな、治療は敵に施そう」', '"I sense the Pestilence. Fear not. The cure is for them."'),
  'scp_106': ('SCP-106', 'SCP-106', '傷んだ防具のそばの壁が、黒く腐りはじめた。老人が笑っている。', 'The wall near your ruined armor turns black. An old man is smiling.'),
  'scp_939': ('SCP-939', 'SCP-939', '「たすけて」――その声は、敵を呼んでいる。', '"Help me." The voice is calling your enemy.')})
+NAMES.update({
+ 'hauler': ('ザ・ハウラー(巨体)', 'The Hauler', '遠くで、重い何かが這っている。……おまえの敵の方へ、向きを変えた。', 'Far away, something heavy is dragging itself along. It just turned toward your enemy.'),
+ 'pickett': ('ピケット', 'Pickett', '岩の中から笑い声がする。小さな穴の向こうで、大きな笑顔が敵を探している。', 'Laughter in the rock. Behind a small hole, a big smile is looking for your enemy.'),
+ 'tangle': ('タングル', 'Tangle', '窓の外に、何かが張り付いている。見ているのは、おまえではない。', 'Something is clinging to the outside of your window. It is not looking at you.'),
+ 'true_form': ('ザ・ハウラー(真の姿)', 'The Hauler (True Form)', '山だと思っていたものが、立ち上がった。', 'What you took for a mountain just stood up.')})
 NAMES.update({'rift_' + k: v for k, v in RIFT.items()}); KINDS += ['rift_' + k for k in RIFT]
 for k in RIFT: MAP['rift_' + k] = dict(ambient=[V('ambient.cave', .7, .5)], omen=[V('entity.enderman.stare', .5, .5)], attack=[V('entity.enderman.scream', .5)], hurt=[V('entity.enderman.hurt', .5)], death=[V('entity.enderman.death', .5)], vanish=[V('entity.enderman.teleport', .4, .6)])  # 叫び声は元MODの音を鳴らす (FriendlyHorror.sound)
-ALT = {'knell': ('弔鐘の獣', 'Knell Beast'), 'showman': ('幕間の主人', 'Master of the Interlude'), 'borrowed_voice': ('借り声', 'The Borrowed Voice'), 'abaddon': ('奈落の王アバドン', 'Abaddon, King of the Pit'), 'doorwalker': ('歩く扉', 'The Walking Door'), 'verity': ('おたすけ提灯', 'Helper Lantern'), 'verity_demon': ('怒れる提灯の影', 'Lantern Shadow'), 'parallel_stalker': ('裂け目の追跡者', 'Rift Stalker')}
+ALT = {'hauler': ('浚渫獣', 'The Dredger'), 'pickett': ('坑道の看板人形', 'The Mine Mascot'), 'tangle': ('砂嵐', 'Dead Channel'), 'true_form': ('大鉄骸', 'The Iron Carcass'), 'knell': ('弔鐘の獣', 'Knell Beast'), 'showman': ('幕間の主人', 'Master of the Interlude'), 'borrowed_voice': ('借り声', 'The Borrowed Voice'), 'abaddon': ('奈落の王アバドン', 'Abaddon, King of the Pit'), 'doorwalker': ('歩く扉', 'The Walking Door'), 'verity': ('おたすけ提灯', 'Helper Lantern'), 'verity_demon': ('怒れる提灯の影', 'Lantern Shadow'), 'parallel_stalker': ('裂け目の追跡者', 'Rift Stalker')}
 def lang():
     for i, code in enumerate(('ja_jp', 'en_us')):
         L = {'itemGroup.friendlyhorror': ('味方ホラー', 'Friendly Horror')[i], 'stalk.friendlyhorror': ('……何かが、遠くから%sを見ている。', '...Something is watching %s from afar.')[i], 'effect.friendlyhorror.terror': ('恐怖', 'Terror')[i], 'effect.friendlyhorror.madness': ('狂気', 'Madness')[i], 'effect.friendlyhorror.bleeding': ('出血', 'Bleeding')[i], 'scare.friendlyhorror': ('%s が、おまえの代わりにジャンプスケアを受けた。', '%s took the jumpscare for you.')[i]}
@@ -221,4 +244,4 @@ def structure():
     blocks = b''.join(ints('pos', (x, 0, z)) + tag(3, 'state', struct.pack('>i', 0)) + b'\0' for x in range(16) for z in range(16))
     root = tag(3, 'DataVersion', struct.pack('>i', 3465)) + ints('size', (16, 8, 16)) + tag(9, 'palette', bytes([10]) + struct.pack('>i', 1) + tag(8, 'Name', S('minecraft:stone')) + b'\0') + tag(9, 'blocks', bytes([10]) + struct.pack('>i', 256) + blocks) + tag(9, 'entities', bytes([10]) + struct.pack('>i', 0))
     p = RES + '/data/friendlyhorror/structures/arena.nbt'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(gzip.compress(b'\x0a' + S('') + root + b'\0', mtime=0))
-if __name__ == '__main__': synth(); synth2(); synth3(); sounds(); lang(); misc(); structure()
+if __name__ == '__main__': synth(); synth2(); synth3(); synth4(); sounds(); lang(); misc(); structure()

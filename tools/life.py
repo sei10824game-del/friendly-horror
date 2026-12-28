@@ -177,7 +177,7 @@ COVER = B(A(-62, -16), FA(-142), body=(26, 0, 0), head=(26, 0, 0))   # 両手で
 def common(s):
     """被弾と回避。骨格の種類(球・四足・人型)で動きを変える。"""
     if s.name == 'verity': fl = [dict(body=(-26, 0, 10), body_pos=(0, 1, 4), body_scl=(1.1, .84, 1.1)), dict(body=(30, 0, -10), body_pos=(0, 1, -4), body_scl=(1.1, .84, 1.1))]; dg = lambda d: [dict(body=(0, 0, 60 * d), body_pos=(0, 7, 0), jaw=(24, 0, 0)), dict(body=(0, 0, 20 * d), body_pos=(0, 0, 0), body_scl=(1.1, .8, 1.1))]
-    elif s.name in ('hound', 'scp_939', 'knell'): fl = [dict(body=(-12, 0, 6), neck=(-16, 0, 0), head=(-16, 20, 14), jaw=(30, 0, 0), root_pos=(0, 0, 3)), dict(body=(8, 0, -6), neck=(10, 0, 0), head=(10, -40, -14), rl=(20, 0, 0), ll=(20, 0, 0), root_pos=(0, -1, -3))]; dg = lambda d: [B(A(-34), root=(0, 0, 18 * d), root_pos=(0, 3, 0), body=(-10, 0, 0), head=(0, -20 * d, 0)), B(A(-10, 0, 14), root_pos=(0, -2, 0), body=(4, 0, 0), jaw=(20, 0, 0))]
+    elif s.name in ('hound', 'scp_939', 'knell', 'true_form'): fl = [dict(body=(-12, 0, 6), neck=(-16, 0, 0), head=(-16, 20, 14), jaw=(30, 0, 0), root_pos=(0, 0, 3)), dict(body=(8, 0, -6), neck=(10, 0, 0), head=(10, -40, -14), rl=(20, 0, 0), ll=(20, 0, 0), root_pos=(0, -1, -3))]; dg = lambda d: [B(A(-34), root=(0, 0, 18 * d), root_pos=(0, 3, 0), body=(-10, 0, 0), head=(0, -20 * d, 0)), B(A(-10, 0, 14), root_pos=(0, -2, 0), body=(4, 0, 0), jaw=(20, 0, 0))]
     else: fl = [B(A(-30, 0, 26), body=(-20, 14, 0), head=(-18, 0, 16), root_pos=(0, 0, 3), jaw=(30, 0, 0)), B(A(20, 0, 26), STEP(1, 20), body=(26, -12, 0), head=(-26, 0, -12), root_pos=(0, 0, -3), jaw=(30, 0, 0))]; dg = lambda d: [B(A(-40, 0, 40), LEG(-20, 40), root=(0, 0, 24 * d), root_pos=(0, -1, 0), body=(16, 0, 10 * d), head=(-10, 0, -30 * d)), B(A(-20, 0, 24), LEG(-34, 60), root_pos=(0, -4, 0), body=(28, 0, 0), head=(-24, 0, 0))]
     return [mv('flinch', 10, (2, fl[0], 1), (5, fl[0])), mv('flinch_b', 10, (2, fl[1], 1), (5, fl[1]))] + [mv(n, 12, (3, dg(d)[0], 1), (8, dg(d)[1])) for n, d in (('dodge_l', 1), ('dodge_r', -1))]
 def plus(v, o):
@@ -188,7 +188,7 @@ def first(v): return v if isinstance(v, list) else v['vector'] if 'vector' in v 
 def creep(s):
     """敵を付け回す忍び足(stalk)と、見られて足を上げたまま固まる姿(freeze)。その怪物の歩き方を遅くし、身を低くして顔だけ相手へ向ける。"""
     paced(s, 'stalk', 'walk', max(1.9, 1.7 / s.an['walk']['animation_length']))
-    pose = (dict(body=(0, 0, 14), jaw=(-4, 0, 0)) if s.name == 'verity' else dict(neck=(22, 0, 0), head=(-14, 0, 8), jaw=(6, 0, 0), body=(5, 0, 0)) if s.name in ('hound', 'scp_939', 'knell') else dict(head=(-10, 0, 16)) if s.name in ('teketeke', 'peeker', 'clump')
+    pose = (dict(body=(0, 0, 14), jaw=(-4, 0, 0)) if s.name == 'verity' else dict(neck=(22, 0, 0), head=(-14, 0, 8), jaw=(6, 0, 0), body=(5, 0, 0)) if s.name in ('hound', 'scp_939', 'knell', 'true_form') else dict(head=(-10, 0, 16)) if s.name in ('hauler', 'pickett', 'tangle', 'teketeke', 'peeker', 'clump')
             else B(A(-30, -6), FA(-46), body=(22, 0, 0), head=(-18, 0, 12), jaw=(8, 0, 0)))
     s.add('_', 1, [(0, {K(k): v for k, v in pose.items()})], loop=True); w = s.an['stalk']['bones']
     for b, ch in s.an.pop('_')['bones'].items():
