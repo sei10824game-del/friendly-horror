@@ -422,3 +422,4 @@ if __name__ == '__main__':
     for f in (e303, sdw, nul, green, alex, ender, herobrine, cave, goat, fog, verity, demon, stalker, kuchi, teke, hachi, kune, rifts): f()
     for f in extra.NEW + known.ALL + dread.NEW + deep.NEW: f(Rig)
     known.pale_hound(Rig, CAVE)
+    import nopah; nopah.make(Rig)

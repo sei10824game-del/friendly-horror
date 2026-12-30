@@ -235,6 +235,38 @@ public enum Kind {
     R_CRACK("rift_crack", new Rift("stalker_crack1", "stalker_crack1", false, 24, "stalker.js_crack1", h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.count() >= 2), 75, 8, 0.33, 1.5f, 0x181818, 0x888888, List.of(GIANT_BITE, GAZE, BLINK, HOWL, JUMPSCARE)),
     R_GRIN("rift_grin", new Rift("stalker_crack2", "stalker_crack2", false, 24, "stalker.js_crack2", h -> !h.sky() && h.p().getY() >= h.p().level().getSeaLevel()), 75, 8, 0.34, 1.5f, 0x101010, 0xf8f8f8, List.of(GIANT_BITE, FRENZY, DANCE, BEHIND, JUMPSCARE)),
 
+    // --- 統合版アドオン Stalker Virus Nopah の30種。素材は同梱せず、プレイヤーが置いた .mcaddon から読む ({@link Addon})。技は VirusMoves ---
+    V_NARRATOR("virus_narrator", new Rift("esc_narrador", "narrador", 80, 1, "esc.voz_here", "esc.voz_peek", h -> h.hiding() >= 200), 100, 6, .33, 0x2a2224, 0x7a3a3a),
+    V_CHASER("virus_chaser", new Rift("esc_perseguidor", "perseguidor", 80, 1, "esc.voz_closer", "esc.voz_here", h -> h.p().isSprinting() && h.near(9)), 130, 10, .32, 0x1e1a1c, 0xc8b8b8),
+    V_DOOR("virus_door", new Rift("esc_door_stalker", "door_stalker", 41.6f, 1.92f, "esc.comeoutside", "esc.knock", h -> h.door() && h.count() >= 2), 95, 6, .33, 0x2a2224, 0x6a4a2a),
+    V_CORNER("virus_corner", new Rift("esc_corner_watcher", "corner_watcher", 27.2f, 2.94f, "esc.voz_see_you", "esc.voz_hi", h -> h.tight() && h.unseen()), 90, 8, .31, 0x241e20, 0x9a5a5a),
+    V_WINDOW("virus_window", new Rift("esc_ws5", "white", 36.5f, 2.17f, "esc.voz_ws_laugh", "esc.knock", h -> h.window() && h.night()), 115, 8, .34, 0x26262c, 0xb8a040),
+    V_BEHIND("virus_behind", new Rift("esc_virus_stalker", "virus_stalker", 80, 1, "esc.voz_watching", "esc.voz_here", h -> !h.sky() && h.unseen() && h.dark()), 120, 7, .36, 0x20202a, 0xd8c49a),
+    V_NOPAH("virus_nopah", new Rift("esc_nv1", "nv1", 80, 1, "esc.voz_nv_final", "esc.voz_nv_stop", h -> h.hp(.35f) && h.count() >= 3), 160, 9, .34, 0x1a1a20, 0xc02a48),
+    V_HORNED("virus_horned", new Rift("horned", "horned", 57.7f, 1.39f, "tm.groan", "dd.ambient", h -> h.count() == 1 && h.near().getMaxHealth() > 30), 115, 6, .34, 0x26262c, 0x7a6440),
+    V_WHITE("virus_white", new Rift("white", "white", 36.5f, 2.17f, "rm.scream", "tm.groan", h -> h.cold() && h.count() >= 2), 135, 9, .35, 0x1c1c22, 0xf0f0e8),
+    V_TORMENTOR("virus_tormentor", new Rift("stalker", "stalker", 60.5f, 1.32f, "dd.scare", "tm.groan", h -> h.count() >= 4 && h.types() >= 3), 130, 7, .35, 0x22222a, 0x8a7048),
+    V_DARKNESS("virus_darkness", new Rift("demon", "demon", 55.1f, 1.47f, "dd.scare", "dd.ambient", h -> h.dark() && h.hiding() >= 100), 125, 7, .33, 0x121216, 0xe0d8cc),
+    V_HEADLESS("virus_headless", new Rift("tm_stalker", "tm_stalker", 77.5f, 1.04f, "tm.groan", "dd.ambient", h -> h.near() instanceof net.minecraft.world.entity.monster.AbstractSkeleton && h.sky()), 85, 4, .34, 0x2a2a2e, 0xe8e8ec),
+    V_SKULL("virus_skull", new Rift("tm_bird", "tm_bird", 52.3f, 1, "dd.scare", "tm.groan", h -> h.near().getY() > h.p().getY() + 2.5), 110, 9, .33, 0x1e1e24, 0xe2cfa0),
+    V_RUNNER("virus_runner", new Rift("tm_demon", "tm_demon", 74.5f, 1.06f, "tm.groan", "dd.ambient", h -> h.near(3) && h.hp(.6f)), 120, 7, .37, 0x18181c, 0xd0c8bc),
+    V_RED_MASK("virus_red_mask", new Rift("rm_mask", "rm_mask", 51.6f, 1.56f, "rm.scream", "rm.laugh", h -> h.dressed() && h.night()), 105, 5, .35, 0x1c1416, 0xe01828),
+    V_PROTEST_GRAY("virus_protest_gray", new Rift("pr_gray", "pr_gray", 24, 1, "pr.bite", "pr.bite", h -> !h.night() && h.sky() && h.count() >= 3), 36, 2, .36, 0x2a2a30, 0xe08010),
+    V_PROTEST_SKULL("virus_protest_skull", new Rift("pr_skull", "pr_skull", 24, 1, "pr.bite", "pr.bite", h -> h.foes().stream().anyMatch(m -> m.isBaby() || m.isPassenger())), 36, 2, .38, 0x2a2a30, 0xe8d0a0),
+    V_PROTEST_HORN("virus_protest_horn", new Rift("pr_horn", "pr_horn", 20, 1, "pr.bite", "pr.bite", h -> h.p().getFoodData().getFoodLevel() <= 8), 40, 3, .37, 0x2a2a30, 0x8a7a28),
+    V_DEVOURER("virus_devourer", new Rift("dv_devourer", "dv_devourer", 59.9f, 1.47f, "dd.scare", "tm.groan", h -> h.kills() >= 3), 150, 9, .32, 0x16161a, 0xb8b4ac),
+    V_YELLING("virus_yelling", new Rift("sv_stalker", "sv_stalker_calm", 73.6f, 1.09f, "rm.scream", "tm.groan", h -> h.p().hurtTime > 0 && h.count() >= 2), 115, 6, .34, 0x1a1a1c, 0xb8a838),
+    V_GREAT_HORNED("virus_great_horned", new Rift("sv_horned", "stalker", 105.6f, 1, "tm.groan", "dd.ambient", h -> h.open() && h.count() >= 4), 180, 11, .31, 0x202028, 0x9a7c50),
+    V_POOR("virus_poor", new Rift("sv_poor", "sv_poor", 56, 1, "tm.groan", "esc.voz_watching", h -> h.alone() && h.unseen()), 95, 6, .33, 0x0c0c0e, 0x8a6848),
+    V_ORIGINAL("virus_original", new Rift("sv_original", "sv_original", 64, 1, "tm.groan", "esc.voz_hello", h -> h.p().getActiveEffects().stream().anyMatch(e -> !e.getEffect().isBeneficial())), 110, 6, .33, 0x0a0a0c, 0xd8d4bc),
+    V_LUSTER("virus_luster", new Rift("sv_luster", "sv_luster", 58, 1, "rm.scream", "esc.voz_hi", h -> h.hp(.3f) && h.alone()), 80, 3, .37, 0x18181a, 0xe0a8a0),
+    V_COMBINED("virus_combined", new Rift("sv_deformed", "sv_deformed", 56, 1, "rm.laugh", "tm.groan", h -> h.count() == 3 && h.types() == 1), 140, 9, .29, 0x101014, 0xd81828),
+    V_CAVE("virus_cave", new Rift("sv_cave", "sv_cave", 50, 1, "dd.scare", "esc.voz_watching", h -> !h.sky() && h.count() >= 3), 135, 8, .35, 0x0e0e12, 0xf0f0f0),
+    V_WOUNDED("virus_wounded", new Rift("sv_yelling_new", "sv_yelling_new", 72, 1, "rm.scream", "tm.groan", h -> h.worn() && h.hp(.6f)), 85, 4, .35, 0x181410, 0xa02020),
+    V_FINAL("virus_final", new Rift("sv_final", "sv_final", 96, 1, "esc.voz_nv_final", "esc.voz_nv_stop", h -> h.count() >= 8 || h.count() >= 3 && h.p().level().isThundering()), 220, 13, .27, 0x08080a, 0xd8d8e0),
+    V_TALL_ONE("virus_tall_one", new Rift("skeleton", "skeleton", 19.2f, 1, "tm.groan", "esc.voz_hi", h -> h.near().getBbHeight() < 1), 40, 2, .38, 0x222226, 0xc8b040),
+    V_BIRD("virus_bird", new Rift("bird", "bird", 8, 1, "pr.bite", "pr.bite", h -> h.near(8) && !h.p().level().getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, h.p().getBoundingBox().inflate(12, 4, 12)).isEmpty()), 24, 1, .4, 0x2a2a34, 0xa89838),
+
     // --- Crawling Dread の4体。元MODがあれば姿も動きも元MODのもの、無ければ独自デザイン ---
     HAULER("hauler", 140, 12, .29, 1.5f, 2.4f, 5.2f, 0x3a4a46, 0x84683a, h -> h.night() && h.sky() && h.hunted() >= 100 && h.count() >= 2),
     PICKETT("pickett", 125, 8, .33, 1.2f, 2.2f, 4.4f, 0x8e2822, 0xdece9e, h -> !h.sky() && h.p().getY() < h.p().level().getSeaLevel() && h.near(10) && h.unseen()),
@@ -267,8 +299,16 @@ public enum Kind {
     public final Rift rift;
     /** 助けに来る条件。条件を Events が直接見る種類は null。 */
     public final Predicate<Hunt> call;
-    /** geo/tex=元MOD内の素材名, side=横向きの板で出来ている, px=素材の高さ, voice=元MODの叫び声, call=助けに来る条件。 */
-    public record Rift(String geo, String tex, boolean side, int px, String voice, Predicate<Hunt> call) {}
+    /** pack=素材の持ち主, geo/tex=その中の素材名, side=横向きの板で出来ている, px=素材の高さ, zoom=元の描画倍率, voice=叫び声, omen=現れる前触れの音, call=助けに来る条件。 */
+    public record Rift(String pack, String geo, String tex, boolean side, float px, float zoom, String voice, String omen, Predicate<Hunt> call) {
+        Rift(String geo, String tex, boolean side, int px, String voice, Predicate<Hunt> call) { this("twixxel", geo, tex, side, px, 1, voice, "stalker.js_crack1", call); }
+        Rift(String geo, String tex, float px, float zoom, String voice, String omen, Predicate<Hunt> call) { this(Addon.NS, geo, tex, false, px, zoom, voice, omen, call); }
+        /** 平たい板で出来た The Parallel Stalker の怪物。アドオンの方は立体。 */
+        boolean flat() { return !pack.equals(Addon.NS); }
+        boolean here() { return flat() ? ModList.get().isLoaded(pack) : Addon.present(); }
+    }
+    /** その形を使う種類がいるか。姿の変わる2種は、変わる先も含む。 */
+    static boolean borrows(String geo) { return geo.matches("esc_nv[1-6]|esc_ws1") || Arrays.stream(values()).anyMatch(k -> k.rift != null && k.rift.geo().equals(geo)); }
     /** プレイヤーが敵に狙われている状況。near は一番近い敵。 */
     public record Hunt(Player p, List<Mob> foes, Mob near, int hunted, int hiding, boolean sky) {
         int count() { return foes.size(); }
@@ -317,6 +357,8 @@ public enum Kind {
     Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, null, null, hp, armor, speed, width, height, tall, egg1, egg2, attacks); }
     Kind(String id, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, Predicate<Hunt> call) { this(id, null, call, hp, armor, speed, width, height, tall, egg1, egg2, List.of()); }
     Kind(String id, Rift rift, int hp, int armor, double speed, float tall, int egg1, int egg2, List<Attack> attacks) { this(id, rift, rift.call(), hp, armor, speed, .7f, 1.95f, tall, egg1, egg2, attacks); }
+    /** アドオンから借りる種類。背丈は元の描画と同じで、小さい者は当たり判定も小さい。 */
+    Kind(String id, Rift rift, int hp, int armor, double speed, int egg1, int egg2) { this(id, rift, rift.call(), hp, armor, speed, rift.px() < 10 ? .5f : .7f, Math.min(1.95f, Math.max(.7f, rift.px() * rift.zoom() / 16)), rift.px() * rift.zoom() / 16, egg1, egg2, List.of()); }
     Kind(String id, Rift rift, Predicate<Hunt> call, int hp, int armor, double speed, float width, float height, float tall, int egg1, int egg2, List<Attack> attacks) {
         this.rift = rift; this.call = call; this.id = id; this.hp = hp; this.armor = armor; this.speed = speed; this.width = width; this.height = height; this.tall = tall; this.egg1 = egg1; this.egg2 = egg2; this.attacks = ExtraMoves.join(attacks, id);
     }
@@ -329,7 +371,7 @@ public enum Kind {
     /** 元と同じ大きさにする倍率。元MODの描画倍率と、設定に書かれた身長(ジャイアント・アレックス12ブロック、八尺様の八尺、SCP-049の1.9m)から決めた。借りる怪物は tall がそのまま元の高さ。 */
     public float grow() { return switch (this) { case CAVE_DWELLER, PALE_HOUND -> 1.3f; case GOATMAN, HOWLER, VERITY_DEMON -> 1.5f; case BANSHEE -> 1.2f; case GIANT_ALEX -> 2.36f; case HAULER -> 1.83f; case PICKETT -> 1.16f; case TANGLE -> 1.3f; case TRUE_FORM -> 1.26f; case PARALLEL_STALKER, FALSE_HYDRA -> 2; case HACHISHAKU -> .86f; case SCP_049 -> .93f; case VERITY -> .87f; case MIDNIGHT_LURKER, OBFUSCATED -> .975f; default -> 1; }; }
     /** 素材を実行時に借りる元MOD。無ければ null。 */
-    public String donor() { return rift != null ? "twixxel" : switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
+    public String donor() { return rift != null ? rift.pack() : switch (this) { case VERITY, VERITY_DEMON -> "verity"; case PARALLEL_STALKER -> "twixxel"; default -> null; }; }
     /** 姿を元MODに描いてもらう種類の、元の生き物の登録名。 */
     private String originalId() { return switch (this) {
         case KNELL -> "long_horse:long_horse"; case DOORWALKER -> "the_knocker:knocker"; case BORROWED_VOICE -> ".*mimicer.*";
@@ -359,10 +401,10 @@ public enum Kind {
         return original.orElse(null);
     }
     /** 元の姿(名前)で出られず、独自デザインの姿と名前になるか。 */
-    public boolean substitute() { return originalId() != null ? original() == null : donor() != null && !ModList.get().isLoaded(donor()); }
+    public boolean substitute() { return originalId() != null ? original() == null : rift == null && donor() != null && !ModList.get().isLoaded(donor()); } // 借りる種類は、元が無ければ居ないので、代わりの姿は無い
     String titleKey() { return "entity." + FriendlyHorror.ID + "." + id + (substitute() ? ".alt" : ""); }
     net.minecraft.network.chat.Component title() { return net.minecraft.network.chat.Component.translatable(titleKey()); }
-    /** 元MODの素材だけで出来ている種類は、元MODが無ければ存在しない。 */
-    public boolean present() { return rift == null || ModList.get().isLoaded("twixxel"); }
+    /** 元の素材だけで出来ている種類は、その素材が手元に無ければ存在しない。 */
+    public boolean present() { return rift == null || rift.here(); }
     static List<Kind> all() { return Arrays.stream(values()).filter(Kind::present).toList(); }
 }

@@ -21,6 +21,9 @@ STUFF = {
  'rift_watcher': 'painting spyglass', 'rift_luster': 'painting quartz', 'rift_horns': 'goat_horn pointed_dripstone', 'rift_climber': 'painting ladder', 'rift_goat_bad': 'goat_horn poisonous_potato', 'rift_real_2': 'painting item_frame', 'rift_boiled_case': 'painting water_bucket book',
  'rift_boiled': 'painting water_bucket', 'rift_creator': 'painting writable_book', 'rift_doctor': 'painting glass_bottle', 'rift_blood': 'painting redstone', 'rift_yellow': 'painting yellow_dye', 'rift_locust': 'painting wheat_seeds', 'rift_star_eye': 'painting ender_eye',
  'rift_blindfolded': 'painting black_wool', 'rift_wrapped': 'painting white_wool', 'rift_boy_bath': 'painting sponge', 'rift_peeker': 'painting glass_pane', 'rift_observed': 'painting observer', 'rift_crack': 'painting flint', 'rift_grin': 'painting bone',
+ 'virus_narrator': 'map clock', 'virus_chaser': 'map sugar', 'virus_door': 'map oak_door', 'virus_corner': 'map polished_blackstone', 'virus_window': 'map glass_pane', 'virus_behind': 'map compass', 'virus_nopah': 'map nether_wart', 'virus_horned': 'map goat_horn', 'virus_white': 'map bone_block', 'virus_tormentor': 'map feather',
+ 'virus_darkness': 'map black_dye', 'virus_headless': 'map skeleton_skull', 'virus_skull': 'map bone', 'virus_runner': 'map leather_boots', 'virus_red_mask': 'map red_dye', 'virus_protest_gray': 'map oak_sign', 'virus_protest_skull': 'map spruce_sign', 'virus_protest_horn': 'map birch_sign', 'virus_devourer': 'map beef',
+ 'virus_yelling': 'map note_block', 'virus_great_horned': 'map goat_horn blackstone', 'virus_poor': 'map spyglass', 'virus_original': 'map glass_bottle', 'virus_luster': 'map glowstone_dust', 'virus_combined': 'map slime_ball', 'virus_cave': 'map pointed_dripstone', 'virus_wounded': 'map string', 'virus_final': 'map lightning_rod', 'virus_tall_one': 'map stick', 'virus_bird': 'map egg',
 }
 DUO = {
  'two_strangers': ('ふたりの他人', 'Two Strangers'), 'chain_reaction': ('連鎖爆破', 'Chain Reaction'), 'fastball': ('剛速球', 'Fastball'), 'dropped_in_the_dark': ('暗闇への落とし物', 'Dropped in the Dark'), 'antler_vice': ('角の万力', 'Antler Vice'),
@@ -28,6 +31,9 @@ DUO = {
  'above_and_below': ('上と下', 'Above and Below'), 'field_and_forest': ('田と森', 'Field and Forest'), 'funeral': ('葬列', 'Funeral'), 'pass_the_meat': ('肉のキャッチボール', 'Pass the Meat'), 'held_for_the_foot': ('足が降りるまで', 'Held for the Foot'),
  'disappearing_act': ('消失マジック', 'Disappearing Act'), 'call_and_answer': ('呼び声と返事', 'Call and Answer'), 'harvest': ('魂の刈り入れ', 'Harvest'), 'two_hounds': ('二頭の猟犬', 'Two Hounds'), 'operation': ('皮膚の執刀', 'Operation'), 'many_hands': ('たくさんの手', 'Many Hands'),
  'containment_breach': ('収容違反', 'Containment Breach'), 'eyes_and_teeth': ('目と牙', 'Eyes and Teeth'), 'crossed_claws': ('交わる爪', 'Crossed Claws'), 'seven_mouths': ('七つの口', 'Seven Mouths'), 'feeding_time': ('餌の時間', 'Feeding Time'), 'dead_forest': ('枯れ森', 'Dead Forest'),
+ 'hide_and_seek': ('かくれんぼ', 'Hide and Seek'), 'no_way_out': ('出口なし', 'No Way Out'), 'never_both': ('両方は見られない', 'Never Both at Once'), 'torn_apart': ('引き裂き合い', 'Torn Apart'), 'dinner_time': ('晩ごはんの時間', 'Dinner Time'), 'monster_fight': ('モンスター・ファイト', 'Monster Fight'),
+ 'who_took_my_head': ('わたしの首はどこ', 'Who Took My Head'), 'brought_to_the_mask': ('面の前へ', 'Brought to the Mask'), 'protest_march': ('抗議の行進', 'Protest March'), 'on_the_shoulders': ('頭とすね', 'Head and Shins'), 'loudest_of_all': ('一番大きな声', 'Loudest of All'), 'those_who_survived': ('生き残った者たち', 'Those Who Survived'),
+ 'forgive_me': ('ゆるして', 'Forgive Me'), 'five_heads': ('どこを向いても顔', 'Faces Everywhere'), 'two_nopahs': ('ふたりのノパ', 'Two Nopahs'),
 }
 WORDS = {
  'duo.friendlyhorror': ('%s と %s ――「%s」', '%s & %s: "%s"'),
@@ -70,5 +76,5 @@ def items(kinds):
     for k, v in STUFF.items():
         J(A + f'/models/item/{k}_mirror.json', {'parent': 'friendlyhorror:item/mirror'})
         r = {'type': 'minecraft:crafting_shapeless', 'group': 'friendlyhorror_mirror', 'ingredients': [{'item': 'friendlyhorror:cracked_mirror'}] + [{'item': f'minecraft:{x}'} for x in v.split()], 'result': {'item': f'friendlyhorror:{k}_mirror'}}
-        J(D + f'/recipes/{k}_mirror.json', {**({'conditions': [{'type': 'forge:mod_loaded', 'modid': 'twixxel'}]} if k.startswith('rift_') else {}), **r})
+        J(D + f'/recipes/{k}_mirror.json', {**({'conditions': [{'type': 'forge:mod_loaded', 'modid': 'twixxel'}]} if k.startswith('rift_') else {'conditions': [{'type': 'forge:item_exists', 'item': f'friendlyhorror:{k}_mirror'}]} if k.startswith('virus_') else {}), **r})
         J(D + f'/loot_tables/gifts/{k}.json', {'type': 'minecraft:gift', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'minecraft:{x}'} for x in v.split()]}]})

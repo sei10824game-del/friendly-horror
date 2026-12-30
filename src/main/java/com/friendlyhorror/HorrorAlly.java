@@ -278,7 +278,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     private Vec3 cover(LivingEntity p, double near, double span) {
         lean = 0; Vec3 eye = p.getEyePosition(), best = null; double top = -9;
         for (int i = 0; i < 28; i++) {
-            Vec3 q = Moves.stand(level(), Moves.around(p, near + random.nextDouble() * span, 55 + random.nextInt(250)), getType()); if (q == null) continue;
+            Vec3 q = Moves.stand(level(), Moves.around(p, near + random.nextDouble() * span, 58 + random.nextInt(245)), getType()); if (q == null) continue; // seenBy の視野(約57度)より外だけを探す
             Vec3 chest = q.add(0, 1.2, 0), side = q.subtract(p.position()).multiply(1, 0, 1).normalize().yRot(Mth.HALF_PI).scale(.9);
             boolean hidden = !open(eye, chest), l = open(eye, chest.add(side)), r = open(eye, chest.subtract(side));
             double s = random.nextDouble() + (hidden && (l || r) ? 4 : hidden ? 1 : 0) + (15 - level().getMaxLocalRawBrightness(BlockPos.containing(q))) / 15.;
@@ -291,6 +291,8 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
     // ---------------------------------------------------------------- 付け回し (敵を遠くから見つめ、見られていない間だけ近寄る)
     private static final double[] RING = {0, 2, 6, 10.5, 16};
     boolean stalking() { return stalk > 0; }
+    /** 一度でも襲いかかったか(クライアントでも分かる)。 */
+    boolean fought() { return entityData.get(ACT) != 0; }
     /** 敵から遠い物陰に現れて、付け回しを始める。狭い所では、近い段階から始める。立てる場所が無ければ false。 */
     boolean lurkNear(Player p, LivingEntity t) {
         Vec3 at = prowl(t); if (at == null) return false;
@@ -403,6 +405,7 @@ public class HorrorAlly extends PathfinderMob implements GeoEntity {
         for (int i = 0; i < w.length; i++) {
             Attack a = l.get(i);
             if (tickCount < readyAt[i] || d < a.min() || d > a.max() || !a.when().test(this) || a != last && d > 4 && !hasLineOfSight(t)) continue;
+            if (a.id().equals("helper_heal")) return a; // 守る相手が弱っている間しか候補に残らない。くじ引きにせず、すぐ治す
             sum += w[i] = a == last ? 1 : a.weight() * 4; // 同じ技の連発を避ける
         }
         if (sum == 0) return null;

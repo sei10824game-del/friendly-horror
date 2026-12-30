@@ -30,7 +30,7 @@ final class CounterMoves {
     private static void burst(HorrorAlly s, double r, double dmg, double kb) { for (LivingEntity e : foes(s, s.position(), r)) hit(s, e, dmg, kb); }
 
     // --- The Parallel Stalker から借りる怪物が、性質に合わせて1つずつ持つ ---
-    private static final Attack
+    static final Attack
         THIN_AIR = riposte("thin_air", 34, at(6, 16, 26), (s, t, i) -> { if (i == 0) { slow(t, 20, 4); sfx(s, SoundEvents.ENDERMAN_TELEPORT, .5f); } else { if (i == 1) teleport(s, behind(t, .9), t); hit(s, t, i == 1 ? 4 : 8, i == 1 ? 0 : .7); fx(s, ParticleTypes.SWEEP_ATTACK, mid(t), 2, .3); } }),
         SHATTER = riposte("shatter", 38, at(6, 14, 20, 30), (s, t, i) -> { if (i == 0) { fx(s, ParticleTypes.SQUID_INK, mid(s), 40, .5); sfx(s, SoundEvents.GLASS_BREAK, .5f); blind(t, 30); } else { teleport(s, around(t, 1.3, 120 * i), t); hit(s, t, i == 3 ? 7 : 3, i == 3 ? .7 : 0); sfx(s, SoundEvents.GLASS_PLACE, .6f); } }),
         GLARE_BACK = riposte("glare_back", 38, at(8, 18, 30), (s, t, i) -> { if (i < 2) { pinned(t, 14); lookAt(t, s); terror(s, t, 40); hit(s, t, 2, 0); sfx(s, SoundEvents.ENDERMAN_STARE, .5f + i * .3f); } else hit(s, t, 9, .9); }),

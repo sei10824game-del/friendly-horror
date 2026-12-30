@@ -91,6 +91,7 @@ public class FriendlyHorror {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         for (DeferredRegister<?> r : List.of(ENTITIES, ITEMS, SOUNDS, EFFECTS, TABS)) r.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> TYPES.forEach((k, t) -> e.put(t.get(), k.attributes().build())));
+        bus.addListener(Addon::packs);
         Scare.init(); Prefs.init();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SPEC); ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, Prefs.SPEC);
         if (FMLEnvironment.dist == Dist.CLIENT) Settings.init();
@@ -99,6 +100,6 @@ public class FriendlyHorror {
     public static ResourceLocation rl(String path) { return new ResourceLocation(ID, path); }
     public static SoundEvent sound(Kind k, String e) {
         String own = k.cry(e); if (own != null) return SoundEvent.createVariableRangeEvent(new ResourceLocation("animhorror", own));
-        return k.rift != null && (e.equals("attack") || e.equals("omen")) ? SoundEvent.createVariableRangeEvent(new ResourceLocation("twixxel", e.equals("attack") ? k.rift.voice() : "stalker.js_crack1")) : SOUND.get(k.id + "." + e).get();
+        return k.rift != null && (e.equals("attack") || e.equals("omen")) ? SoundEvent.createVariableRangeEvent(new ResourceLocation(k.rift.pack(), e.equals("attack") ? k.rift.voice() : k.rift.omen())) : SOUND.get(k.id + "." + e).get();
     }
 }

@@ -32,6 +32,8 @@ final class DuoMoves {
     record Duo(String id, int len, int[] hits, String a, String b, double da, double ga, double db, double gb, Attack.Act x, Attack.Act y) {}
     private static Duo duo(String id, int len, int[] hits, String a, String b, double da, double ga, double db, double gb, Attack.Act x, Attack.Act y) { return new Duo(id, len, hits, a, b, da, ga, db, gb, x, y); }
 
+    /** アドオンに入っている声や音。 */
+    private static void say(HorrorAlly s, String id) { s.playSound(Addon.sound(id), 1.2f, 1); }
     private static Vec3 V(double x, double y, double z) { return new Vec3(x, y, z); }
     private static Vec3 mid(LivingEntity e) { return e.position().add(0, e.getBbHeight() * .55, 0); }
     /** 手の届く所まで詰めて打つ。 */
@@ -130,7 +132,53 @@ final class DuoMoves {
             (s, t, i) -> { if (i < 2) { hit(s, t, 1, 0); fx(s, bits(Blocks.SAND), t.position().add(V(2, .1, 0).yRot(i * 2f)), 40, .6); sfx(s, SoundEvents.SAND_BREAK, .5f); } else if (i == 2) { near(s, t, 1.4); seize(s, t, 20, 1.3, .7, false); hit(s, t, 5, 0); dust(s, 60); sfx(s, SoundEvents.GENERIC_EXPLODE, 1.4f); } else { hit(s, t, 7, 0); fling(s, t, .6, .4); bleed(t, true); sfx(s, SoundEvents.GENERIC_EAT, .4f); } }), // マニアックが敵の膝を撃ち、血の匂いを嗅ぎつけたデスズ・モウが砂の下から食いつく
         duo("duo_dead_forest", 62, at(12, 24, 36, 48), "hollowed", "wood_shade", 1.4, 180, 1.4, 0,
             (s, t, i) -> { if (i == 0) { seize(s, t, 34, .7, .5, false); hit(s, t, 1, 0); } else if (i < 3) { hit(s, t, 3, 0); weak(t, 80); } else { fling(s, t, .5, .35); hit(s, t, 6, 0); } sfx(s, SoundEvents.WOOD_BREAK, .4f + i * .1f); },
-            (s, t, i) -> { near(s, t, 1.4); hit(s, t, i == 0 ? 1 : i == 3 ? 6 : 3, 0); fx(s, bits(Blocks.DARK_OAK_LOG), mid(t), 14, .4); fx(s, bits(Blocks.OAK_LEAVES), mid(t).add(0, 1, 0), 14, 1); sfx(s, SoundEvents.AZALEA_LEAVES_BREAK, .6f); })); // ホロウドの空っぽの胸に敵を押し込み、シェイドの枝が外から一本ずつ刺して閉じる
+            (s, t, i) -> { near(s, t, 1.4); hit(s, t, i == 0 ? 1 : i == 3 ? 6 : 3, 0); fx(s, bits(Blocks.DARK_OAK_LOG), mid(t), 14, .4); fx(s, bits(Blocks.OAK_LEAVES), mid(t).add(0, 1, 0), 14, 1); sfx(s, SoundEvents.AZALEA_LEAVES_BREAK, .6f); }), // ホロウドの空っぽの胸に敵を押し込み、シェイドの枝が外から一本ずつ刺して閉じる
+        // --- Stalker Virus Nopah の怪物どうし ---
+        duo("duo_hide_and_seek", 70, at(10, 20, 30, 40, 54), "virus_narrator", "virus_chaser", 3, 180, 3, 0,
+            (s, t, i) -> { if (i < 4) { say(s, "esc.voz_" + (i + 7)); slow(t, 14, 6); hit(s, t, 1, 0); terror(s, t, 30); } else { claw(s, t, 7, 0); bleed(t, true); } },
+            (s, t, i) -> { if (i < 4) { near(s, t, 3.2 - i * .6); lookAt(t, s); hit(s, t, 1, 0); sfx(s, SoundEvents.WARDEN_HEARTBEAT, .6f + i * .15f); } else { near(s, t, 1); hit(s, t, 9, .8); voice(s); } }), // ナレーターが後ろで数え、数が終わるまでチェイサーの顔が正面から近づき続ける
+        duo("duo_no_way_out", 62, at(10, 22, 34, 48), "virus_door", "virus_window", 1.6, 0, 3, 180,
+            (s, t, i) -> { if (i == 0) { prop(s, Blocks.DARK_OAK_DOOR, ahead(s, .7), V(1, 1, 1), V(0, -2, 0), 3, 34); hit(s, t, 1, 0); } else claw(s, t, i == 3 ? 7 : 3, 0); sfx(s, i < 3 ? SoundEvents.WOODEN_DOOR_CLOSE : SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, .5f); if (i == 1) pinned(t, 24); },
+            (s, t, i) -> { if (i == 0) { prop(s, Blocks.GLASS, ahead(s, 1.4), V(2.2, 2.4, .12), V(0, 0, 0), 2, 20); hit(s, t, 1, 0); } else { if (i == 1) { fx(s, bits(Blocks.GLASS), mid(t), 50, .8); sfx(s, SoundEvents.GLASS_BREAK, .6f); } near(s, t, 1.2); hit(s, t, i == 3 ? 8 : 3, i == 3 ? .5 : 0); bleed(t, false); } }), // 前の扉と後ろの窓。両方から同時に入って来る
+        duo("duo_never_both", 60, at(10, 22, 34, 46), "virus_corner", "virus_behind", 1.8, 0, 1, 180,
+            (s, t, i) -> { lookAt(t, s); if (i == 0) { say(s, "esc.voz_hi"); hit(s, t, 1, 0); terror(s, t, 40); } else claw(s, t, i == 3 ? 6 : 3, 0); },
+            (s, t, i) -> { if (i == 0) { hit(s, t, 1, 0); pinned(t, 30); } else { hit(s, t, i == 3 ? 9 : 4, 0); bleed(t, i == 3); if (i == 1) say(s, "esc.voz_here"); } }), // 角の顔に目を奪われている間に、もう一体が背中へ立つ
+        duo("duo_torn_apart", 64, at(10, 22, 34, 48), "virus_horned", "virus_white", 1.4, 180, 1.4, 0,
+            (s, t, i) -> { if (i == 0) { seize(s, t, 36, 1, .7, false); hit(s, t, 1, 0); } else if (i < 3) hit(s, t, 3, 0); else { s.release(); fling(s, t, .8, .5); hit(s, t, 7, 0); } sfx(s, SoundEvents.LEASH_KNOT_BREAK, .4f + i * .1f); },
+            (s, t, i) -> { near(s, t, 1.3); if (i == 0) hit(s, t, 1, 0); else { wound(s, t, i == 1 ? Gore.ARM_R : i == 2 ? Gore.ARM_L : Gore.STRETCH); hit(s, t, i == 3 ? 8 : 4, 0); blood(s, t, 20); } sfx(s, SoundEvents.BONE_BLOCK_BREAK, .5f); }), // かつて引き裂き合った二体が、今度は敵を両側から引き合う
+        duo("duo_dinner_time", 62, at(12, 24, 36, 48), "virus_tormentor", "virus_bird", 1.6, 0, .6, 180,
+            (s, t, i) -> { if (i == 0) { grab(s, t, 1.2, .9); hit(s, t, 1, 0); sfx(s, SoundEvents.GENERIC_EAT, .4f); } else if (i < 3) hit(s, t, 4, 0); else { s.release(); fling(s, t, 1, .4); hit(s, t, 7, 0); } if (i > 0) bleed(t, i == 2); },
+            (s, t, i) -> { if (i < 3) teleport(s, t.position().add(0, t.getBbHeight() * .7, 0), t); hit(s, t, i == 3 ? 4 : 2.5, 0); fx(s, ParticleTypes.DAMAGE_INDICATOR, t.getEyePosition(), 6, .2); sfx(s, SoundEvents.CHICKEN_HURT, 1.3f); }), // 今日食べられるのは鳥ではない。鳥のほうが先に、敵の頭へかじりつく
+        duo("duo_monster_fight", 66, at(12, 24, 36, 50), "virus_darkness", "virus_devourer", 1.5, 180, 1.5, 0,
+            (s, t, i) -> { for (LivingEntity e : foes(s, t.position(), 4)) blind(e, 30); if (i == 3) { claw(s, t, 8, .4); say(s, "dd.scare"); } else hit(s, t, i == 0 ? 1 : 3, 0); fx(s, ParticleTypes.SQUID_INK, mid(t), 30, 1); },
+            (s, t, i) -> { if (i == 0) { seize(s, t, 38, 1, 1.2, false); hit(s, t, 1, 0); } else if (i < 3) { hit(s, t, 4, 0); s.heal(3); bleed(t, true); } else { s.release(); hit(s, t, 7, 0); } sfx(s, SoundEvents.GENERIC_EAT, .4f); }), // 本来は争う二体。明かりを奪い、見えない中で片方が食べ始める
+        duo("duo_who_took_my_head", 62, at(12, 24, 36, 48), "virus_headless", "virus_skull", 2, 0, 1.2, 180,
+            (s, t, i) -> { if (i == 0) { hit(s, t, 1, 0); terror(s, t, 60); pinned(t, 40); } else if (i < 3) { prop(s, Blocks.WHITE_CONCRETE, t.position().add(0, i * .7, 0), V(.6, .6, .6), dir(t, s).scale(2.4).add(0, 2.4, 0), 6, 4); hit(s, t, 4, 0); } else claw(s, t, 7, .5); sfx(s, SoundEvents.PHANTOM_BITE, .5f); },
+            (s, t, i) -> { near(s, t, 1.2); hit(s, t, i == 0 ? 1 : i == 3 ? 7 : 3, 0); if (i == 2) { wound(s, t, Gore.NECK); blood(s, t, 30); } sfx(s, SoundEvents.BONE_BLOCK_BREAK, .4f + i * .1f); }), // 首を取られた者と、取った者。今度は敵の首へ、二体で手を伸ばす
+        duo("duo_brought_to_the_mask", 64, at(12, 24, 36, 50), "virus_runner", "virus_red_mask", 1.4, 180, 3.4, 0,
+            (s, t, i) -> { if (i == 0) { seize(s, t, 28, 1.2, .8, false); hit(s, t, 1, 0); } else if (i < 3) { push(s, facing(s).scale(.7)); hit(s, t, 3, 0); dust(s, 24); if (i == 2) s.release(); } else claw(s, t, 6, 0); },
+            (s, t, i) -> { if (i == 0) { say(s, "rm.laugh"); hit(s, t, 1, 0); terror(s, t, 60); } else { near(s, t, 1.1); hit(s, t, i == 3 ? 9 : 3, i == 3 ? .8 : 0); fx(s, ParticleTypes.DAMAGE_INDICATOR, mid(t), 10, .4); if (i == 3) say(s, "rm.scream"); } }), // 走者が敵を抱えて運び、笑いながら待つ赤い面の前で下ろす
+        duo("duo_protest_march", 58, at(8, 18, 28, 38, 48), "virus_protest_gray", "virus_protest_skull", 1.6, 30, 1.6, -30,
+            (s, t, i) -> { near(s, t, 1.2); hit(s, t, i == 4 ? 5 : 2.5, i == 4 ? .5 : 0); fx(s, ParticleTypes.NOTE, s.getEyePosition().add(0, .6, 0), 3, .4); sfx(s, i % 2 == 0 ? SoundEvents.WOOD_HIT : SoundEvents.CHICKEN_AMBIENT, .5f); },
+            (s, t, i) -> { near(s, t, 1.2); hit(s, t, i == 4 ? 5 : 2.5, i == 4 ? .5 : 0); if (i == 4) terror(s, t, 60); sfx(s, i % 2 == 1 ? SoundEvents.WOOD_HIT : SoundEvents.CHICKEN_AMBIENT, .4f); }), // 並んで行進し、右、左、右と看板を交互に振り下ろす
+        duo("duo_on_the_shoulders", 58, at(10, 20, 30, 42), "virus_tall_one", "virus_protest_horn", 1, 0, 1, 180,
+            (s, t, i) -> { near(s, t, .9); hit(s, t, i == 3 ? 6 : 3, i == 3 ? .4 : 0); slow(t, 20, 4); sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .8f); },
+            (s, t, i) -> { if (i < 3) teleport(s, t.position().add(0, t.getBbHeight(), 0), t); hit(s, t, i == 3 ? 7 : 3, 0); if (i == 3) toss(t, .6); sfx(s, SoundEvents.GOAT_RAM_IMPACT, .7f + i * .1f); }), // 小さな二体が足と頭に分かれ、同時に蹴って突く
+        duo("duo_loudest_of_all", 64, at(12, 24, 36, 50), "virus_yelling", "virus_great_horned", 2, 0, 2.6, 180,
+            (s, t, i) -> { if (i % 2 == 0) say(s, i == 0 ? "rm.scream" : "dd.scare"); wave(s, 2 + i, ParticleTypes.SCULK_SOUL); for (LivingEntity e : foes(s, t.position(), 5)) { hit(s, e, i == 3 ? 6 : 2, 0); effect(e, MobEffects.CONFUSION, 100, 0); terror(s, e, 40); } },
+            (s, t, i) -> { sfx(s, SoundEvents.RAVAGER_ROAR, .5f + i * .08f); if (i < 3) hit(s, t, 2.5, 0); else { near(s, t, 1.4); hit(s, t, 9, .4); toss(t, .9); dust(s, 50); } }), // 前後から同時に吠え、立っていられなくなった敵を角で打ち上げる
+        duo("duo_those_who_survived", 60, at(12, 24, 36, 48), "virus_original", "virus_poor", 1.4, 180, 1.5, 0,
+            (s, t, i) -> { if (i == 0) { hit(s, t, 1, 0); strip(t); if (s.ward() != null && s.ward().distanceTo(s) < 20) s.ward().heal(6); fx(s, ParticleTypes.HAPPY_VILLAGER, mid(t), 14, .4); } else claw(s, t, i == 3 ? 7 : 3, 0); weak(t, 60); },
+            (s, t, i) -> { if (i == 0) { hit(s, t, 1, 0); effect(t, MobEffects.GLOWING, 80, 0); pinned(t, 36); } else claw(s, t, i == 3 ? 8 : 3, i == 3 ? .5 : 0); }), // 生き残った二体が背中合わせに立ち、片方が癒やす間に片方が見張り、最後は揃って打つ
+        duo("duo_forgive_me", 62, at(12, 24, 36, 48), "virus_luster", "virus_wounded", 1.6, 0, 1.2, 180,
+            (s, t, i) -> { if (i < 3) { fx(s, ParticleTypes.END_ROD, mid(s), 20 + i * 14, .6); lookAt(t, s); slow(t, 20, 4); hit(s, t, 1.5, 0); } else { near(s, t, 1); fx(s, ParticleTypes.EXPLOSION, mid(s), 4, 1); for (LivingEntity e : foes(s, s.position(), 4)) hit(s, e, 9, .8); sfx(s, SoundEvents.GENERIC_EXPLODE, .8f); } },
+            (s, t, i) -> { near(s, t, 1.1); hit(s, t, i == 0 ? 1 : i == 3 ? 6 : 4, 0); if (i == 1) { bleed(t, true); voice(s); } sfx(s, SoundEvents.PLAYER_ATTACK_STRONG, .5f); }), // 裏切った者と裏切られた者。今度は同じ相手を挟んで、片方が押さえ、片方が光って弾ける
+        duo("duo_five_heads", 64, at(10, 20, 30, 40, 52), "virus_combined", "virus_cave", 1.4, 90, 1.4, -90,
+            (s, t, i) -> { near(s, t, 1.2); hit(s, t, i == 4 ? 6 : 2.5, 0); if (i % 2 == 0) bleed(t, i == 4); sfx(s, SoundEvents.PHANTOM_BITE, .4f + i * .1f); if (i == 1) pinned(t, 30); },
+            (s, t, i) -> { near(s, t, 1.2); hit(s, t, i == 4 ? 7 : 2.5, i == 4 ? .4 : 0); if (i % 2 == 1) bleed(t, true); sfx(s, SoundEvents.PHANTOM_BITE, .6f + i * .1f); }), // 合わせて六つの頭が左右から順番に噛み、どこを向いても顔がある
+        duo("duo_two_nopahs", 68, at(12, 24, 36, 52), "virus_nopah", "virus_final", 1.4, 0, 3, 180,
+            (s, t, i) -> { if (i == 0) { grab(s, t, 1.1, .8); hit(s, t, 1, 0); say(s, "esc.voz_nv_stop"); } else if (i < 3) hit(s, t, 4, 0); else { s.release(); hit(s, t, 7, 0); } fx(s, ParticleTypes.DAMAGE_INDICATOR, mid(t), 10, .4); },
+            (s, t, i) -> { if (i < 3) { wave(s, 2 + i * 1.5, ParticleTypes.CAMPFIRE_COSY_SMOKE); hit(s, t, 2, 0); dust(s, 40); } else { bolt(t); for (LivingEntity e : foes(s, t.position(), 3.5)) hit(s, e, 9, .3); say(s, "esc.voz_nv_final"); } })); // 若い姿が敵を捕まえ、王の姿がそこへ雷を落とす
 
     static List<Attack> of(String kind) {
         return ALL.stream().flatMap(d -> Stream.of(d.a.equals(kind) ? d.x : d.b.equals(kind) ? d.y : null).filter(x -> x != null)

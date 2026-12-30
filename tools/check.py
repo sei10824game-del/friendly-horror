@@ -7,7 +7,7 @@ GEO = {'verity': 'lantern', 'verity_demon': 'lantern_shadow', 'parallel_stalker'
 def no(*m): global bad; bad += 1; print(*m)
 for blk in re.split(r'\n    (?=[A-Z_0-9]+\(")', kind.split('public final String id')[0])[1:]:
     kid = re.match(r'\w+\("(\w+)"', blk)[1]
-    if kid in extra.MORE: own = [x.strip().lower() for x in re.search(r'List\.of\(([A-Z_, ]+)\)', blk)[1].split(',')] + extra.MORE[kid]
+    if kid in extra.MORE: own = ([] if kid.startswith('virus_') else [x.strip().lower() for x in re.search(r'List\.of\(([A-Z_, ]+)\)', blk)[1].split(',')]) + extra.MORE[kid]
     else:
         c = re.search(r'case "%s" -> List\.of\((.*?)\n            (?:case|//|default)' % kid, extra.JAVA, re.S)[1]
         own = re.findall(r'\ba\("(\w+)"', blk) + re.findall(r'\b(?:a|bind|pop)\("(\w+)"', c) + [x.lower() for x in re.findall(r'(?<!\.)\b([A-Z][A-Z_]{4,})\b(?=[,)])', c.rstrip().split('\n')[-1])]

@@ -45,7 +45,7 @@ final class PreyMoves {
     }
 
     // --- The Parallel Stalker から借りる怪物が、性質に合わせて1つずつ持つ ---
-    private static final Attack
+    static final Attack
         NEXT_FRAME = prey("next_frame", 40, at(6, 13, 20, 30), 14, (s, t, i) -> { teleport(s, around(t, new double[]{5, 3, 1.7, .8}[i], 0), t); lookAt(t, s); slow(t, 12, 9); hit(s, t, i == 3 ? 8 : 1, i == 3 ? .8 : 0); sfx(s, i == 3 ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.UI_BUTTON_CLICK.value(), .5f); }),
         COME_BACK_HERE = prey("come_back_here", 42, at(8, 18, 31), 14, (s, t, i) -> { if (i < 2) { fx(s, ParticleTypes.SQUID_INK, mid(t), 20, .4); bring(s, t); slow(t, 14, 6); } hit(s, t, i == 2 ? 8 : 2, i == 2 ? .8 : 0); sfx(s, i == 2 ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.CHORUS_FRUIT_TELEPORT, .5f); }),
         ALL_AROUND_YOU = prey("all_around_you", 42, at(6, 12, 18, 24, 33), 14, (s, t, i) -> { teleport(s, around(t, i == 4 ? .9 : 1.8, 144 * i), t); lookAt(t, s); hit(s, t, i == 4 ? 6 : 1.5, i == 4 ? .7 : 0); effect(t, MobEffects.CONFUSION, 60, 0); sfx(s, SoundEvents.GLASS_PLACE, .5f + i * .15f); }),

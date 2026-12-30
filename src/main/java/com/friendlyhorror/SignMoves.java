@@ -22,24 +22,24 @@ import net.minecraft.world.phys.Vec3;
 /** そのキャラにしか出来ない技。元の話・元の作品での行動から作る。行末の説明は README の表の元になる (tools/table.py)。 */
 final class SignMoves {
     private SignMoves() {}
-    private static Attack own(String id, int len, int[] hits, double max, Attack.Act act) { return ExtraMoves.a(id, len, hits, 0, max, 160, 3, act); }
-    private static Vec3 V(double x, double y, double z) { return new Vec3(x, y, z); }
-    private static Vec3 mid(LivingEntity e) { return e.position().add(0, e.getBbHeight() * .55, 0); }
+    static Attack own(String id, int len, int[] hits, double max, Attack.Act act) { return ExtraMoves.a(id, len, hits, 0, max, 160, 3, act); }
+    static Vec3 V(double x, double y, double z) { return new Vec3(x, y, z); }
+    static Vec3 mid(LivingEntity e) { return e.position().add(0, e.getBbHeight() * .55, 0); }
     /** 正面の扇を打つ。 */
-    private static void strike(HorrorAlly s, double r, double dmg, double kb) { for (LivingEntity e : cone(s, r + s.kind.grow() - 1, 65)) hit(s, e, dmg, kb); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .5f); }
+    static void strike(HorrorAlly s, double r, double dmg, double kb) { for (LivingEntity e : cone(s, r + s.kind.grow() - 1, 65)) hit(s, e, dmg, kb); sfx(s, SoundEvents.PLAYER_ATTACK_SWEEP, .5f); }
     /** 手の届く所まで詰める。 */
-    private static void close(HorrorAlly s, LivingEntity t) { double r = off(s, 1.1); if (s.distanceTo(t) > r + 1.5) teleport(s, around(t, r, 0), t); }
+    static void close(HorrorAlly s, LivingEntity t) { double r = off(s, 1.1); if (s.distanceTo(t) > r + 1.5) teleport(s, around(t, r, 0), t); }
     /** 自分から相手へ向かう線の上の、d ブロック先。 */
-    private static Vec3 along(HorrorAlly s, LivingEntity t, double d) { return s.position().add(dir(s, t).scale(d)); }
-    private static ParticleOptions bits(Block b) { return new BlockParticleOption(ParticleTypes.BLOCK, b.defaultBlockState()); }
-    private static void trail(HorrorAlly s, Vec3 a, Vec3 b, ParticleOptions p) { for (int k = 0; k <= 14; k++) fx(s, p, a.lerp(b, k / 14.0), 1, .03); }
+    static Vec3 along(HorrorAlly s, LivingEntity t, double d) { return s.position().add(dir(s, t).scale(d)); }
+    static ParticleOptions bits(Block b) { return new BlockParticleOption(ParticleTypes.BLOCK, b.defaultBlockState()); }
+    static void trail(HorrorAlly s, Vec3 a, Vec3 b, ParticleOptions p) { for (int k = 0; k <= 14; k++) fx(s, p, a.lerp(b, k / 14.0), 1, .03); }
     /** しばらく残る場所。10tickごとに、中にいる敵へ効く。 */
-    private static void zone(HorrorAlly s, Vec3 c, double r, int times, ParticleOptions p, Consumer<LivingEntity> f) {
+    static void zone(HorrorAlly s, Vec3 c, double r, int times, ParticleOptions p, Consumer<LivingEntity> f) {
         for (int n = 1; n <= times; n++) s.later(n * 10, () -> { fx(s, p, c.add(0, .2, 0), (int) (r * 10), r * .5); foes(s, c, r).forEach(f); });
     }
     /** 狙っている相手を忘れさせる。 */
-    private static void forget(LivingEntity e) { if (e instanceof Mob m && light(m)) m.setTarget(null); }
-    private static void drop(LivingEntity e, double y) { if (light(e)) { e.setDeltaMovement(0, y, 0); e.hurtMarked = true; } }
+    static void forget(LivingEntity e) { if (e instanceof Mob m && light(m)) m.setTarget(null); }
+    static void drop(LivingEntity e, double y) { if (light(e)) { e.setDeltaMovement(0, y, 0); e.hurtMarked = true; } }
 
     static List<Attack> of(String id) {
         return switch (id) {

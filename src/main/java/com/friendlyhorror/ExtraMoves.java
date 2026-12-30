@@ -53,7 +53,7 @@ final class ExtraMoves {
     }
 
     // --- The Parallel Stalker から借りる怪物が共有する技 ---
-    private static final Attack
+    static final Attack
         PIN_DOWN = bind("pin_down", 46, at(8, 16, 22, 28, 38), WALK, .5, 0, true, 3, 7, ParticleTypes.SQUID_INK, SoundEvents.PLAYER_ATTACK_KNOCKBACK, .5f, NONE),
         THROAT = bind("throat", 44, at(8, 18, 26, 36), WALK, 1.1, 1.2, false, 3, 7, ParticleTypes.SMOKE, SoundEvents.LEASH_KNOT_PLACE, .4f, (s, t, i) -> { if (i == 3) toss(t, .4); }),
         HEAD_VICE = bind("head_vice", 42, at(8, 20, 34), 0, .9, .2, false, 4, 9, ParticleTypes.CRIT, SoundEvents.SKELETON_HURT, .4f, (s, t, i) -> { if (i > 0) blind(t, 50); }),
@@ -557,5 +557,5 @@ final class ExtraMoves {
             default -> List.of();
         };
     }
-    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id), CounterMoves.of(id), PreyMoves.of(id), SignMoves.of(id), DuoMoves.of(id)).flatMap(List::stream).toList(); }
+    static List<Attack> join(List<Attack> own, String id) { return Stream.of(own, of(id), CruelMoves.of(id), CounterMoves.of(id), PreyMoves.of(id), SignMoves.of(id), VirusMoves.of(id), DuoMoves.of(id)).flatMap(List::stream).toList(); }
 }

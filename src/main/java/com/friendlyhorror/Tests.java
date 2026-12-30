@@ -69,10 +69,13 @@ public class Tests {
     /** 借りる怪物は元MODの骨格の寸法そのまま(1ブロック=16)、他も出典の身長から外れないこと。 */
     @GameTest(template = ARENA, batch = "size")
     public static void sizesMatchTheOriginals(GameTestHelper h) {
-        for (Kind k : Kind.values()) if (k.rift != null) { float own = k == Kind.R_LUSTER ? .475f : k == Kind.R_HORNS || k == Kind.R_GOAT_BAD ? .4385f : 1; h.assertTrue(Math.abs(k.tall - k.rift.px() * own / 16) < .02, k.id + " の高さが元と違う " + k.tall); }
+        for (Kind k : Kind.all()) h.assertTrue(k.rift == null || !k.titleKey().endsWith(".alt"), k.id + " の名前が、代わりの姿の物になる");
+        for (Kind k : Kind.values()) if (k.rift != null && k.rift.flat()) { float own = k == Kind.R_LUSTER ? .475f : k == Kind.R_HORNS || k == Kind.R_GOAT_BAD ? .4385f : 1; h.assertTrue(Math.abs(k.tall - k.rift.px() * own / 16) < .02, k.id + " の高さが元と違う " + k.tall); }
         h.assertTrue(Kind.GIANT_ALEX.tall == 12 && Math.abs(Kind.PARALLEL_STALKER.tall - 6.2f) < .01 && Kind.TRUE_FORM.tall == 17 && Kind.HAULER.tall == 5.2f && Kind.PICKETT.tall == 4.4f && Kind.TANGLE.tall == 3, "身長が出典と違う");
         // 同梱した12体は、元モデルの骨と寸法そのまま。立ち・歩きの間の一番高い所を測った値(ブロック)と比べる
         java.util.Map.of(Kind.MIDNIGHT_LURKER, 2.66f, Kind.OMINEYE, 3.02f, Kind.OBFUSCATED, 2.86f, Kind.VOID_STALKER, 3.71f, Kind.SOUL_WEAVER, 5.15f, Kind.MASKED_HUNTER, 4.05f, Kind.FALSE_HYDRA, 8.76f, Kind.MANIAC, 2.92f, Kind.DEATH_MAW, 3.62f, Kind.HOLLOWED, 6.99f).forEach((k, t) -> h.assertTrue(Math.abs(k.tall - t) < .1 && k.grow() == (k == Kind.MIDNIGHT_LURKER || k == Kind.OBFUSCATED ? .975f : k == Kind.FALSE_HYDRA ? 2 : 1), k.id + " の高さが元と違う " + k.tall));
+        // アドオンの30種は、元の描画で見える高さ(素材の高さ×描画倍率)。素材そのものとの照合は tools/nopah.py がする
+        java.util.Map.of(Kind.V_NARRATOR, 5f, Kind.V_CHASER, 5f, Kind.V_WINDOW, 4.95f, Kind.V_DEVOURER, 5.5f, Kind.V_GREAT_HORNED, 6.6f, Kind.V_FINAL, 6f, Kind.V_LUSTER, 3.62f, Kind.V_PROTEST_GRAY, 1.5f, Kind.V_TALL_ONE, 1.2f, Kind.V_BIRD, .5f).forEach((k, t) -> h.assertTrue(Math.abs(k.tall - t) < .05 && k.grow() == 1, k.id + " の高さが元と違う " + k.tall));
         h.assertTrue(Math.abs(Kind.FORSAKEN.tall - 3.41f) < .1 && Math.abs(Kind.WOOD_SHADE.tall - 2.96f) < .1, "高さが元と違う"); h.succeed();
     }
 
@@ -415,6 +418,39 @@ public class Tests {
             h.runAfterDelay(200, () -> { try { h.assertTrue(a.isRemoved(), "屋内まで付いて来た"); h.succeed(); } finally { quit(p); } });
         } catch (RuntimeException e) { quit(p); throw e; }
     }
+    /** アドオンから来る30体: 穏やかな昼は来ず、それぞれの条件を満たすと来る(条件だけなら、アドオンが無くても確かめられる)。 */
+    @GameTest(setupTicks = 20, template = ARENA, batch = "virus")
+    public static void virusAnswersItsCalls(GameTestHelper h) { sweep(h);
+        var l = h.getLevel(); Player p = player(h, 8, 8); openSky(h, p); p.setYRot(0); p.setYHeadRot(0); p.setXRot(0); BlockPos at = p.blockPosition(); java.util.Set<Kind> came = new java.util.HashSet<>(); long day = l.getDayTime();
+        Husk front = dummy(h, 8, 13, 20), side = dummy(h, 1, 8, 20), behind = dummy(h, 8, 4, 20), left = dummy(h, 14, 10, 20); Mob bow = h.spawnWithNoFreeWill(EntityType.SKELETON, new Vec3(4, 2, 13)), web = h.spawnWithNoFreeWill(EntityType.SPIDER, new Vec3(12, 2, 13));
+        java.util.function.BiPredicate<Kind, List<Mob>> comes = (k, f) -> k.call.test(Events.look(p, new ArrayList<>(f), 0, 0));
+        java.util.function.BiConsumer<Kind, List<Mob>> yes = (k, f) -> { h.assertTrue(comes.test(k, f), k.id + " が条件を満たしても来ない"); came.add(k); };
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.Block> put = (q, k) -> l.setBlock(q, k.defaultBlockState(), 2);
+        java.util.function.Consumer<Long> time = t -> { l.setDayTime(t); l.updateSkyBrightness(); };
+        java.util.function.Consumer<String> biome = n -> l.getServer().getCommands().performPrefixedCommand(l.getServer().createCommandSourceStack().withSuppressedOutput(), "fillbiome %d %d %d %d %d %d minecraft:%s".formatted(at.getX() - 4, at.getY() - 2, at.getZ() - 4, at.getX() + 4, at.getY() + 4, at.getZ() + 4, n));
+        var stone = net.minecraft.world.level.block.Blocks.STONE; var air = net.minecraft.world.level.block.Blocks.AIR; var feet = net.minecraft.world.entity.EquipmentSlot.FEET;
+        try {
+            time.accept(6000L); biome.accept("plains"); for (Kind k : Kind.values()) if (k.id.startsWith("virus_")) h.assertTrue(!comes.test(k, List.of(side)), k.id + " が理由もなく来る");
+            for (Kind k : List.of(Kind.V_NARRATOR, Kind.V_DARKNESS)) { if (k == Kind.V_DARKNESS) time.accept(18000L); h.assertTrue(k.call.test(Events.look(p, new ArrayList<>(List.of(side)), 0, 200)), k.id + " が隠れていても来ない"); came.add(k); }
+            yes.accept(Kind.V_POOR, List.of(behind)); h.assertTrue(!comes.test(Kind.V_BEHIND, List.of(behind)), "空の下なのに来る");
+            put.accept(at.above(4), stone); yes.accept(Kind.V_BEHIND, List.of(behind)); yes.accept(Kind.V_CAVE, List.of(side, front, left)); put.accept(at.above(4), air);
+            h.assertTrue(!comes.test(Kind.V_WINDOW, List.of(side)), "窓が無いのに来る"); put.accept(at.offset(3, 1, 0), net.minecraft.world.level.block.Blocks.GLASS); yes.accept(Kind.V_WINDOW, List.of(side)); put.accept(at.offset(3, 1, 0), air);
+            front.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)); yes.accept(Kind.V_RED_MASK, List.of(side, front)); time.accept(6000L); h.assertTrue(!comes.test(Kind.V_RED_MASK, List.of(side, front)), "昼なのに来る"); yes.accept(Kind.V_PROTEST_GRAY, List.of(side, front, left));
+            yes.accept(Kind.V_COMBINED, List.of(side, front, left)); h.assertTrue(!comes.test(Kind.V_COMBINED, List.of(side, front, web)), "同じ種類が3体ではない"); yes.accept(Kind.V_TORMENTOR, List.of(side, front, bow, web)); yes.accept(Kind.V_HEADLESS, List.of(bow)); yes.accept(Kind.V_FINAL, List.of(side, front, left, behind, bow, web, side, front));
+            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int y = l.getMaxBuildHeight() - 1; y > p.getY() + 1; y--) { BlockPos b = new BlockPos(p.getBlockX() + x, y, p.getBlockZ() + z); if (!l.isEmptyBlock(b)) put.accept(b, air); } yes.accept(Kind.V_GREAT_HORNED, List.of(side, front, left, behind));
+            p.setSprinting(true); yes.accept(Kind.V_CHASER, List.of(front)); p.setSprinting(false); biome.accept("snowy_plains"); yes.accept(Kind.V_WHITE, List.of(side, front)); biome.accept("plains");
+            BlockPos d = front.blockPosition().offset(1, 0, 1); var door = net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState(); l.setBlock(d, door, 18); yes.accept(Kind.V_DOOR, List.of(side, front)); l.setBlock(d, air.defaultBlockState(), 18);
+            BlockPos eye = BlockPos.containing(p.getEyePosition()); List<BlockPos> walls = List.of(eye.offset(1, 0, 0), eye.offset(-1, 0, 0), eye.offset(1, 0, 1), eye.offset(-1, 0, 1)); walls.forEach(b -> put.accept(b, stone)); yes.accept(Kind.V_CORNER, List.of(behind)); walls.forEach(b -> put.accept(b, air));
+            Husk big = dummy(h, 3, 3, 60); yes.accept(Kind.V_HORNED, List.of(big)); big.setPos(big.getX(), p.getY() + 4, big.getZ()); yes.accept(Kind.V_SKULL, List.of(big)); Husk kid = dummy(h, 5, 12, 20); kid.setBaby(true); yes.accept(Kind.V_PROTEST_SKULL, List.of(kid));
+            Mob mite = h.spawnWithNoFreeWill(EntityType.SILVERFISH, new Vec3(3, 2, 10)); yes.accept(Kind.V_TALL_ONE, List.of(mite)); mite.discard(); var cow = h.spawnWithNoFreeWill(EntityType.COW, new Vec3(12, 2, 5)); yes.accept(Kind.V_BIRD, List.of(side)); cow.discard();
+            p.setHealth(p.getMaxHealth() * .25f); yes.accept(Kind.V_LUSTER, List.of(side)); yes.accept(Kind.V_NOPAH, List.of(side, front, left)); Husk grab = dummy(h, 8, 10, 20); yes.accept(Kind.V_RUNNER, List.of(grab)); grab.discard();
+            ItemStack boots = new ItemStack(Items.IRON_BOOTS); boots.setDamageValue(boots.getMaxDamage() - 5); p.setItemSlot(feet, boots); yes.accept(Kind.V_WOUNDED, List.of(side)); p.setItemSlot(feet, ItemStack.EMPTY); p.setHealth(p.getMaxHealth());
+            p.hurtTime = 5; yes.accept(Kind.V_YELLING, List.of(side, front)); p.hurtTime = 0; p.getFoodData().setFoodLevel(6); yes.accept(Kind.V_PROTEST_HORN, List.of(side)); p.getFoodData().setFoodLevel(20);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200)); yes.accept(Kind.V_ORIGINAL, List.of(side)); p.removeAllEffects();
+            p.getPersistentData().putLong("fh_kill_at", l.getGameTime()); p.getPersistentData().putInt("fh_kills", 3); yes.accept(Kind.V_DEVOURER, List.of(side));
+        } finally { l.setDayTime(day); l.updateSkyBrightness(); biome.accept("plains"); }
+        h.assertTrue(came.size() == 30, "確かめていない種類がある " + came.size()); h.succeed();
+    }
     /** ジャンプスケア: どの種類も3つ以上の型を持つ。顔は敵の目の前に出てから引っ込み、敵は目をそらせない。向き直るだけの時に、相手を跳ね上げない。 */
     @GameTest(setupTicks = 20, template = ARENA, batch = "one16")
     public static void facesComeAndGo(GameTestHelper h) { sweep(h);
@@ -543,7 +579,7 @@ public class Tests {
     public static List<TestFunction> duos() {
         if (QUICK) return List.of();
         List<TestFunction> out = new ArrayList<>();
-        for (DuoMoves.Duo d : DuoMoves.ALL) out.add(new TestFunction("duos", "duo." + d.id(), FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 200, 20, true, h -> {
+        for (DuoMoves.Duo d : DuoMoves.ALL) if (Kind.all().stream().filter(k -> k.id.equals(d.a()) || k.id.equals(d.b())).count() == 2) out.add(new TestFunction("duos", "duo." + d.id(), FriendlyHorror.ID + ":" + ARENA, Rotation.NONE, 200, 20, true, h -> {
             Player p = player(h, 1, 1); java.util.function.Function<String, Kind> of = id -> Kind.all().stream().filter(k -> k.id.equals(id)).findFirst().orElseThrow();
             HorrorAlly a = ally(h, of.apply(d.a()), 8, 3), b = ally(h, of.apply(d.b()), 12, 5); Husk t = dummy(h, 8, 8, 100); t.setYRot(180); LivingEntity v = h.spawnWithNoFreeWill(EntityType.VILLAGER, new Vec3(11, 2, 8));
             Attack m = a.kind.attacks.stream().filter(x -> x.id().equals(d.id())).findFirst().orElseThrow(); java.util.Set<net.minecraft.world.entity.Entity> hit = new java.util.HashSet<>(); double[] top = {0, 0}; int[] both = {0};
@@ -563,12 +599,12 @@ public class Tests {
     /** 専用の組でなくても、捕まえている敵は仲間が反対側から打つ。待っている間だけ呼べる専用の組は、52種すべてに居る。 */
     @GameTest(setupTicks = 20, template = ARENA, timeoutTicks = 900, batch = "assist")
     public static void othersStrikeTheHeld(GameTestHelper h) { sweep(h); Player p = player(h, 1, 1);
-        for (Kind k : Kind.all()) { if (k.rift == null) h.assertTrue(!DuoMoves.partners(k.id).isEmpty(), k.id + " に相棒が居ない"); h.assertTrue(k.attacks.size() < 64, k.id + " の技が多すぎて送れない");
+        for (Kind k : Kind.all()) { if (k.rift == null || !k.rift.flat()) h.assertTrue(!DuoMoves.partners(k.id).isEmpty(), k.id + " に相棒が居ない"); h.assertTrue(k.attacks.size() < 64, k.id + " の技が多すぎて送れない");
             h.assertTrue(k.attacks.stream().anyMatch(x -> ExtraMoves.BINDS.contains(x.id())) && DuoMoves.helps(k).stream().filter(x -> x.when().test(ally(h, k, 14, 14))).count() >= 2, k.id + " は助太刀し合えない"); } sweep(h);
         HorrorAlly a = ally(h, Kind.HEROBRINE, 8, 5), b = ally(h, Kind.KNELL, 12, 5); a.arrive(p, null); b.arrive(p, null); Husk t = dummy(h, 8, 8, 900); boolean[] helped = {false};
         Attack g = a.kind.attacks.stream().filter(x -> ExtraMoves.BINDS.contains(x.id())).findFirst().orElseThrow(); h.onEachTick(() -> { if (a.tickCount > 30 && a.act() == null) a.begin(g, t); }); // 仲間も自分で戦っているので、手が空くまで何度か捕まえる
         h.onEachTick(() -> helped[0] |= b.mate == a && a.act() != null && b.act() != null && Moves.dir(t, a).dot(Moves.dir(t, b)) < 0);
-        h.succeedWhen(() -> h.assertTrue(helped[0], "仲間が手を貸さない"));
+        h.succeedWhen(() -> h.assertTrue(helped[0], "仲間が手を貸さない 敵" + h.relativeVec(t.position()) + " A" + h.relativeVec(a.position()) + a.act() + " B" + h.relativeVec(b.position()) + b.act() + " 相棒" + (b.mate == a) + " 参加" + b.joins() + " 次" + (a.nextAssist - a.tickCount) + " 消滅" + a.isRemoved() + b.isRemoved()));
     }
     /** 燃えている敵を怯えさせても、うずくまる姿勢は出て、消火の音は連打されない(凍ったまま tick に入ると、バニラが鳴らす)。 */
     @GameTest(template = ARENA, batch = "burning", timeoutTicks = 60)

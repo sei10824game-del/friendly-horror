@@ -59,6 +59,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Verity JE、The Parallel Stalker Remake: Java Edition、The Knocker、Long Horse、Crawling Dread (zerskii) など再配布できないMODの素材は入れていません。元MODが入っている時だけ、その場で参照します。
 
+統合版アドオン Stalker Virus Nopah Official (作者 user_y7, All Rights Reserved) の形・画像・声も入れていません。利用者が自分で置いた `.mcaddon` から、その場で読みます。動きと技はこのMODで作りました。
+
 The Midnight Lurker と The Deep Void の効果音は、別の作者の物が混ざっている、または作者が書かれていないため、入れていません。音はバニラの効果音の組み合わせです。
 
 形と画像を検討して見送った物: Assimilated Dweller と The Hydra (移植版で、元の作者の許可を確かめられない)、The Choke (絵の出どころが不明)、Terrors in the Dark と Fights & Frights (配布ページと jar の中でライセンスが食い違う)、Null Presence (All Rights Reserved)。

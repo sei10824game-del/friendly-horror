@@ -54,7 +54,7 @@ public final class Client {
     /** 種類ごとに使う素材一式。over=不透明の重ね貼り, glow=暗闇で光る部分。 */
     private record Look(ResourceLocation geo, ResourceLocation tex, ResourceLocation over, ResourceLocation glow, float scale, boolean original) {
         static Look of(Kind k, ResourceManager rm) {
-            if (k.rift != null) return new Look(new ResourceLocation("twixxel", "geo/" + k.rift.geo() + ".geo.json"), new ResourceLocation("twixxel", "textures/entity/" + k.rift.tex() + ".png"), null, null, k.tall * 16 / k.rift.px(), true);
+            if (k.rift != null) return new Look(new ResourceLocation(k.rift.pack(), "geo/" + k.rift.geo() + ".geo.json"), new ResourceLocation(k.rift.pack(), "textures/entity/" + k.rift.tex() + ".png"), null, null, k.tall * 16 / k.rift.px(), true);
             if (k.donor() != null && ModList.get().isLoaded(k.donor())) {
                 Look l = switch (k) {
                     case VERITY -> new Look(FriendlyHorror.rl("geo/lantern.geo.json"), new ResourceLocation("verity", "textures/entity/happy.png"), null, null, k.grow(), true);
@@ -78,12 +78,15 @@ public final class Client {
     private static class Model extends GeoModel<HorrorAlly> {
         final Look look; final ResourceLocation anim; final Kind kind;
         Model(Kind k, Look look) { this.look = look; kind = k; anim = FriendlyHorror.rl("animations/" + k.id + ".animation.json"); }
-        @Override public ResourceLocation getModelResource(HorrorAlly a) { return look.geo; }
-        @Override public ResourceLocation getTextureResource(HorrorAlly a) { return kind == Kind.VERITY && look.original && a.isSprinting() ? new ResourceLocation("verity", "textures/entity/evil.png") : look.tex; }
+        /** 姿の変わる2種の、今の姿。nopah は傷つくほど崩れて6つ目まで進み、窓の怪物は襲いかかるまで窓辺の上半身だけ。変わらない種類と、変わった後の窓の怪物は 0。 */
+        static int form(HorrorAlly a) { return a.kind == Kind.V_NOPAH ? 1 + Mth.clamp((int) ((1 - a.getHealth() / a.getMaxHealth()) * 6), 0, 5) : a.kind == Kind.V_WINDOW && !a.fought() ? 1 : 0; }
+        private static ResourceLocation borrowed(HorrorAlly a, int f) { return new ResourceLocation(Addon.NS, (a.kind == Kind.V_NOPAH ? "geo/esc_nv" : "geo/esc_ws") + f + ".geo.json"); }
+        @Override public ResourceLocation getModelResource(HorrorAlly a) { int f = form(a); return f == 0 ? look.geo : borrowed(a, f); }
+        @Override public ResourceLocation getTextureResource(HorrorAlly a) { return kind == Kind.VERITY && look.original && a.isSprinting() ? new ResourceLocation("verity", "textures/entity/evil.png") : form(a) == 0 ? look.tex : new ResourceLocation(Addon.NS, "textures/entity/" + (kind == Kind.V_NOPAH ? "nv" : "ws") + form(a) + ".png"); }
         @Override public ResourceLocation getAnimationResource(HorrorAlly a) { return anim; }
         /** モーションの首の動きに、視線を足す。Z向き骨格(ケイブ・ドゥエラー等)はモーション側だけに任せる。 */
         @Override public void setCustomAnimations(HorrorAlly a, long id, AnimationState<HorrorAlly> s) {
-            if (kind.rift != null || kind == Kind.CAVE_DWELLER || kind == Kind.GOATMAN || kind == Kind.FOG_MAN || kind == Kind.PALE_HOUND) return;
+            if (kind.rift != null && kind.rift.flat() || kind == Kind.CAVE_DWELLER || kind == Kind.GOATMAN || kind == Kind.FOG_MAN || kind == Kind.PALE_HOUND) return;
             float yaw = Mth.clamp(Mth.wrapDegrees(Mth.lerp(s.getPartialTick(), a.yHeadRotO, a.yHeadRot) - Mth.lerp(s.getPartialTick(), a.yBodyRotO, a.yBodyRot)), -60, 60), pitch = Mth.clamp(a.getXRot(), -40, 40);
             getBone("j_head").or(() -> getBone(kind == Kind.VERITY_DEMON ? "Head" : "head")).ifPresent(h -> { h.setRotY(h.getRotY() - yaw * Mth.DEG_TO_RAD); h.setRotX(h.getRotX() - pitch * Mth.DEG_TO_RAD); });
         }
@@ -106,6 +109,7 @@ public final class Client {
         /** 元MODの怪物の代役。毎フレーム位置と動きだけ写して、元MOD自身の描画に任せる(素材は持ち出さない)。 */
         private final Map<HorrorAlly, LivingEntity> bodies = new WeakHashMap<>(); private boolean broken;
         @Override public void render(HorrorAlly a, float yaw, float pt, PoseStack ps, MultiBufferSource b, int light) {
+            int now = Model.form(a); if (now != form) { form = now; sought = false; skull = null; waist = null; withScale(look.scale * (kind == Kind.V_WINDOW && now == 1 ? 1.9f / 2.17f : 1)); }
             if (kind.puppet() && bodies.containsKey(a) && a.tickCount - bodies.get(a).tickCount > 20) bodies.remove(a); // しばらく見えなかった体は、手足の位置が古い
             LivingEntity o = broken || kind.original() == null ? null : bodies.computeIfAbsent(a, x -> kind.original().create(a.level()) instanceof LivingEntity l ? l : null);
             if (o == null) { super.render(a, yaw, pt, ps, b, light); ghosts(a, pt, ps, b, light); return; }
@@ -141,6 +145,8 @@ public final class Client {
         }
         @Override public RenderType getRenderType(HorrorAlly a, ResourceLocation tex, MultiBufferSource b, float pt) { return ghost > 0 ? RenderType.entityTranslucent(tex) : super.getRenderType(a, tex, b, pt); }
         private boolean flat() { return look.original && "twixxel".equals(kind.donor()); }
+        /** 今描いている姿({@link Model#form})。変わったら、頭と腰を探し直す。 */
+        private int form = -1;
         // ---- ジャンプスケア: 頭は大きくせず、敵の鼻先まで本当に届かせる ----
         /** 頭の骨。c=頭の中心(骨の座標), r=奥行きの半分, uv=首に貼る絵(あごの下)。 */
         private record Skull(String bone, Vector3f c, float r, float[] uv) {}
@@ -248,7 +254,7 @@ public final class Client {
         @Override public int getPackedOverlay(HorrorAlly a, float u, float pt) { return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(a.hurtTime > 0 && ghost == 0)); }
         @Override public Color getRenderColor(HorrorAlly a, float pt, int light) { return ghost > 0 ? Color.ofRGBA(.16f, .15f, .2f, ghost) : kind == Kind.GREEN_STEVE ? Color.ofOpaque(0x58e058) : kind == Kind.VERITY && look.original ? Color.ofOpaque(0xffe23c) : Color.WHITE; }
         @Override public void renderCubesOfBone(PoseStack ps, GeoBone b, VertexConsumer v, int light, int overlay, float r, float g, float bl, float al) {
-            if (!look.original || kind.donor().equals("twixxel")) { super.renderCubesOfBone(ps, b, v, light, overlay, r, g, bl, al); return; }
+            if (!look.original || kind.rift != null || kind.donor().equals("twixxel")) { super.renderCubesOfBone(ps, b, v, light, overlay, r, g, bl, al); return; }
             if (kind == Kind.VERITY) { if (b.getName().equals("body")) sphere(ps.last(), b, v, light, overlay, r, g, bl); return; }
             float[] m = mesh.get(b.getName()); if (m == null) return;
             var p = ps.last(); Vector3f n = new Vector3f();

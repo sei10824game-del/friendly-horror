@@ -7,10 +7,12 @@ COUNTER = open(f'{HERE}/../src/main/java/com/friendlyhorror/CounterMoves.java', 
 PREY = open(f'{HERE}/../src/main/java/com/friendlyhorror/PreyMoves.java', encoding='utf-8').read()
 SIGN = open(f'{HERE}/../src/main/java/com/friendlyhorror/SignMoves.java', encoding='utf-8').read()
 DUOS = open(f'{HERE}/../src/main/java/com/friendlyhorror/DuoMoves.java', encoding='utf-8').read()
+VIRUS = open(f'{HERE}/../src/main/java/com/friendlyhorror/VirusMoves.java', encoding='utf-8').read(); RIFT = open(f'{HERE}/../src/main/java/com/friendlyhorror/RiftMoves.java', encoding='utf-8').read()
 # 技の長さと打撃時刻は Java が正。ここへ書き写さず読み取る
-HITS = {m[1]: (int(m[2]), [int(x) for x in m[3].split(',')]) for m in re.finditer(r'\b(?:a|bind|pop|cruel|riposte|prey|own|duo)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL + COUNTER + PREY + SIGN + DUOS)}
+ALL = [(m[1], (int(m[2]), [int(x) for x in m[3].split(',')])) for m in re.finditer(r'\b(?:a|bind|pop|cruel|riposte|prey|own|duo)\("(\w+)", (\d+), at\(([\d, ]+)\)', JAVA + CRUEL + COUNTER + PREY + SIGN + DUOS + VIRUS + RIFT)]; HITS = dict(ALL); assert len(HITS) == len(ALL), sorted({a for a, _ in ALL if [b for b, _ in ALL].count(a) > 1})   # 同じ名前の技が2つあると、片方の時刻が化ける
 PAIR = re.findall(r'duo\("(duo_\w+)", \d+, at\([\d, ]+\), "(\w+)", "(\w+)"', DUOS)   # (技, a, b)
 MORE = {}
+for m in re.finditer(r'case "(virus_\w+)" -> List\.of\((.*?)(?=\n            (?:case|default))', VIRUS, re.S): h, *t = m[2].split('\n'); MORE[m[1]] = [x.strip().lower() for x in h.rstrip(',').split(',')] + re.findall(r'^ +(?:own|bind)\("(\w+)"', '\n'.join(t), re.M) + [d for d, a, b in PAIR if m[1] in (a, b)]
 for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(([A-Z_, ]+)\)', JAVA + CRUEL + COUNTER + PREY): MORE.setdefault(m[1], []).extend(x.strip().lower() for x in m[2].split(','))
 for m in re.finditer(r'case "(rift_\w+)" -> List\.of\(own\("(\w+)"', SIGN): MORE.setdefault(m[1], []).append(m[2])
 K = lambda k: k.replace('_pos', '.position').replace('_scl', '.scale')

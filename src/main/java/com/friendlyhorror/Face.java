@@ -18,24 +18,25 @@ enum Face {
 
     /** 首や体が元から長い、人の形をしていない怪物。首を伸ばすのはこの者たちだけで、ほかは体ごと迫る。tools/anims.py もここを読む。 */
     static final java.util.Set<Kind> NECKS = java.util.EnumSet.of(Kind.PARALLEL_STALKER, Kind.KUNEKUNE, Kind.KNELL, Kind.HAULER, Kind.TANGLE, Kind.HOUND, Kind.CLUMP, Kind.PEEKER, Kind.SCP_939,
-        Kind.OMINEYE, Kind.VOID_STALKER, Kind.SOUL_WEAVER, Kind.MASKED_HUNTER, Kind.FALSE_HYDRA, Kind.DEATH_MAW, Kind.HOLLOWED, Kind.FORSAKEN);
+        Kind.OMINEYE, Kind.VOID_STALKER, Kind.SOUL_WEAVER, Kind.MASKED_HUNTER, Kind.FALSE_HYDRA, Kind.DEATH_MAW, Kind.HOLLOWED, Kind.FORSAKEN,
+        Kind.V_HORNED, Kind.V_TORMENTOR, Kind.V_GREAT_HORNED, Kind.V_DARKNESS, Kind.V_RUNNER, Kind.V_CAVE);
 
     private static final Map<String, Face> OF = new HashMap<>();
     private static void put(Face f, String ids) { for (String s : ids.split(" ")) OF.put(s, f); }
     static {
         put(STRETCH, "head_vice unhinged_face even_like_this spine_bend hat_cover knot horn_cradle finger_cage darkness_near wide_grin whose_face keening big_smile hung_by_the_neck look_down_the_neck red_face_in_the_dark worth_mounting");
         put(SNAP, "pin_down face_to_face headlock limb_fold hoof_pin hinge_crush carried_off wall_slam under_the_bulk barrel_in_the_mouth chewed_slowly bough_noose the_other_head");
-        put(RUSH, "lights_out out_of_the_fog eat_the_light coat_wrap king_of_the_pit cold_den veil_wrap twitch_step teeth_rush run_if_you_like constrict one_eye_open two_white_eyes not_a_tree lantern_goes_out");
-        put(SIDE, "back_hug peekaboo window_visit cheek_to_cheek our_secret chorus_hug who_is_it peephole behind_the_corner join_the_fun ear_to_your_heart eyes_in_the_bark coil_and_two_faces");
-        put(BOW, "sky_face up_to_the_brim boot_on_the_chest over_the_brim");
+        put(RUSH, "lights_out out_of_the_fog eat_the_light coat_wrap king_of_the_pit cold_den veil_wrap twitch_step teeth_rush run_if_you_like constrict one_eye_open two_white_eyes not_a_tree lantern_goes_out carried_to_the_horns grab_and_run horn_pecks");
+        put(SIDE, "back_hug peekaboo window_visit cheek_to_cheek our_secret chorus_hug who_is_it peephole behind_the_corner join_the_fun ear_to_your_heart eyes_in_the_bark coil_and_two_faces just_peeking");
+        put(BOW, "sky_face up_to_the_brim boot_on_the_chest over_the_brim rises_from_the_ground found_you pale_face_lowers passed_from_hand_to_hand");
         put(ABOVE, "ceiling ceiling_snatch under_the_rim old_smile death_notice up_your_spine sky_goes_dark under_the_mask pinned_at_midnight bends_down_to_you");
-        put(BELOW, "floor_grab stone_burial dig_under floor_of_glass hands_of_the_pit pocket_dimension from_the_ledge hand_forest smile_on_the_floor hole_too_small not_solid_ground stay_with_me");
-        put(STILL, "white_out wrong_smile quiet_hands fist_prison stare_lock hollow_hug smile_hold measure_the_smile eye_level do_not_blink no_face_left operation gaze only_watching stare_down porthole snap_stare held_to_the_eye lifted_by_the_vines fingers_over_mouth");
-        put(SHAKE, "throat crash_screen you_understood shrine_bind crush_hug horn_lock tight_hug bell_cage rib_cage four_times_wide you_saw_my_face three_red_eyes look_at_my_face on_every_channel no_eyes_needed closing_ribs made_into_a_tree");
-        put(CHOMP, "swallow hungry_maw mud_pin fold_inside inside_the_booth smother teeth_at_center giant_bite lifted_to_the_mouth belly_teeth tug_between_heads");
-        put(FEINT, "countdown overlap rollback same_shape curtain_call party_hug who_is_missing dragged_to_the_cabin");
-        put(TURN, "under_heel you_are_next turn_around forced_waltz say_it_again try_it_on circling someone_you_know behind_the_sign hung_on_the_claw sing_you_empty");
-        put(PULL, "wire_choke fog_noose leg_snatch clapper_noose tail_impale pulled_inside drag_by_ankle slow_crush shoe_sized into_the_gateway woven_in dragged_under");
+        put(BELOW, "floor_grab stone_burial dig_under floor_of_glass hands_of_the_pit pocket_dimension from_the_ledge hand_forest smile_on_the_floor hole_too_small not_solid_ground stay_with_me its_head_falls_off");
+        put(STILL, "white_out wrong_smile quiet_hands fist_prison stare_lock hollow_hug smile_hold measure_the_smile eye_level do_not_blink no_face_left operation gaze only_watching stare_down porthole snap_stare held_to_the_eye lifted_by_the_vines fingers_over_mouth fingers_close_like_a_cage takes_off_the_mask");
+        put(SHAKE, "throat crash_screen you_understood shrine_bind crush_hug horn_lock tight_hug bell_cage rib_cage four_times_wide you_saw_my_face three_red_eyes look_at_my_face on_every_channel no_eyes_needed closing_ribs made_into_a_tree scream_in_your_face the_mask_comes_off");
+        put(CHOMP, "swallow hungry_maw mud_pin fold_inside inside_the_booth smother teeth_at_center giant_bite lifted_to_the_mouth belly_teeth tug_between_heads bitten_and_smiled_at grab_lift_chew three_mouths the_last_shape");
+        put(FEINT, "countdown overlap rollback same_shape curtain_call party_hug who_is_missing dragged_to_the_cabin nobody_came_to_find_me");
+        put(TURN, "under_heel you_are_next turn_around forced_waltz say_it_again try_it_on circling someone_you_know behind_the_sign hung_on_the_claw sing_you_empty look_behind");
+        put(PULL, "wire_choke fog_noose leg_snatch clapper_noose tail_impale pulled_inside drag_by_ankle slow_crush shoe_sized into_the_gateway woven_in dragged_under whiskers_like_ropes dragged_round_the_corner pulled_through combined_to_survive");
     }
     static boolean has(String attack) { return OF.containsKey(attack); }
     /** 種類を問わない技は種類ごとに別の型にし、その種類の他の技とも重ならないようにする。 */

@@ -43,7 +43,7 @@ final class CruelMoves {
     private static Attack.Act feed(double n) { return (s, t, i) -> { if (i > 0) s.heal((float) n); }; }
 
     // --- The Parallel Stalker から借りる怪物が、性質に合わせて2つずつ持つ ---
-    private static final Attack
+    static final Attack
         LIMB_TEAR = cruel("limb_tear", 52, at(8, 18, 28, 40), WALK, .9, .3, false, 3, 7, g(ARM_R, null, ARM_L), null, SoundEvents.CROP_BREAK, .5f, NONE),
         SKINNING = cruel("skinning", 54, at(8, 18, 28, 40), WALK, .6, 0, true, 3, 7, g(FLAY, FLAY, FLAY), null, SoundEvents.SHEEP_SHEAR, .4f, NONE),
         GOUGE = cruel("gouge", 46, at(8, 20, 34), 0, .8, .2, false, 4, 8, g(null, EYES), null, SoundEvents.SLIME_SQUISH, .6f, NONE),

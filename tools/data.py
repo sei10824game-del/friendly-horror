@@ -227,6 +227,39 @@ NAMES.update({
  'wood_shade': ('シェイド', 'Shade', '森は、斧の音を覚えている。今日の相手は、おまえではない。', 'The forest remembers every axe. Today it has not come for you.')})
 NAMES.update({'rift_' + k: v for k, v in RIFT.items()}); KINDS += ['rift_' + k for k in RIFT]
 for k in RIFT: MAP['rift_' + k] = dict(ambient=[V('ambient.cave', .7, .5)], omen=[V('entity.enderman.stare', .5, .5)], attack=[V('entity.enderman.scream', .5)], hurt=[V('entity.enderman.hurt', .5)], death=[V('entity.enderman.death', .5)], vanish=[V('entity.enderman.teleport', .4, .6)])  # 叫び声は元MODの音を鳴らす (FriendlyHorror.sound)
+VIRUS = {  # 統合版アドオン Stalker Virus Nopah から借りる怪物。元で「???」の者は、アドオン内部の呼び名から付けた
+ 'narrator': ('ナレーター', 'The Narrator', '「いち、に、さん……」誰かが数えている。隠れているのは、もうおまえではない。', '"One, two, three..." Someone is counting. You are not the one who should be hiding.'),
+ 'chaser': ('チェイサー', 'Chaser', '走れ。通路いっぱいの笑った顔が、おまえの後ろの者を追い始めた。', 'Run. A grinning face as wide as the hallway has started to chase what is behind you.'),
+ 'door': ('ドア・ストーカー', 'Door Stalker', 'コン、コン、コン。敵の立っている側から、扉が叩かれた。', 'Knock, knock, knock. It is knocking from the side your enemy is standing on.'),
+ 'corner': ('コーナー・ウォッチャー', 'Corner Watcher', '角の向こうから、長い指が五本、壁を掴んだ。', 'Around the corner, five long fingers take hold of the wall.'),
+ 'window': ('ウィンドウ・ストーカー', 'Window Stalker', '窓を見るな。今夜そこに居る者は、おまえの敵を見ている。', "Don't look at the window. What stands there tonight is watching your enemy."),
+ 'behind': ('ウイルス・ストーカー', 'Virus Stalker', '後ろを見ろ。……おまえの、ではない。', 'Look behind. No, not behind you.'),
+ 'nopah': ('ノパ・ウイルス', 'Nopah Virus', '「やめろ」と敵が言った。それは、傷つくほど形を変えていく。', '"Stop," says your enemy. The more it is hurt, the less it looks like itself.'),
+ 'horned': ('ホーンド・クリーチャー', 'Horned Creature', '一対一の勝負に、角のある首がゆっくりと割り込んできた。', 'One on one, until a horned neck slowly leans into the duel.'),
+ 'white': ('ホワイト・クリーチャー', 'White Creature', '雪の中で、白い面だけが動いた。前足が、何かの腕を踏んでいる。', 'In the snow only a white face moves. It is standing on what used to be an arm.'),
+ 'tormentor': ('トーメンター・ウイルス', 'Tormentor Virus', '敵が群れるのを待っていたらしい。腕が一本ずつ、数を数えるように開く。', 'It was waiting for a crowd. Its arms open one by one, as if counting them.'),
+ 'darkness': ('デーモン・オブ・ダークネス', 'Demon of Darkness', '「誰も、見つけに来てくれなかった」暗がりで、手の中の面が笑った。', '"Nobody ever came to find me." In the dark, the mask in its hand smiles.'),
+ 'headless': ('ストーカー(首なし)', 'Stalker (Headless)', '骨の鳴る方に、腕を垂らした者が立っている。首が、少しずれている。', 'Something stands by the rattling bones, arms at its sides. Its head is not quite on straight.'),
+ 'skull': ('スカル・クリーチャー', 'Skull Creature', '敵が見下ろしていると思ったか。その、さらに上に居る。', 'You thought your enemy had the high ground. Something is perched above it.'),
+ 'runner': ('デーモン(走者)', 'Demon (Runner)', 'おまえに掴みかかった手が、別の手に掴まれた。', 'The hand that reached for you has been grabbed by another.'),
+ 'red_mask': ('レッド・マスク', 'Red Mask', '夜道に笑い声。鎧を着た者ほど、よく切れるらしい。', 'Laughter on the night road. It says the ones in armor cut best.'),
+ 'protest_gray': ('抗議するニワトリ(灰色)', 'Gray Protesting Chicken', '看板を持った行列が、昼間からおまえの敵に抗議している。', 'A picket line has formed in broad daylight. It objects to your enemies.'),
+ 'protest_skull': ('抗議するニワトリ(骸骨)', 'Skull Protesting Chicken', '小さい敵には、小さい者が来た。看板だけは大きい。', 'For small enemies, someone small has come. The sign is large, though.'),
+ 'protest_horn': ('抗議するニワトリ(角)', 'Horned Protesting Chicken', '空腹のおまえに、鳥が看板を向けた。「食べるなら、あっちだ」', 'You are starving. A bird points its sign away from itself: eat them instead.'),
+ 'devourer': ('デバウラー', 'Devourer', '血の匂いに、口が先に来た。続きは、それが食べるそうだ。', 'The mouth arrives first, following the blood. It will finish the rest.'),
+ 'yelling': ('イエリング・クリーチャー', 'Yelling Creature', 'おまえの悲鳴より、ずっと大きな声が返ってきた。', 'Something answers your scream, and it is much, much louder.'),
+ 'great_horned': ('ホーンド・クリーチャー(巨体)', 'Horned Creature (Colossal)', '開けた空に、角の影が立ち上がる。腕の数を、敵は数えそこねた。', 'Horns rise against the open sky. Your enemies lose count of its arms.'),
+ 'poor': ('プア・トーメンター', 'Poor Tormentor', '「うしろ!」見張りの声がした。独りだと思っていたのに。', '"Behind you!" calls a lookout. You thought you were alone.'),
+ 'original': ('オリジナル・ストーカー(生存者)', 'Original Stalker Survive', '最初に生き残った者が、薬を持って来た。毒は、敵の方へ。', 'The first survivor has brought the cure. The poison goes to the other side.'),
+ 'luster': ('ラスター・フィア', 'Luster Fear', '「ひどいことしないで」震えながら、それでも前に出てきた。', '"Please don\'t hurt me." It is shaking, but it steps in front of you anyway.'),
+ 'combined': ('デフォームド・マン(融合体)', 'Deformed Man Combined', '三体の敵に、三つの顔。「生きるために、一つになった」', 'Three enemies, three faces. "I combined myself to survive."'),
+ 'cave': ('ケイブ・ウイルス&ノパ', 'Cave Virus and Nopah', '洞窟の奥で頭が言い争っている。「おれが居なければ、こいつは死んでいた」', 'Heads are arguing deep in the cave. "He would die if it weren\'t for me."'),
+ 'wounded': ('イエリング・クリーチャー(負傷)', 'Yelling Creature (Wounded)', '壊れかけの鎧の横に、壊れかけの者が並んだ。胸を押さえて、まだ叫べる。', 'Beside your broken armor stands something just as broken. It can still yell.'),
+ 'final': ('ノパ', 'Nopah', '雷。地面が割れ、王が立ち上がる。「震えろ」――敵に言っている。', 'Thunder. The ground splits and the king rises. "Tremble!" It is not talking to you.'),
+ 'tall_one': ('トール・ワン', 'Tall One', '名前に「背が高い」と付くその子は、敵のすねの高さに居た。', 'They call it the Tall One. It comes up to your enemy\'s shin.'),
+ 'bird': ('チキン', 'Chicken', '家畜の群れに、角の巻いた黒い一羽が混じっている。食べられる気は無いらしい。', 'Among the livestock is a black one with curled horns. It does not intend to be eaten.')}
+NAMES.update({'virus_' + k: v for k, v in VIRUS.items()}); KINDS += ['virus_' + k for k in VIRUS]
+for k in VIRUS: MAP['virus_' + k] = dict(MAP['rift_grin'], **({'ambient': [V('entity.chicken.ambient', .7, .5)], 'hurt': [V('entity.chicken.hurt', .8, .6)], 'death': [V('entity.chicken.death', .8, .5)]} if k in ('protest_gray', 'protest_skull', 'protest_horn', 'bird') else {}))  # 声と前触れはアドオンの音を鳴らす
 ALT = {'hauler': ('浚渫獣', 'The Dredger'), 'pickett': ('坑道の看板人形', 'The Mine Mascot'), 'tangle': ('砂嵐', 'Dead Channel'), 'true_form': ('大鉄骸', 'The Iron Carcass'), 'knell': ('弔鐘の獣', 'Knell Beast'), 'showman': ('幕間の主人', 'Master of the Interlude'), 'borrowed_voice': ('借り声', 'The Borrowed Voice'), 'abaddon': ('奈落の王アバドン', 'Abaddon, King of the Pit'), 'doorwalker': ('歩く扉', 'The Walking Door'), 'verity': ('おたすけ提灯', 'Helper Lantern'), 'verity_demon': ('怒れる提灯の影', 'Lantern Shadow'), 'parallel_stalker': ('裂け目の追跡者', 'Rift Stalker')}
 def lang():
     for i, code in enumerate(('ja_jp', 'en_us')):

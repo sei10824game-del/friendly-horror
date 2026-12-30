@@ -28,7 +28,7 @@ def mr(p):
 class D:
     """元MODの骨格1体。plant=何も書かなければ地面に着いたままにする手足, heads=首の関節の並び, stand=立ち姿にする (動き, 秒)。"""
     def __init__(s, Rig, k, pre, imp, stand=('idle', 0), heads=None, plant=('rl', 'll'), soft=.03):
-        g = json.load(open(f'{GEO}/{k}.geo.json'))['minecraft:geometry'][0]['bones']; s.g = {b['name']: b for b in g}; s.src = json.load(open(f'{HERE}/mit/{k}.animation.json')); s.k, s.pre, s.plant, s.soft, s.memo = k, pre, plant, soft, {}
+        g = json.load(open(f'{GEO}/{k}.geo.json'))['minecraft:geometry'][0]['bones']; s.g = {b['name']: b for b in g}; s.src = json.load(open(f'{HERE}/mit/{k}.animation.json')); s.r0 = {}; s.k, s.pre, s.plant, s.soft, s.memo = k, pre, plant, soft, {}
         s.r = Rig(k, {b[2:]: b for b in s.g if b.startswith('j_')}); s.put = s.r.add; s.r.add = s.add; s.taken = set(imp)
         s.base = {b: {c: key0(v, stand[1]) for c, v in ch.items() if c != 'scale'} for b, ch in s.src[pre + stand[0]]['bones'].items() if b in s.g}
         s.limb = {n: [j for j in js if 'j_' + j in s.g] for n, js in {**LIMB, **(heads or {})}.items() if 'j_' + js[0] in s.g}; s.path, s.tip, s.sole = {}, {}, {}
@@ -39,7 +39,7 @@ class D:
         s.rest = {n: s.where(n, {}) for n in s.limb}; s.rest.update({n: (q[0], max(0, (s.fk(s.path[n], {}) @ s.sole[n])[1].min()), q[2]) for n, q in s.rest.items() if s.sole[n] is not None}); s.r.imp(k, {a: pre + b for a, b in imp.items() if isinstance(b, str)}); [paced(s.r, a, *b) for a, b in imp.items() if not isinstance(b, str)]
     def m(s, b, P):
         j = s.g[b]; q = s.base.get(b, {}); r = [x + y for x, y in zip(j.get('rotation', (0, 0, 0)), q.get('rotation', (0, 0, 0)))]; o = q.get('position', (0, 0, 0))
-        if b.startswith('j_'): r, o = P.get(b[2:]) or r, P.get(b[2:] + '.position') or o
+        if b.startswith('j_'): r, o = [x + y for x, y in zip(P[b[2:]], s.r0.get(b, (0, 0, 0)))] if P.get(b[2:]) else r, P.get(b[2:] + '.position') or o
         return T4(j.get('pivot', (0, 0, 0)), r, o)
     def fk(s, up, P):
         M = np.eye(4)
@@ -69,14 +69,14 @@ class D:
         if k in s.memo: return s.memo[k]
         seg = []; M = np.eye(4)
         for b in up[i:]:
-            if b[2:] in js: seg.append((M, s.g[b]['pivot'])); M = np.eye(4)
+            if b[2:] in js: seg.append((M, s.g[b]['pivot'], s.r0.get(b, (0, 0, 0)))); M = np.eye(4)
             else: M = M @ s.m(b, P)
         sole = M @ s.sole[n] if s.sole[n] is not None else None; tail = M @ s.tip[n]; goal = np.array([-to[0], to[1], -to[2]]); leg = n[1:] in ('l', 'x'); head = n not in LIMB; V = [(a, c) for a in range(len(js)) for c in ((0, 1) if head else (0, 1, 2) if a == 0 else (0,))]; W = np.array([1 if c == 0 else 1.5 for _, c in V])
         def f(x):
             R = [[0, 0, 0] for _ in js]
             for (a, c), v in zip(V, x): R[a][c] = v
             M = A
-            for (C, p), r in zip(seg, R): M = M @ C @ T4(p, r)
+            for (C, p, z), r in zip(seg, R): M = M @ C @ T4(p, [a + b for a, b in zip(r, z)])
             bad = 0 if head or len(js) < 2 else max(0, -x[-1] - 12 if leg else x[-1] - 12)
             E = (M @ tail)[:3] - goal
             if sole is not None: E[1] = (M[:3] @ sole)[1].min() - goal[1]   # 足は、一番低い角が地面に付くように
